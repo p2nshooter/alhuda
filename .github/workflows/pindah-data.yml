@@ -33,33 +33,49 @@ jobs:
       - name: Pasang rclone
         run: curl -sSfL https://downloads.rclone.org/rclone-current-linux-amd64.deb -o /tmp/rclone.deb && sudo dpkg -i /tmp/rclone.deb >/dev/null && rclone version | head -1
 
+      - name: Cabut token pindah lama (bila ada)
+        run: |
+          for t in "$L_EMAIL|$L_KEY" "$B_EMAIL|$B_KEY"; do
+            IFS='|' read -r em k <<< "$t"
+            for id in $(curl -s -H "X-Auth-Email: $em" -H "X-Auth-Key: $k" "https://api.cloudflare.com/client/v4/user/tokens?per_page=100" | jq -r '.result[]? | select(.name|startswith("yapida-pindah")) | .id'); do
+              curl -s -X DELETE -H "X-Auth-Email: $em" -H "X-Auth-Key: $k" "https://api.cloudflare.com/client/v4/user/tokens/$id" | jq -c '{token_lama_dicabut: .success}'
+            done
+          done
+
       - name: Token R2 sementara
         run: |
           set -eu
           API=https://api.cloudflare.com/client/v4
-          buat() { # $1 email $2 key $3 akun $4 nama-izin $5 label
+          buat() { # $1 email $2 key $3 akun $4 nama-izin $5 label $6 berkas-keluar (tidak pernah ke stdout)
             pg=$(curl -s -H "X-Auth-Email: $1" -H "X-Auth-Key: $2" "$API/user/tokens/permission_groups" | jq -r --arg n "$4" '.result[] | select(.name==$n) | .id' | head -1)
             [ -n "$pg" ] || { echo "::error::izin '$4' tidak ditemukan"; exit 1; }
             body=$(jq -nc --arg pg "$pg" --arg acc "$3" --arg nm "$5" '{name:$nm, policies:[{effect:"allow", resources:{("com.cloudflare.api.account."+$acc):"*"}, permission_groups:[{id:$pg}]}], expires_on:(now+10800|todate)}')
-            r=$(curl -s -X POST -H "X-Auth-Email: $1" -H "X-Auth-Key: $2" -H "Content-Type: application/json" -d "$body" "$API/user/tokens")
-            id=$(echo "$r" | jq -r '.result.id // empty'); val=$(echo "$r" | jq -r '.result.value // empty')
-            [ -n "$id" ] || { echo "$r" | jq -c .errors; echo "::error::token $5 gagal dibuat"; exit 1; }
-            sec=$(printf '%s' "$val" | sha256sum | cut -d' ' -f1)
-            echo "::add-mask::$val"; echo "::add-mask::$sec"
-            echo "$id $sec"
+            curl -s -X POST -H "X-Auth-Email: $1" -H "X-Auth-Key: $2" -H "Content-Type: application/json" -d "$body" "$API/user/tokens" | jq -r '[.result.id // "", .result.value // ""] | @tsv' > "$6"
           }
-          read -r LID LSEC < <(buat "$L_EMAIL" "$L_KEY" "$L_ACC" "Workers R2 Storage Read" "yapida-pindah-baca")
-          read -r BID BSEC < <(buat "$B_EMAIL" "$B_KEY" "$B_ACC" "Workers R2 Storage Write" "yapida-pindah-tulis")
-          {
-            echo "LID=$LID"; echo "BID=$BID"
-            echo "RCLONE_CONFIG_LAMA_TYPE=s3"; echo "RCLONE_CONFIG_LAMA_PROVIDER=Cloudflare"
-            echo "RCLONE_CONFIG_LAMA_ACCESS_KEY_ID=$LID"; echo "RCLONE_CONFIG_LAMA_SECRET_ACCESS_KEY=$LSEC"
-            echo "RCLONE_CONFIG_LAMA_ENDPOINT=https://${L_ACC}.r2.cloudflarestorage.com"
-            echo "RCLONE_CONFIG_BARU_TYPE=s3"; echo "RCLONE_CONFIG_BARU_PROVIDER=Cloudflare"
-            echo "RCLONE_CONFIG_BARU_ACCESS_KEY_ID=$BID"; echo "RCLONE_CONFIG_BARU_SECRET_ACCESS_KEY=$BSEC"
-            echo "RCLONE_CONFIG_BARU_ENDPOINT=https://${B_ACC}.r2.cloudflarestorage.com"
-            echo "RCLONE_CONFIG_BARU_NO_CHECK_BUCKET=true"
-          } >> "$GITHUB_ENV"
+          umask 077
+          buat "$L_EMAIL" "$L_KEY" "$L_ACC" "Workers R2 Storage Read" "yapida-pindah-baca" /tmp/l.tsv
+          buat "$B_EMAIL" "$B_KEY" "$B_ACC" "Workers R2 Storage Write" "yapida-pindah-tulis" /tmp/b.tsv
+          IFS=$'\t' read -r LID LVAL < /tmp/l.tsv; IFS=$'\t' read -r BID BVAL < /tmp/b.tsv; rm -f /tmp/l.tsv /tmp/b.tsv
+          [ -n "$LID" ] && [ -n "$BID" ] || { echo "::error::token sementara gagal dibuat"; exit 1; }
+          LSEC=$(printf '%s' "$LVAL" | sha256sum | cut -d' ' -f1); BSEC=$(printf '%s' "$BVAL" | sha256sum | cut -d' ' -f1)
+          for v in "$LVAL" "$BVAL" "$LSEC" "$BSEC" "$LID" "$BID"; do echo "::add-mask::$v"; done
+          mkdir -p ~/.config/rclone
+          cat > ~/.config/rclone/rclone.conf <<CONF
+          [lama]
+          type = s3
+          provider = Cloudflare
+          access_key_id = $LID
+          secret_access_key = $LSEC
+          endpoint = https://${L_ACC}.r2.cloudflarestorage.com
+          [baru]
+          type = s3
+          provider = Cloudflare
+          access_key_id = $BID
+          secret_access_key = $BSEC
+          endpoint = https://${B_ACC}.r2.cloudflarestorage.com
+          no_check_bucket = true
+          CONF
+          sed -i 's/^ *//' ~/.config/rclone/rclone.conf
           sleep 15 # token baru perlu beberapa detik sebelum diterima API S3
 
       - name: Ukur & salin
@@ -84,10 +100,13 @@ jobs:
             echo "- $b: $z objek tersalin (metadata ikut)" >> "$GITHUB_STEP_SUMMARY"
           done
 
-      - name: Hapus token sementara
+      - name: Hapus token sementara & konfigurasi
         if: always()
         run: |
-          for t in "${LID:-}|$L_EMAIL|$L_KEY" "${BID:-}|$B_EMAIL|$B_KEY"; do
-            IFS='|' read -r id em k <<< "$t"; [ -n "$id" ] || continue
-            curl -s -X DELETE -H "X-Auth-Email: $em" -H "X-Auth-Key: $k" "https://api.cloudflare.com/client/v4/user/tokens/$id" | jq -c '{token_dihapus: .success}'
+          rm -f ~/.config/rclone/rclone.conf
+          for t in "$L_EMAIL|$L_KEY" "$B_EMAIL|$B_KEY"; do
+            IFS='|' read -r em k <<< "$t"
+            for id in $(curl -s -H "X-Auth-Email: $em" -H "X-Auth-Key: $k" "https://api.cloudflare.com/client/v4/user/tokens?per_page=100" | jq -r '.result[]? | select(.name|startswith("yapida-pindah")) | .id'); do
+              curl -s -X DELETE -H "X-Auth-Email: $em" -H "X-Auth-Key: $k" "https://api.cloudflare.com/client/v4/user/tokens/$id" | jq -c '{token_dicabut: .success}'
+            done
           done

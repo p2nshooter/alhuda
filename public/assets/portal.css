@@ -693,3 +693,5 @@ a.bs-peta-jj.aktif{border-color:var(--z600);box-shadow:inset 0 0 0 1px var(--z60
 .st-kolom .st-hari:nth-child(odd) span{visibility:hidden}
 .st-kolom-bulan .st-hari:nth-child(odd) span{visibility:visible}
 [data-tema="malam"] .st-isi i,[data-tema="malam"] .st-hari i{background:var(--e300,#e8c766)}
+.st-angka{grid-template-columns:repeat(3,minmax(0,1fr))}
+@media(max-width:600px){.st-angka{grid-template-columns:repeat(2,minmax(0,1fr))}}

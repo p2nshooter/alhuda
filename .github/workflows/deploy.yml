@@ -1,0 +1,150 @@
+name: Deploy yapida.sch.id (akun Cloudflare milik yapida sendiri)
+
+# Pemilik, 1 Des 2026: „Husus website yapida.sch.id migrasikan scriptnya ke repo alhuda milik yapida.sch.id sendiri dan CF
+# nya milik yapida.sch.id sendiri, key nya sudah sy tanam di github secret alhuda … api global … Worker di install di CF saja“.
+#
+# - Akun: secret CLOUDFLARE_ACCOUNT_ID / CLOUDFLARE_EMAIL / CLOUDFLARE_API_KEY (Global API Key) repo ini.
+# - Data HANYA di R2 (yapida-data, yapida-media, yapida-backups) — tidak pernah D1. KV hanya penghitung batas laju.
+# - Paket gratis saja: Workers 100 rb permintaan/hari, R2 10 GB, KV 1 rb tulis/hari (penghitung gagal = diizinkan, tidak
+#   pernah galat), cron detak tiap menit (1.440/hari).
+# - yapida.sch.id dipasang sebagai custom domain bila zonanya aktif di akun ini. Bila zona belum ada, zona ditambahkan
+#   (status pending, tidak mengubah apa pun sampai nameserver di registrar diarahkan) dan nameserver-nya ditulis di ringkasan.
+on:
+  push:
+    branches: [main]
+  schedule:
+    - cron: '17 3 * * *'
+  workflow_dispatch: {}
+
+concurrency:
+  group: deploy
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+env:
+  CLOUDFLARE_API_KEY: ${{ secrets.CLOUDFLARE_API_KEY }}
+  CLOUDFLARE_EMAIL: ${{ secrets.CLOUDFLARE_EMAIL }}
+  CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+  DOMAIN: yapida.sch.id
+
+jobs:
+  deploy:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Secret Cloudflare ada
+        run: |
+          set -eu
+          for name in CLOUDFLARE_API_KEY CLOUDFLARE_EMAIL CLOUDFLARE_ACCOUNT_ID; do
+            [ -n "${!name:-}" ] || { echo "::error::Secret GitHub $name belum diisi"; exit 1; }
+          done
+
+      - run: npm ci
+      - name: Tipe & uji
+        run: |
+          npm run typecheck
+          npm test
+
+      - name: Subdomain workers.dev, bucket R2 & KV (dibuat bila belum ada)
+        run: |
+          set -eu
+          CF="https://api.cloudflare.com/client/v4/accounts/${CLOUDFLARE_ACCOUNT_ID}"
+          H=(-H "X-Auth-Key: ${CLOUDFLARE_API_KEY}" -H "X-Auth-Email: ${CLOUDFLARE_EMAIL}" -H "Content-Type: application/json")
+          sub=$(curl -s "${H[@]}" "$CF/workers/subdomain" | jq -r '.result.subdomain // empty')
+          if [ -z "$sub" ]; then
+            for s in yapida yapida-sch-id "yapida-$(openssl rand -hex 3)"; do
+              r=$(curl -s -X PUT "${H[@]}" -d "{\"subdomain\":\"$s\"}" "$CF/workers/subdomain")
+              if [ "$(echo "$r" | jq -r .success)" = true ]; then sub=$s; break; fi
+            done
+          fi
+          echo "workers.dev: ${sub:-?}"
+          for b in yapida-data yapida-media yapida-backups; do
+            if [ "$(curl -s "${H[@]}" "$CF/r2/buckets/$b" | jq -r .success)" = true ]; then echo "R2 $b: ada"; continue; fi
+            r=$(curl -s -X POST "${H[@]}" -d "{\"name\":\"$b\"}" "$CF/r2/buckets")
+            [ "$(echo "$r" | jq -r .success)" = true ] && echo "R2 $b: dibuat" || { echo "$r" | jq -c .errors; echo "::error::bucket $b gagal dibuat (R2 sudah diaktifkan di dasbor akun ini?)"; exit 1; }
+          done
+          KV_ID=$(curl -s "${H[@]}" "$CF/storage/kv/namespaces?per_page=100" | jq -r '.result[]? | select(.title=="yapida-rl") | .id' | head -n1)
+          if [ -z "$KV_ID" ]; then
+            KV_ID=$(curl -s -X POST "${H[@]}" -d '{"title":"yapida-rl"}' "$CF/storage/kv/namespaces" | jq -r '.result.id // empty')
+          fi
+          [ -n "$KV_ID" ] || { echo "::error::KV yapida-rl gagal dibuat"; exit 1; }
+          sed -i "s/__KV_NAMESPACE_ID__/${KV_ID}/" wrangler.jsonc
+
+      - name: Zona yapida.sch.id di akun ini
+        run: |
+          set -eu
+          H=(-H "X-Auth-Key: ${CLOUDFLARE_API_KEY}" -H "X-Auth-Email: ${CLOUDFLARE_EMAIL}" -H "Content-Type: application/json")
+          API=https://api.cloudflare.com/client/v4
+          Z=$(curl -s "${H[@]}" "$API/zones?name=${DOMAIN}&account.id=${CLOUDFLARE_ACCOUNT_ID}")
+          ZID=$(echo "$Z" | jq -r '.result[0].id // empty')
+          if [ -z "$ZID" ]; then
+            Z=$(curl -s -X POST "${H[@]}" -d "{\"name\":\"${DOMAIN}\",\"account\":{\"id\":\"${CLOUDFLARE_ACCOUNT_ID}\"},\"type\":\"full\"}" "$API/zones")
+            ZID=$(echo "$Z" | jq -r '.result.id // empty')
+            echo "zona ditambahkan: $(echo "$Z" | jq -c '{success, errors: [.errors[]?.message]}')"
+            Z=$(curl -s "${H[@]}" "$API/zones?name=${DOMAIN}&account.id=${CLOUDFLARE_ACCOUNT_ID}")
+          fi
+          ST=$(echo "$Z" | jq -r '.result[0].status // "tidak ada"')
+          NS=$(echo "$Z" | jq -r '[.result[0].name_servers[]?] | join(" ")')
+          echo "ZONE_STATUS=$ST" >> "$GITHUB_ENV"
+          echo "ZONE_NS=$NS" >> "$GITHUB_ENV"
+          echo "zona ${DOMAIN}: $ST · nameserver akun ini: $NS"
+          if [ "$ST" != active ]; then
+            echo "::warning::Zona ${DOMAIN} di akun yapida berstatus '$ST'. Arahkan nameserver domain di registrar ke: $NS — deploy harian memasang domainnya otomatis begitu aktif. Sementara itu situs tetap online lewat alamat lama."
+            exit 0
+          fi
+          # custom domain Worker butuh host tanpa catatan A/AAAA/CNAME lain (hasil impor saat zona ditambahkan)
+          for h in "${DOMAIN}" "www.${DOMAIN}"; do
+            for id in $(curl -s "${H[@]}" "$API/zones/$ZID/dns_records?name=$h&per_page=100" | jq -r '.result[]? | select(.type=="A" or .type=="AAAA" or .type=="CNAME") | select((.meta.read_only // false) | not) | .id'); do
+              curl -s -X DELETE "${H[@]}" "$API/zones/$ZID/dns_records/$id" | jq -c '{hapus: .success}'
+            done
+          done
+          printf '%s\n' '"routes": [{ "pattern": "'"${DOMAIN}"'", "custom_domain": true }, { "pattern": "www.'"${DOMAIN}"'", "custom_domain": true }],' > /tmp/routes.txt
+          sed -i "/__CUSTOM_DOMAIN_ROUTES__/r /tmp/routes.txt" wrangler.jsonc
+          sed -i "/__CUSTOM_DOMAIN_ROUTES__/d" wrangler.jsonc
+          sed -i "s/\"CANONICAL_HOST\": \"\"/\"CANONICAL_HOST\": \"${DOMAIN}\"/" wrangler.jsonc
+          echo "PUBLIC_URL=https://${DOMAIN}" >> "$GITHUB_ENV"
+
+      - name: Deploy Worker
+        run: |
+          set -o pipefail
+          npm run pustaka
+          npx wrangler deploy | tee deploy.log
+
+      - name: SESSION_SECRET dibuat sekali (tidak pernah diganti deploy)
+        run: |
+          set -eu
+          have=$(npx wrangler secret list --format json 2>/dev/null | jq -r '.[].name' || true)
+          if echo "$have" | grep -qx SESSION_SECRET; then echo "SESSION_SECRET: sudah ada"; else
+            openssl rand -base64 48 | tr -d '\n' | npx wrangler secret put SESSION_SECRET >/dev/null; echo "SESSION_SECRET: dibuat"; fi
+
+      - name: Uji asap
+        run: |
+          set -eu
+          WORKERS_URL="$(grep -oE 'https://[a-z0-9.-]+\.workers\.dev' deploy.log | head -1 || true)"
+          URL="${PUBLIC_URL:-$WORKERS_URL}"
+          [ -n "$URL" ] || { echo "::error::URL tidak ditemukan di log deploy"; exit 1; }
+          for i in $(seq 1 20); do curl -sf "$URL/api/health" >/dev/null && break; sleep 3; done
+          curl -sf "$URL/api/health"; echo
+          STACK=adsense-stack.json
+          want=$(node -e 'const s=JSON.parse(require("fs").readFileSync(process.argv[1],"utf8"));const a=[...new Set([s.primary["yapida.sch.id"],...s.stack])];process.stdout.write(a.map(c=>"google.com, "+c.replace(/^ca-/,"")+", DIRECT, f08c47fec0942fa0").join("\n"))' "$STACK")
+          [ "$(curl -sf "$URL/ads.txt")" = "$want" ] || { echo "::error::ads.txt berbeda dari adsense-stack.json"; exit 1; }
+          curl -sfL "$URL/" | grep -q '<html lang="id"' || { echo "::error::beranda tidak tampil"; exit 1; }
+          for p in /profil /lembaga /quran /pustaka /sitemap.xml /manifest.webmanifest /sw.js; do
+            curl -sf -o /dev/null "$URL$p" || { echo "::error::$p gagal"; exit 1; }
+          done
+          jumlah=$(curl -sf "$URL/assets/pustaka/katalog.json" | jq '.buku | length')
+          {
+            echo "## yapida.sch.id — akun Cloudflare yapida"
+            echo "- Situs: $URL"
+            [ -n "$WORKERS_URL" ] && echo "- workers.dev: $WORKERS_URL"
+            echo "- Zona ${DOMAIN}: ${ZONE_STATUS} · nameserver akun ini: ${ZONE_NS}"
+            echo "- Perpustakaan: $jumlah buku"
+          } >> "$GITHUB_STEP_SUMMARY"
+          cat "$GITHUB_STEP_SUMMARY"

@@ -1,0 +1,93 @@
+name: Pindah data R2 yapida (akun lama → akun yapida)
+
+# Menyalin SEMUA isi bucket R2 yapida-data & yapida-media dari akun Cloudflare lama (secret CF_LAMA_*) ke akun milik
+# yapida.sch.id (secret CLOUDFLARE_*), lengkap dengan customMetadata (indeks R2 Store), lewat API S3 R2 dan rclone.
+# - Kunci S3 sementara: token API R2 dibuat dengan Global API Key masing-masing akun (baca saja di akun lama, tulis di
+#   akun yapida) dan DIHAPUS di akhir run, berhasil atau gagal. Nilainya disamarkan di log.
+# - Gratis: dicek dulu ukurannya — dibatalkan bila total > 9 GB (jatah R2 gratis 10 GB). Satu PUT per objek (kelas A).
+# - Aman diulang: rclone copy hanya menyalin yang baru/berubah (dipakai lagi sesaat sebelum domain dipindah).
+# - yapida-backups tidak disalin: cadangan harian dibuat ulang oleh situs di akun baru.
+on:
+  workflow_dispatch:
+    inputs:
+      bucket:
+        description: "bucket (pisahkan spasi)"
+        default: "yapida-data yapida-media"
+
+permissions:
+  contents: read
+
+jobs:
+  pindah:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    env:
+      L_ACC: ${{ secrets.CF_LAMA_ACCOUNT_ID }}
+      L_EMAIL: ${{ secrets.CF_LAMA_EMAIL }}
+      L_KEY: ${{ secrets.CF_LAMA_API_KEY }}
+      B_ACC: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      B_EMAIL: ${{ secrets.CLOUDFLARE_EMAIL }}
+      B_KEY: ${{ secrets.CLOUDFLARE_API_KEY }}
+      BUCKETS: ${{ inputs.bucket || 'yapida-data yapida-media' }}
+    steps:
+      - name: Pasang rclone
+        run: curl -sSfL https://downloads.rclone.org/rclone-current-linux-amd64.deb -o /tmp/rclone.deb && sudo dpkg -i /tmp/rclone.deb >/dev/null && rclone version | head -1
+
+      - name: Token R2 sementara
+        run: |
+          set -eu
+          API=https://api.cloudflare.com/client/v4
+          buat() { # $1 email $2 key $3 akun $4 nama-izin $5 label
+            pg=$(curl -s -H "X-Auth-Email: $1" -H "X-Auth-Key: $2" "$API/user/tokens/permission_groups" | jq -r --arg n "$4" '.result[] | select(.name==$n) | .id' | head -1)
+            [ -n "$pg" ] || { echo "::error::izin '$4' tidak ditemukan"; exit 1; }
+            body=$(jq -nc --arg pg "$pg" --arg acc "$3" --arg nm "$5" '{name:$nm, policies:[{effect:"allow", resources:{("com.cloudflare.api.account."+$acc):"*"}, permission_groups:[{id:$pg}]}], expires_on:(now+10800|todate)}')
+            r=$(curl -s -X POST -H "X-Auth-Email: $1" -H "X-Auth-Key: $2" -H "Content-Type: application/json" -d "$body" "$API/user/tokens")
+            id=$(echo "$r" | jq -r '.result.id // empty'); val=$(echo "$r" | jq -r '.result.value // empty')
+            [ -n "$id" ] || { echo "$r" | jq -c .errors; echo "::error::token $5 gagal dibuat"; exit 1; }
+            sec=$(printf '%s' "$val" | sha256sum | cut -d' ' -f1)
+            echo "::add-mask::$val"; echo "::add-mask::$sec"
+            echo "$id $sec"
+          }
+          read -r LID LSEC < <(buat "$L_EMAIL" "$L_KEY" "$L_ACC" "Workers R2 Storage Read" "yapida-pindah-baca")
+          read -r BID BSEC < <(buat "$B_EMAIL" "$B_KEY" "$B_ACC" "Workers R2 Storage Write" "yapida-pindah-tulis")
+          {
+            echo "LID=$LID"; echo "BID=$BID"
+            echo "RCLONE_CONFIG_LAMA_TYPE=s3"; echo "RCLONE_CONFIG_LAMA_PROVIDER=Cloudflare"
+            echo "RCLONE_CONFIG_LAMA_ACCESS_KEY_ID=$LID"; echo "RCLONE_CONFIG_LAMA_SECRET_ACCESS_KEY=$LSEC"
+            echo "RCLONE_CONFIG_LAMA_ENDPOINT=https://${L_ACC}.r2.cloudflarestorage.com"
+            echo "RCLONE_CONFIG_BARU_TYPE=s3"; echo "RCLONE_CONFIG_BARU_PROVIDER=Cloudflare"
+            echo "RCLONE_CONFIG_BARU_ACCESS_KEY_ID=$BID"; echo "RCLONE_CONFIG_BARU_SECRET_ACCESS_KEY=$BSEC"
+            echo "RCLONE_CONFIG_BARU_ENDPOINT=https://${B_ACC}.r2.cloudflarestorage.com"
+            echo "RCLONE_CONFIG_BARU_NO_CHECK_BUCKET=true"
+          } >> "$GITHUB_ENV"
+          sleep 15 # token baru perlu beberapa detik sebelum diterima API S3
+
+      - name: Ukur & salin
+        run: |
+          set -eu
+          total=0
+          for b in $BUCKETS; do
+            s=$(rclone size "lama:$b" --json); echo "$b (akun lama): $s"
+            total=$((total + $(echo "$s" | jq .bytes)))
+          done
+          echo "total $((total / 1000000)) MB"
+          [ "$total" -le 9000000000 ] || { echo "::error::lebih dari 9 GB — melewati jatah R2 gratis akun yapida, dibatalkan"; exit 1; }
+          H=(-H "X-Auth-Key: ${B_KEY}" -H "X-Auth-Email: ${B_EMAIL}" -H "Content-Type: application/json")
+          for b in $BUCKETS; do
+            if [ "$(curl -s "${H[@]}" "https://api.cloudflare.com/client/v4/accounts/${B_ACC}/r2/buckets/$b" | jq -r .success)" != true ]; then
+              curl -s -X POST "${H[@]}" -d "{\"name\":\"$b\"}" "https://api.cloudflare.com/client/v4/accounts/${B_ACC}/r2/buckets" | jq -c '{bucket_dibuat: .success}'
+            fi
+            rclone copy "lama:$b" "baru:$b" -M --transfers 8 --checkers 16 --retries 5 --low-level-retries 20 --stats 60s --stats-one-line
+            a=$(rclone size "lama:$b" --json | jq .count); z=$(rclone size "baru:$b" --json | jq .count)
+            echo "$b: akun lama $a objek · akun yapida $z objek"
+            [ "$z" -ge "$a" ] || { echo "::error::$b belum lengkap"; exit 1; }
+            echo "- $b: $z objek tersalin (metadata ikut)" >> "$GITHUB_STEP_SUMMARY"
+          done
+
+      - name: Hapus token sementara
+        if: always()
+        run: |
+          for t in "${LID:-}|$L_EMAIL|$L_KEY" "${BID:-}|$B_EMAIL|$B_KEY"; do
+            IFS='|' read -r id em k <<< "$t"; [ -n "$id" ] || continue
+            curl -s -X DELETE -H "X-Auth-Email: $em" -H "X-Auth-Key: $k" "https://api.cloudflare.com/client/v4/user/tokens/$id" | jq -c '{token_dihapus: .success}'
+          done

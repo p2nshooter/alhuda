@@ -1,0 +1,2245 @@
+# Kunci tinjauan soal Uji Kompetensi buku BSE (pustaka/bse) — dibaca scripts/soal-bse.ts saat build.
+# Hanya butir yang tercatat di sini yang masuk bank soal; kunci otomatis hanya saran bagi peninjau.
+#   <id> a|b|c|d     kunci pilihan ganda hasil tinjauan
+#   <id> x           butir dibuang (ambigu, bergambar, keliru di buku)
+#   <id> ok          jawaban model uraian dari kalimat buku diterima
+#   <id> = …         jawaban model uraian ditulis ulang
+#   u <mapel> <kelas> <ganjil|genap> <pts|pas> <pertanyaan> = <jawaban model>   uraian tambahan
+# Daftar butir & saran: npx tsx scripts/soal-bse.ts "<Mapel BSE>" <kelas>
+
+# ── IPA Kelas 4 SD (s-974, Ilmu Pengetahuan Alam 4) → IPAS MI 4 ──
+067bbsnl d
+0d7d8avd a
+0oyhhn7w c
+1tt3ylf6 d
+0xkdjeoo d
+1gm0v1ey x
+1ul3wm1o a
+03vzrvh8 b
+1n5hzi2b c
+1x4lz1eb b
+1uj377b9 a
+038lh192 d
+0r6nz6k8 a
+0impb4e4 c
+00yjji14 c
+1n12v70k d
+1kwhn4c2 c
+07uxf5ij b
+0gnpvu0c b
+0gzgsj7z a
+0e15n0x0 d
+14fxvlj9 b
+1qq2rm1h a
+1i88gpto x
+1sah9w9f a
+16xz7bev c
+0j8maml1 b
+1nue8tdg d
+06ofd8jj a
+1s9xm2j2 d
+0mumbf1t d
+1te8sv18 b
+12s471u4 a
+0iy8nvr9 x
+0io8lxu0 x
+0gb84ef9 x
+0z8xpf3a a
+0oljwued c
+0qyagcq6 c
+168b5gv5 b
+1n3rsjs7 b
+0g22xr5j b
+12bn9ueo b
+14nyyisb b
+00kwvqvb c
+16nwkooh c
+1ftkhxxx b
+11t661c0 a
+0hb3z8ao a
+0zitvt7c a
+1p24954r a
+0xb79fc9 c
+1y4hqfjr x
+0hl9wu9m c
+0xe0ux4e d
+0hy3dcnc c
+1fvr0ykd c
+1dhujzja d
+0xx45zkc c
+0tiy6zub c
+04ai93zl a
+02rbgzlg b
+1g55qpun b
+1pamafr3 c
+1szcbv8a b
+1mn8fb02 a
+1rzbzg9h c
+1746b0z2 a
+13k0dvj4 c
+13t9bds2 b
+0hag334c a
+00e4hyih c
+0x96e3xk d
+01w7s9pm a
+1j9fseuo a
+0ij4uhc2 c
+1cbc6fgg c
+1wmlggn4 d
+1abv374f b
+1bloo8l0 c
+06gssrj5 d
+1tqzp6dj b
+19wb4t8x a
+0nmw457w x
+19rdlyj4 d
+00ac22el c
+0ny7e1f5 b
+0us8edx5 b
+1rjqrq9x a
+03uadqai d
+0x81d4kg c
+0sy5b5xv c
+0ok44z6d d
+0equhy34 d
+0mssl7kt a
+12fufjpv c
+1jss9vrk a
+0pikhno2 d
+0dt7yydj b
+0esgds09 c
+018k1nq3 c
+0jpdy2k3 c
+0ne8k0wu c
+1hsw80jq d
+09bg6pkk b
+1bsaq52n a
+1b7qky8k c
+1bqqravb c
+1d5lqsgf c
+1h12knzr b
+0rxeyecb b
+0mpwxwqf c
+0gynycwk c
+13v2uxwj d
+0zqo8v10 a
+0p4ro703 d
+0aj37dzb x
+0wpgo2po c
+02g5dxhy c
+1jfst0zn b
+0dawl0qa a
+0ggqqcms c
+07ch3h3e b
+1u3i3bjp d
+0wgtc6qn d
+05b0itps c
+1eqs3wge a
+0ymn47bw x
+01icnu7i a
+0c9gxttt x
+0t676ian a
+0m1v7p75 b
+1rlwetp5 b
+18wbo3ux a
+1l8qcw6n a
+1v7vy4sv a
+00xwsrk8 x
+186sak53 d
+016ahi51 b
+1szvgbxu d
+0apot78i d
+0v73n5h1 d
+0a8sdrj8 a
+1c2ge7e8 c
+1oq5eipy b
+1lvyjk7b x
+0olvg1p1 c
+0lm5ek84 d
+11khejf3 a
+0l7xr2bl a
+02yn4n2f b
+1d5bmk4y d
+0ssto0md b
+1o7qqb12 d
+012yz822 a
+1d3nodwe c
+1ifzscqr d
+02sl2kmf b
+0esrs5lu a
+06e20z5w d
+05h0be1f a
+00r2z840 b
+0ez3bt61 d
+171jxze4 b
+1p8kcz80 a
+1rtd2j0f b
+1pysn57j c
+10w4ekxe d
+1fnopu8j c
+16ret94e c
+0t6fo6x1 c
+015h2s93 d
+0fg152tr c
+08dzqgos b
+1xs1xit6 b
+1wypmrh6 d
+1kgi9luy a
+0barcpx6 b
+0zqxsujd d
+19t9geyu a
+1hwcbjmq b
+00tpelfe b
+0nnbyxgf c
+0vsdum7d c
+1gewrqvn a
+19jyzq4z c
+0uemwzje c
+0bopkt7p d
+0bja8xj6 b
+0n4btyvr a
+1rdldw4z x
+15reng9b c
+1qd55b8q a
+1wnbkz9o b
+05i2nxm7 a
+16cjihlj d
+1qk5omxb a
+1slrmk41 b
+1j9lsx26 c
+1w0zcn64 b
+0gaigocs c
+0d9npe6y c
+1cws4a2v d
+0y8g8yrx b
+1r6rgi3y a
+06ghi1rf c
+0jwkrb7u c
+03rs9jka a
+13r0j01q b
+0t81xahy b
+1kbj09jf c
+1tbq26h4 b
+16pj9w9q b
+0oltaq4i c
+049zfbkv d
+1v2xi797 = Karena sapi, kerbau, kuda, dan kambing hanya memakan tumbuhan, seperti rumput dan daun-daunan.
+1capnp73 x
+0o006j8n ok
+0qao9qld = Populasi adalah sekelompok makhluk hidup sejenis yang hidup di suatu tempat, sedangkan komunitas adalah kumpulan beberapa populasi yang berbeda jenis di suatu tempat dan waktu tertentu.
+16spqz6t = Contohnya kayu dibakar menjadi arang, kertas dibakar menjadi abu, dan nasi yang menjadi basi.
+1muqvmgp = Saat pasang naik, air laut masuk ke tambak garam; saat pasang surut, air laut tertinggal di tambak lalu diuapkan panas matahari sehingga menjadi garam.
+1x36ulk3 = Kebakaran hutan menyebabkan pencemaran udara oleh asap, hewan kehilangan tempat tinggal, dan tanah menjadi gundul sehingga mudah longsor dan banjir.
+1cdv9dpw = Abrasi dapat dicegah dengan menanam hutan bakau di pantai, memasang beton pemecah ombak, dan tidak mengambil pasir atau terumbu karang di pantai.
+10c795fy = Gelombang air laut dapat dimanfaatkan untuk pembangkit listrik tenaga gelombang dan untuk olahraga selancar.
+0oo82ljh = Akar pepohonan di hutan menyerap dan menahan air hujan sehingga air tersimpan di dalam tanah, lalu keluar perlahan sebagai mata air.
+1rlxl7vm = Pada siang hari cahaya matahari sangat terang sehingga cahaya bintang yang jauh tidak tampak; pada malam hari langit gelap sehingga bintang terlihat.
+
+# ── IPS Kelas 4 SD (s-1199, IPS 4) → IPAS MI 4 ──
+1pm2zeeb x
+0bun4g26 a
+0h0phg65 a
+19hjxmsy c
+0wjw83tg a
+18xikaen x
+0sjef0ck c
+1km5xype b
+0h5m5oqh c
+0zy0nop0 x
+0214w64w a
+0kxawukx x
+1pc5mkey c
+1wm326wg a
+11efl9ls a
+14ios9w2 b
+170sngi3 b
+10qe18uh x
+1n6krz4s x
+0uce28ak c
+0x1sy5nu b
+0amrykcu c
+1rmf06nq d
+0n4o6qq9 b
+0ulzyku0 a
+0nieylcn d
+0ji9i8kn d
+0it3x6o1 c
+1pky7a39 a
+1fcavg3k b
+130j3go1 c
+1sdd5qiy b
+0jle8ta0 b
+0cjl831s x
+02oddxtx a
+0k2yefme x
+1sevcwwi b
+0vuzfg9r a
+03mtm17t c
+0c9bx0jg d
+1j4rcxaa a
+13zy70tl c
+1nysgf8y a
+18t70m4h d
+0mb867t1 c
+0tpjsgpp a
+1dy42ugk d
+191dbb2p d
+0gam8ges b
+10vk6fqe c
+0ovjmr8g x
+1csjb34v a
+01en60jn b
+06flc52s d
+05riw49s x
+u ipas 4 ganjil pts Sebutkan tiga bagian utama rangka manusia! = Rangka manusia terdiri atas tengkorak, rangka badan, dan rangka anggota gerak.
+u ipas 4 ganjil pts Sebutkan fungsi akar bagi tumbuhan! = Akar berfungsi menyerap air dan zat hara dari dalam tanah, menegakkan tumbuhan, dan pada tumbuhan tertentu menyimpan cadangan makanan.
+u ipas 4 ganjil pts Jelaskan perbedaan hewan herbivora, karnivora, dan omnivora! = Herbivora adalah hewan pemakan tumbuhan, karnivora adalah hewan pemakan daging, dan omnivora adalah hewan pemakan tumbuhan sekaligus daging.
+u ipas 4 ganjil pas Sebutkan urutan daur hidup kupu-kupu! = Telur – ulat – kepompong – kupu-kupu.
+u ipas 4 ganjil pas Jelaskan perbedaan metamorfosis sempurna dan metamorfosis tidak sempurna! = Metamorfosis sempurna melalui tahap telur, larva, kepompong (pupa), dan dewasa; metamorfosis tidak sempurna tidak melalui tahap kepompong (telur, nimfa, dewasa).
+u ipas 4 ganjil pas Sebutkan cara melestarikan kekayaan alam di sekitar kita! = Menanam kembali pohon yang ditebang, tidak membuang sampah sembarangan, menghemat air dan listrik, serta melindungi hewan langka di suaka margasatwa.
+
+# ── IPA Kelas 5 SD (s-979, Ilmu Pengetahuan Alam 5) → IPAS MI 5 ──
+1no6lnbc b
+1mbp0ghu c
+1kqbkepp c
+0mtvzkbb b
+05immc8w a
+1ufvr4qg b
+0ncc70kh d
+0jwylrlc a
+13ob8r1t a
+0bhyh2c9 d
+0gzu40ax c
+132ef5c4 b
+1gb91ssr a
+1xx2r9b1 a
+16dl886a c
+14jbbxko b
+1cux57ha b
+0u7azwqb a
+1s79nhxl d
+17adyzzy b
+00xvnafq b
+03ctfm21 c
+05vqs8gg a
+0273jokt c
+06iwa5s0 d
+18w87wzv d
+0ulicqjh c
+1bu8rpg3 a
+0oq3m29n d
+17n15yl3 c
+0kekv3go b
+0b5zippr a
+0ldk4fzg c
+0i3gzq5l a
+06fyk69j a
+1q97i251 c
+00b6m0ac c
+0hef8wh9 x
+0o00f4no c
+1o8jjr8o a
+04yzvdsp b
+0ctekrq5 a
+0hxlrqgt a
+0590q67n d
+1oyw1v6i c
+19gkeq6i d
+0pa8320a a
+16kd18oh x
+00u21yiu b
+16hdvsw3 x
+1vl0s8ei c
+1payo32i d
+08yxirmi b
+1m3uaknn c
+0vfmibbg c
+0xnzhyz3 b
+16h23q1r a
+1pfaek79 d
+0rsb6cr9 x
+1p952pr5 c
+05t96jjp b
+193i828v b
+0mzc3phq c
+0ofnnvow c
+1mbj0eqh c
+1iwc8nug x
+120zwtat x
+07lojutm a
+0d8kkbl2 a
+1709hhzc d
+0lcmtwni a
+0he0vw2d d
+06c5upij c
+1en28xtt c
+16eo985r c
+1hlixe0i c
+1yxxak86 c
+1jm64hcu c
+029am1o8 a
+025071wb d
+1smu7z1c x
+08gf32cl a
+1avcwxaw x
+0p5cl5fg a
+0yt4cwa7 a
+1kqbtp91 b
+0e8jffej b
+1utrh6go b
+1iqk8um3 a
+05iqtn4r c
+1eyrcfq2 c
+1oobq9uq c
+08py0zmz b
+0aonn17b b
+15pkx5jl b
+0p93i9o7 a
+03xp5k01 d
+0ccxrji9 b
+0gv5wcf4 x
+1u92ivw0 a
+15wn6ver b
+0xqifju2 b
+17otj9bs d
+1kl9isa7 d
+1ccund0z a
+1eaj6wvj d
+1un0zjvi d
+0ytfkf14 d
+0gyezxjn d
+0daccbtj x
+0g58c2ne x
+0v9rqjye a
+1qi4a8mu d
+1wj730lc c
+1ysx3wr0 b
+0yo21f0p c
+1fzxh0qk c
+0m849q17 a
+1y1m0iqf a
+0h3nc068 b
+0gso7rmi b
+1ib2hazl d
+0bu7324h c
+0uso1610 = Tumbuhan hijau menghasilkan oksigen untuk bernapas dan menjadi sumber makanan (produsen) bagi manusia dan hewan.
+15drabr0 = Manusia dan hewan akan kekurangan oksigen dan makanan karena tidak ada lagi produsen yang membuat makanan melalui fotosintesis, sehingga kehidupan di bumi terancam punah.
+0wn61c9v = Air + karbon dioksida, dengan bantuan cahaya matahari dan klorofil, menghasilkan karbohidrat (zat gula) + oksigen.
+1goudd91 = Akar, batang, daun, buah, biji, dan umbi.
+1k7iv4x2 = Wortel, singkong (ketela pohon), dan bengkuang.
+1p7i7xyj = Karena jamur tidak memiliki klorofil (zat hijau daun) sehingga tidak dapat berfotosintesis.
+046aad8r = Agar makhluk hidup dapat bertahan hidup, memperoleh makanan, melindungi diri dari musuh, dan berkembang biak sehingga jenisnya tetap lestari.
+04lxtiq3 ok
+1mhrux8a ok
+0fjom0wb = Perubahan fisika adalah perubahan zat yang sifatnya sementara dan dapat kembali ke wujud semula.
+1rga009t = Air membeku menjadi es, es mencair, air menguap, lilin dipanaskan lalu mencair, dan kapur barus menyublim.
+0po4xpiq = Kertas dibakar menjadi abu, besi berkarat, makanan membusuk, dan kayu dibakar menjadi arang.
+0vvxgmdh = Pada bidang miring yang bergerak adalah bendanya, sedangkan pada baji yang bergerak adalah alatnya (bajinya).
+06kqg3w8 = Jarak yang ditempuh menjadi lebih jauh (lebih panjang) walaupun gaya yang diperlukan lebih kecil.
+0ilkyve8 = Roda berporos memudahkan memindahkan benda berat karena gaya gesekannya kecil sehingga kendaraan mudah bergerak.
+18j7wqrg = Katrol tetap tidak berpindah tempat dan hanya mengubah arah gaya; katrol bebas ikut bergerak bersama beban dan memperkecil gaya yang diperlukan.
+1cfa3wb2 = Pembiasan cahaya adalah pembelokan arah rambat cahaya ketika melewati dua zat bening yang berbeda kerapatannya, misalnya pensil yang dicelupkan ke air tampak patah.
+1bppk5xd = Pemantulan teratur adalah pemantulan cahaya pada benda yang permukaannya rata dan licin sehingga cahaya dipantulkan searah.
+1egxe64q = Cahaya merambat lurus, dapat dipantulkan, dapat dibiaskan, dan dapat diuraikan (dispersi).
+1pkr3nvt = Batuan beku, batuan sedimen (endapan), dan batuan metamorf (malihan).
+1d0m43ju = Contoh batuan beku adalah granit, batu apung, obsidian, dan basal.
+1nbtyutx = Contoh batuan sedimen adalah batu pasir, batu kapur, dan batu serpih.
+13x88yzy = Contoh batuan metamorf adalah marmer (pualam) dan batu sabak.
+0bdct2cw = Lapisan bumi terdiri atas kerak bumi, selimut (mantel) bumi, dan inti bumi.
+03xaw8bw = Penebangan hutan, pembangunan gedung dan jalan yang menutup permukaan tanah, serta pembuangan sampah ke sungai.
+035u5727 = Menutup keran setelah digunakan, memakai air secukupnya, memakai air bekas cucian untuk menyiram tanaman, dan memperbaiki keran yang bocor.
+0w0bqe5b = Sumber daya alam adalah segala sesuatu yang berasal dari alam dan dapat dimanfaatkan untuk memenuhi kebutuhan hidup manusia.
+0uu2yccq = Sumber daya alam yang dapat diperbarui adalah sumber daya alam yang dapat dibentuk kembali atau dilestarikan sehingga tidak habis, contohnya air, tumbuhan, dan hewan.
+064eeyjr = Pertambangan, pembukaan lahan pertanian dan sawah terasering, penebangan hutan, serta pembangunan jalan dan bendungan.
+0asv0qit = Minyak bumi, batu bara, dan gas alam.
+
+# ── IPS Kelas 5 SD (s-421, Ilmu Pengetahuan Sosial 5) → IPAS MI 5 ──
+0vh52uhz x
+12gljm6a x
+1y2fzgqe x
+1hqpdn09 b
+1udc48s2 x
+0zw6ka7u x
+197o5s15 b
+112k6m1k a
+07283jsy c
+1lvk50ur d
+1k9uz89i a
+166wbz5i x
+0padclk7 x
+1818xmuz d
+02o0g31e x
+1msyy8ix d
+1bdrsqc3 b
+00k3clxx x
+1nct06mt x
+1u8gx6n6 b
+1tt20xf1 c
+1j3o17kc b
+074vaiwn a
+0fqu9cvb b
+1r9p58oi b
+00ebau8y a
+06y3u2ri b
+11rejno3 b
+03a21vgt c
+146oegso a
+1ayj6l5s x
+0nzr3u9q x
+091maqd5 x
+1j21o3bn x
+0dts4lx0 b
+0hycikia c
+10s3cpmd c
+1v5m705p b
+0afx8khp x
+1brsgh98 b
+0m38v4sa b
+0w5gsyvf c
+
+# ── IPA Kelas 6 SD (s-715, IPA dan Lingkunganku 6) → IPAS MI 6 ──
+0ftqaqk5 x
+0w4f8ppo c
+0qmvo7ep b
+0p0e4i19 x
+0ta9dbbo c
+05lo4rhf c
+0364jpfh a
+0k2dt8zf b
+18r3mgtm b
+06auoxsz b
+0702ilzp d
+0w6e31sc a
+17137rr4 c
+1ri4fbiw a
+04a2z2b2 x
+0xutp308 c
+150uadl0 b
+031cfcsp b
+0jxusyij a
+1u3crule c
+0f7phayu a
+1x2jbrzx x
+128w39fx x
+16e3lrp3 x
+1hd00egu x
+1qibeb21 d
+0lbru0w8 c
+0t6l0jn9 c
+1rgic3mj x
+08mrkdr4 b
+0il36e0t c
+1rxmks9b b
+1fw0vxex x
+0lvifsor a
+1sznxax4 a
+13u5n2g6 d
+1v8qdoxe b
+0qmkhbdl x
+1hue7obd a
+1afqs80t x
+0dlbzy5g c
+10z1rejq x
+1by6s6nt a
+18oe7bty b
+0mr3r95r x
+09ea87qn b
+0ed7cwe1 b
+1f26g1u6 c
+1xfaagjl x
+0v1x231o b
+0qhcni4a c
+18dkdtzb x
+1ogybmh2 b
+16uq53ke b
+1tpy1s7s b
+0kvx9pch c
+1hu5yvxt b
+1yg1oag2 b
+1b3xp1za c
+0zmyfdd8 c
+1hi5uk0w c
+18qgpdjm b
+0d29tkyj c
+152r4dmr c
+0id2uqx4 c
+03udrchs c
+1osqzibo b
+1udhhy82 b
+02ft2xvb x
+19f7febh b
+1nanwk4b a
+1wvvfj7i b
+1g7iyhj4 x
+078gijws = Karena setiap planet beredar pada garis edar (orbit) masing-masing yang berbeda sehingga tidak saling bertabrakan.
+0ya29y6n = Karena Venus tampak sangat terang di langit timur menjelang pagi dan di langit barat setelah Matahari terbenam.
+1m4xj96v = Kalender Masehi didasarkan pada revolusi Bumi mengelilingi Matahari (365–366 hari setahun), sedangkan kalender Hijriah didasarkan pada revolusi Bulan mengelilingi Bumi (354–355 hari setahun).
+1dx0bkt5 = Tata surya adalah susunan benda langit yang terdiri atas Matahari sebagai pusat serta planet, satelit, asteroid, meteor, dan komet yang beredar mengelilinginya.
+
+# ── IPS Kelas 6 SD (s-378, Ilmu Pengetahuan Sosial 6) → IPAS MI 6 ──
+1x4aflnt c
+0xpvzpvi d
+0u103v8w c
+0z5wbjqj b
+01jpn74u x
+1scs384i a
+13end5kq x
+1tjfz1cn d
+00mh74eo c
+1epcl0ca b
+1rqruio9 c
+0j4utsby c
+0j3fgi76 d
+1rpf42gk x
+1ihwwuec b
+1l31cu0p c
+0qyfq8yb d
+19v5pxni a
+1hpvogq8 c
+1pexf9cx a
+1nj32png x
+1yfui0vb d
+1xjb85ny c
+0ukc1teo d
+11xmecxo x
+1ulxwdxu c
+1jnpq3vy x
+0y4ow3ql x
+01xsg5d7 x
+17oc866w d
+1lxwcf9l a
+1l76xmcd x
+0can2jgk c
+0h02pr0o b
+1m0yjyul b
+1f8g8suw b
+14drgp3q a
+1n97oqnl d
+0x1q9orr a
+0fduhtj6 c
+0u9hvlmh x
+1ewh3iox a
+1vqh82j0 a
+0ywm0hsy a
+15ba1kcu c
+0v523ygt d
+1oblf7ek a
+13tspdwr a
+0u7yx7av b
+06zxcrbv b
+0vcsz20x x
+01eud2ur c
+13pt5ag1 b
+1c6d680h a
+0jg34wfi b
+0jhiia1b b
+19x7ht5b d
+0abvk31w x
+1p1jfhds x
+04u578v3 x
+1wog9v0x a
+1vlljjwb c
+1ngl8lrj b
+0tc2c9n7 x
+0jgquyfg d
+1ap2usxw c
+1q934zxc b
+1h5o5ojd a
+0fw2aq45 a
+08ebrryd c
+1ddkykn2 x
+1sj022x7 a
+1qw0o07e d
+03azh0mk a
+1d8m2vob x
+1moudwsz b
+0qmpsu4r a
+12i0adag c
+1gg22h08 c
+0rczzvgy a
+0hnrytzv a
+1wxp3ztt a
+0qmsvb3o c
+088e2hvq b
+0g5488ae d
+0r2a45dx a
+17d3qegs x
+1abws3yp c
+0zxxcgfq b
+0drs217s d
+0hm0nuiq a
+0ko9q3cv b
+1o2md279 x
+0vt75kqt b
+0xpgax0n a
+0rn9k2f3 d
+1clmdxxy a
+08yj6eld d
+18ewp5pb a
+0nvk8jze b
+19tv1c6w c
+159qebrb b
+0gqegis3 c
+0nggyduw b
+0xuc9g00 a
+1piiyjpt d
+0zb0k4ss b
+1gymkwsm d
+1rpbzhqn c
+0t9aah0t c
+0afl0ydy a
+0gpf482p d
+0jev11wa a
+0e7431tj a
+07gqdm0v d
+0d9nwzar c
+0yu5we9y b
+0yqfcj4j c
+0ubv4lum x
+0rb7lddj b
+0in211x8 x
+0757etyi a
+1kspqwt0 d
+0qzls1z3 b
+1yid5fcp a
+0tnef97e b
+0nnqa7ds a
+138q6vfq c
+1pcr3n79 b
+1sk8fn2c = Sumatra, Jawa Barat, Jawa Tengah, Jawa Timur, Borneo (Kalimantan), Sulawesi, Maluku, dan Sunda Kecil.
+0g5kythh = Hasil utama Brunei Darussalam adalah minyak bumi dan gas alam.
+1ax68qfe = Karena Singapura terletak di Selat Malaka, pada jalur silang pelayaran dan perdagangan internasional antara Asia Timur, Asia Selatan, Eropa, dan Australia.
+0o81uejt = Bangsa Negro, bangsa Arab (Semit), dan bangsa Berber (Hamit).
+1vi8zayo = New South Wales, Victoria, Queensland, Australia Selatan, Australia Barat, dan Tasmania.
+0fdy6q4k = Indonesia memiliki sumber daya alam yang melimpah, tenaga kerja yang banyak dengan upah relatif murah, serta jumlah penduduk yang besar sebagai pasar.
+1kdjuxi9 = Perusahaan multinasional adalah perusahaan yang memiliki cabang atau perusahaan sejenis di beberapa negara.
+06bevj0n = PT Freeport Indonesia, PT Unilever Indonesia, PT Toyota Astra Motor, dan PT Nestle Indonesia.
+0ap2rjkp = Memenuhi kebutuhan dalam negeri yang tidak dapat diproduksi sendiri, menambah devisa negara, memperluas pasar hasil produksi, dan mempererat hubungan antarnegara.
+
+# ── IPA Kelas 8 SMP (s-613, Alam Sekitar IPA Terpadu 8) → IPA MTs 8 ──
+1mni1n56 b
+0ynalyha d
+040sllfs d
+021f7td5 x
+0ziedb9g b
+14sjicyy b
+0mefln7b x
+19aeqz1e c
+0bgf1vhw d
+15jucpii a
+0cdvawtu x
+1y1w1bwl b
+1kgsu1kf x
+17tpyfr0 b
+1lerurxu b
+0saivg9v x
+0sjm1y29 d
+0w3fj5wp c
+0x00y9zw x
+1wszj86x a
+1vmsq70v c
+1w6gntvk d
+0s84qvis b
+1wuinr96 c
+1akl5bik a
+06as7omw b
+1xpg5k8d a
+0qcmmpsd a
+04l5i3vi d
+1aw6uwb3 b
+0iwkcpma a
+1s27jzp1 d
+0phjxu5b c
+1keb9xjr c
+1iwablb0 b
+00nnh9cf c
+05ks5jgk c
+1etbak1t b
+0pp1nm1r d
+0adscfj5 d
+02h12jea d
+1ydnhqh7 b
+0a34i10r a
+18fd8kcu b
+04ca4sax x
+15bx5kp0 c
+1bohhwuu x
+0tmgyhin c
+002gdw1y d
+105gok1y a
+0nzg4kxr b
+0uc3qv74 b
+0ulpmg5e b
+0qwr6h4r c
+0f0lqdxn b
+1p4v9l67 b
+1y7jsi0o x
+1f1xuvcs x
+032i4dpy a
+020128qy x
+100tt8v2 b
+07og5kug c
+0u3qigty b
+0d5b8owu c
+0uh2b4mb b
+106v4hez b
+1dr9o4om a
+0l0xafjq x
+1sytwm7x c
+06hudfs5 x
+0c8edclo x
+03e1zuze x
+0s2zpt69 b
+1hlk1b8s b
+0tj4nm3v c
+0k0r0ppe b
+10dp6t24 x
+1jv0v597 a
+00xjpp5r c
+12hvjfoa b
+0jkh6klv x
+04se8z10 x
+1htqwep7 a
+1hw64vli c
+1hxgky3z c
+1w4hn4uw b
+11rosdeb a
+0jwvvhie a
+12slowow x
+0uzqk15b x
+0m43n4j8 b
+1yctlh1r d
+0u1rjdpq a
+179uwvjk c
+1g6mrqsj x
+1heoeu12 x
+1ufwz8v2 d
+0j6lq1kx c
+1eosm9xf x
+0zgydu4v x
+0qfdgr7o b
+05mo2hsh a
+1mgkgqdp x
+1km2uufm c
+1kjja78c x
+1wkzc8s0 c
+16pynh94 a
+0ig3ywg8 x
+0kzctqv8 b
+1l0r932a x
+18870nm6 b
+1mfhq97a a
+0kr4hhey d
+1n4v990y b
+0x1rb0qq a
+04ti517y x
+1xjjip05 c
+100yn6lz c
+0nc0kgvk x
+19b2pv5v b
+066r2nvp x
+1ikw7uh9 c
+0x7pcaod b
+10ux278c d
+0p80lsa8 x
+0ndakj2k c
+083unsnw a
+1hbktzed a
+0mi2buxm b
+1goqhn5u d
+0dep1etm c
+0rbo6upf x
+1jhl8xbh b
+170fb8vg x
+0b7i498w b
+0foatv8s a
+09frokm2 x
+0gssp092 a
+11qi4yyn d
+089q0zrj b
+1c4r060v x
+1vinof5a x
+1nbnciak = Pertumbuhan adalah bertambahnya ukuran dan jumlah sel yang tidak dapat kembali (irreversibel) dan dapat diukur, sedangkan perkembangan adalah proses menuju kedewasaan atau kematangan fungsi organ yang tidak dapat diukur.
+04rvi1rm = Pada perkecambahan epigeal, kotiledon (keping biji) terangkat ke atas permukaan tanah, sedangkan pada perkecambahan hipogeal kotiledon tetap berada di dalam tanah.
+1pyg2eht = Faktor dalam (internal) seperti gen dan hormon, serta faktor luar (eksternal) seperti makanan atau nutrisi, air, cahaya, suhu, dan kelembapan.
+1ab2vu3c = Jaringan meristem adalah jaringan muda yang sel-selnya terus-menerus aktif membelah diri.
+10qbx3mf = Atom adalah bagian terkecil dari suatu unsur, ion adalah atom atau kumpulan atom yang bermuatan listrik, sedangkan molekul adalah gabungan dua atom atau lebih yang terikat secara kimia.
+0zc2t15m = Merokok dapat menyebabkan kanker paru-paru, penyakit jantung, gangguan pernapasan, gangguan kehamilan dan janin, serta ketagihan karena nikotin.
+1j048yno = Dimulai dari fertilisasi (pembuahan ovum oleh sperma) membentuk zigot, lalu berkembang menjadi embrio dan janin di dalam rahim; setelah lahir melalui masa bayi, kanak-kanak, remaja (pubertas), dewasa, dan lanjut usia.
+u ipa 8 genap pts Jelaskan bunyi Hukum I Newton dan berikan satu contohnya dalam kehidupan sehari-hari! = Hukum I Newton: benda yang diam akan tetap diam dan benda yang bergerak lurus beraturan akan tetap bergerak lurus beraturan jika resultan gaya yang bekerja padanya nol. Contoh: penumpang terdorong ke depan saat bus direm mendadak.
+u ipa 8 genap pts Sebutkan tiga jenis pesawat sederhana beserta contohnya! = Tuas/pengungkit (gunting, linggis), katrol (katrol timba sumur), dan bidang miring (tangga, sekrup, jalan berkelok di pegunungan).
+u ipa 8 genap pts Mengapa pisau yang tajam lebih mudah memotong daripada pisau yang tumpul? = Karena luas bidang tekan pisau tajam lebih kecil, sehingga dengan gaya yang sama tekanannya lebih besar (P = F/A).
+u ipa 8 genap pas Jelaskan perbedaan gelombang transversal dan gelombang longitudinal beserta contohnya! = Gelombang transversal arah getarnya tegak lurus arah rambatnya, contohnya gelombang pada tali dan gelombang cahaya; gelombang longitudinal arah getarnya sejajar arah rambatnya, contohnya gelombang bunyi dan gelombang pada slinki.
+u ipa 8 genap pas Sebutkan syarat terjadinya bunyi! = Ada sumber bunyi yang bergetar, ada medium (zat perantara) untuk merambat, dan ada pendengar (penerima) dengan frekuensi 20–20.000 Hz.
+u ipa 8 genap pas Sebutkan cacat mata miopi dan hipermetropi serta jenis kacamata untuk menolongnya! = Miopi (rabun jauh) tidak dapat melihat benda jauh dengan jelas, ditolong kacamata lensa cekung (negatif); hipermetropi (rabun dekat) tidak dapat melihat benda dekat dengan jelas, ditolong kacamata lensa cembung (positif).
+
+# ── IPS Kelas 8 SMP (s-616, Sudut Bumi IPS Terpadu 8) → IPS MTs 8 ──
+1mtx54pg a
+0pz7e67t b
+13oblzij a
+1ug6dean c
+1lwrdn19 x
+0euk2230 a
+0eyyvi1a b
+1659j5j3 b
+0dwyjz5t b
+1128vqoa c
+1g5vxl31 x
+125jksv0 x
+1d0o3lue b
+0pjo8gqc d
+175imvhf c
+0s23w1f3 a
+10mrsxob b
+0o7xmnz4 x
+0zdossqw x
+1begllz5 c
+082jitq1 x
+1imtjb78 a
+095jdqf9 a
+1d74bjwm a
+10d6gsr3 a
+14l990es x
+1nanegro c
+1h49d4j9 c
+1fuhq137 a
+1nfsnlxt x
+1nb4jzch d
+1qiiy2ai b
+000z0w0l d
+0dx1llif x
+1qaldnrd d
+09mvuspv c
+0dp27gzj c
+11vthp90 x
+1m73aohd b
+0c74om8v c
+1ijfbxbf c
+11h9zcru b
+1jq62fqm x
+1dkuwyj4 x
+0i9oso20 d
+0fu6yvpt a
+06jq7lss b
+0m9at37w a
+06jagfbd c
+07yxj5qe c
+02a0gkqy x
+1d9gw8n1 c
+0iyp11rz x
+1avgqv7n b
+0ysff1e3 d
+14prxu9r c
+1oj4nxf2 c
+1c27yzax d
+12en5cg8 d
+15v1jnce b
+0e53r5ip d
+13ep529g c
+1n3gvp3u c
+0stdspvc c
+128v9qap b
+0865bowi c
+1i4wou41 x
+0fx99dqa x
+0nspq1dl b
+0dlxhnva x
+1s2ul27m a
+1b109ym5 a
+1izvlwom x
+0mcbd1wc x
+05tz4qxv b
+0kbox82d a
+01zyv9s9 a
+1dncufyu x
+06vpugxq a
+05en9wtg x
+1urdel1k b
+0oevp32c b
+0souu4ov a
+1bqw9gre x
+02m1plgl x
+1mq4dfp0 c
+0z2m0hcm a
+0ukyrzq6 a
+0e1pxern c
+0qe7sofu c
+1vhythqg b
+0ospp138 d
+04pzqyed a
+14wfn3ft a
+0ycqth7h x
+0qbx99j9 x
+10czil1g = Politik etis (politik balas budi) adalah kebijakan pemerintah Hindia Belanda untuk membalas jasa rakyat Indonesia melalui edukasi (pendidikan), irigasi (pengairan), dan emigrasi (perpindahan penduduk).
+0s15agrk = Penyimpangan sosial adalah perilaku yang tidak sesuai dengan nilai dan norma yang berlaku dalam masyarakat.
+08pnzfxi = Sosialisasi yang tidak sempurna, pengaruh lingkungan atau pergaulan yang buruk, keluarga yang tidak harmonis, faktor ekonomi, serta kurangnya pemahaman agama.
+1sz9shpo = Rumah tangga ekonomi adalah pelaku kegiatan ekonomi (rumah tangga keluarga, perusahaan, pemerintah, dan luar negeri) yang melakukan kegiatan produksi, distribusi, dan konsumsi.
+1tdspann = Sebagai konsumen yang membeli barang dan jasa, serta sebagai pemilik faktor produksi (tenaga kerja, tanah, modal) yang dijual kepada perusahaan.
+0b9howwl = Memberikan pelayanan umum kepada masyarakat dan menjadi sumber pendapatan negara dari keuntungannya.
+1tbe69mu = Piagam Jakarta berisi rancangan dasar negara: (1) Ketuhanan dengan kewajiban menjalankan syariat Islam bagi pemeluk-pemeluknya, (2) Kemanusiaan yang adil dan beradab, (3) Persatuan Indonesia, (4) Kerakyatan yang dipimpin oleh hikmat kebijaksanaan dalam permusyawaratan/perwakilan, (5) Keadilan sosial bagi seluruh rakyat Indonesia.
+044uvko7 = Pada 19 September 1945 orang Belanda mengibarkan bendera Belanda (merah-putih-biru) di Hotel Yamato, Surabaya. Para pemuda marah, memanjat hotel, dan merobek warna birunya sehingga menjadi bendera Merah Putih.
+05vrn7of = Pranata sosial adalah sistem norma atau aturan yang mengatur tindakan dalam kegiatan masyarakat untuk memenuhi kebutuhan hidup tertentu.
+0tvhqt9q = Menurut Koentjaraningrat, pranata sosial adalah sistem tata kelakuan dan hubungan yang berpusat pada aktivitas untuk memenuhi kebutuhan khusus dalam kehidupan masyarakat.
+0gfssnix = Memberi pedoman kepada anggota masyarakat tentang cara bertingkah laku, menjaga keutuhan masyarakat, dan menjadi pegangan dalam pengendalian sosial.
+0ghks6nf = Pengendalian individu terhadap individu, individu terhadap kelompok, kelompok terhadap individu, dan kelompok terhadap kelompok.
+0l5zfxm6 = Sifat preventif adalah usaha pengendalian yang dilakukan sebelum terjadi pelanggaran untuk mencegah penyimpangan.
+0w3241lz ok
+0c6f474x = Jumlah angkatan kerja lebih besar daripada lapangan kerja yang tersedia, kualitas tenaga kerja yang rendah, persebaran tenaga kerja yang tidak merata, dan tingginya angka pengangguran.
+1ueoc064 = Pengangguran adalah orang yang termasuk angkatan kerja tetapi tidak bekerja dan sedang mencari pekerjaan.
+1ewfj6st = Pajak penghasilan (PPh), pajak pertambahan nilai (PPN), pajak penjualan atas barang mewah (PPnBM), dan pajak bumi dan bangunan (PBB).
+08ibkycn ok
+0ydzex0m ok
+1adm5bd8 = Harga menjadi pedoman bagi produsen dalam menentukan jumlah barang yang diproduksi, pedoman bagi konsumen dalam membeli barang, serta alat untuk mendistribusikan barang dan jasa.
+00ucx3x6 = Hukum permintaan: jika harga naik, jumlah barang yang diminta turun, dan sebaliknya. Hukum penawaran: jika harga naik, jumlah barang yang ditawarkan naik, dan sebaliknya (dengan anggapan faktor lain tetap).
+u ips 8 ganjil pts Jelaskan perbedaan letak astronomis dan letak geografis Indonesia! = Letak astronomis adalah letak berdasarkan garis lintang dan bujur, yaitu 6° LU – 11° LS dan 95° BT – 141° BT; letak geografis adalah letak berdasarkan kenyataan di permukaan bumi, yaitu di antara Benua Asia dan Australia serta Samudra Hindia dan Samudra Pasifik.
+u ips 8 ganjil pts Sebutkan tiga faktor yang memengaruhi pertumbuhan penduduk! = Kelahiran (natalitas), kematian (mortalitas), dan perpindahan penduduk (migrasi).
+u ips 8 ganjil pas Jelaskan pengertian sistem tanam paksa (cultuur stelsel)! = Sistem tanam paksa adalah aturan pemerintah kolonial Belanda yang mewajibkan petani menanam tanaman ekspor yang laku di pasar dunia, seperti kopi, tebu, dan nila, pada seperlima tanahnya untuk diserahkan kepada pemerintah.
+u ips 8 ganjil pas Sebutkan tiga contoh upaya menjaga kelestarian lingkungan hidup! = Melakukan reboisasi (penanaman kembali hutan), membuang sampah pada tempatnya dan mendaur ulang sampah, serta tidak menggunakan bahan kimia berlebihan yang mencemari tanah dan air.
+
+# ── IPS Kelas 9 SMP (s-584, Ilmu Pengetahuan Sosial 9) → IPS MTs 9 ──
+0fdl7ll9 d
+17vi1kvs c
+1hmev5v0 c
+1e0wts6o x
+06a8txky b
+1c2k0l6n a
+0mesir17 c
+1oke5r09 b
+1q1yvu7r b
+08s1ashh d
+0uyz601b c
+0tcedtsu b
+0zzunlpv d
+0mdb6m0e c
+123zaomj x
+1lbtvkjj c
+0n9thzpa d
+1sztq53d b
+12ic1jnq b
+064uev0s c
+1u8jkt3y a
+07vhnu0w c
+0s077jyo a
+04frmv3m a
+1l0vz3nb a
+14z98mxn c
+081drleo d
+1nc1uiu8 b
+0qapinzn b
+1idsbtk5 b
+05hnxq2t c
+1rdw2fon c
+0cxsu4ql b
+06818r3j b
+15fighfc b
+0gthax7d c
+0axpkd0c b
+0nxu0csz c
+139srp7x a
+1b31ag5o c
+0p3bcgy4 b
+0iye5fey x
+02umg0g6 d
+1i2acy1v a
+09kty29p x
+1gdzmmfa x
+0phwu91c x
+1evfmk4p d
+1qtalgsp d
+0bs277cz c
+0dfchoyt c
+1x1rxr26 d
+1qx61ukz b
+1c4rbk8d c
+0gtevoeu d
+09zvs8se c
+0v3c0ko8 d
+00ayb4cj b
+0y7s9iz6 d
+0zgw92r7 a
+0mv494d2 a
+0m89s8fa d
+1i73oa58 a
+02xjj0w6 b
+1o9ld2wt b
+1eyw5nmv x
+0glclnf8 b
+0g7k9t4c c
+0j2z2436 a
+04f0mafi c
+19bgxmua b
+1f0lb6mh b
+0vmlzchq a
+0i74tgca b
+05t5kje2 d
+14cwqu6n d
+1tukpyb2 d
+1109he4e a
+1oie81at a
+1hedd890 a
+1cljgrxd b
+09hmikrn c
+0n9qufdw b
+062xmtpk c
+1v3c7xuf c
+071p8fwy b
+0ioulnll x
+1c0siu5u a
+1arlncy6 a
+1e0arj3z a
+0s6wz829 x
+11gy8hkd c
+07gt1sw9 a
+1h31ukwc a
+1tdkepvo a
+0skswt9u x
+0dmkxfo5 b
+1kbixocy c
+11kultfj a
+0fw9wle8 d
+05eifxss a
+0afodz6e x
+0k5xzx3i c
+0fyzhr5c d
+0zi82yyx a
+1pffmtbg d
+11fcaevf b
+0tk8pfmz x
+0hwj0s2g b
+06bj19xn a
+1kh0pdfo c
+0jl6j27v x
+0jwy8moa c
+15lgm2aq a
+198jq4zo d
+1xn8ml9n c
+0n6ejhfi c
+0tcr6y4m c
+01w6n6zt a
+06i1pvpa b
+1hb69dhj a
+0jug3n6j c
+1vglid6v x
+1xcmwmiz d
+074yzhqv d
+07nrj3ge c
+1g2ffkdm x
+1nm156cq d
+1dyyn475 b
+0kom4dfz a
+1dmq0bkk a
+1ks9e7gq b
+067k4mnp b
+0jyceuhl = Pada masa Jepang organisasi pergerakan dibubarkan, tetapi para tokoh nasional tetap berjuang dengan dua cara: kooperatif (bekerja sama), misalnya melalui Putera dan Jawa Hokokai, dan nonkooperatif (gerakan bawah tanah), misalnya kelompok Sutan Sjahrir.
+1m6djh0q = Agar produsen dalam negeri dapat menjual barangnya dengan harga lebih murah sehingga mampu bersaing dengan barang impor.
+0fmef0v1 = Sebagai alat pembayaran dalam transaksi internasional, cadangan untuk membayar utang luar negeri, alat membiayai impor, dan penjaga kestabilan nilai mata uang.
+1vnld8da = Gerakan Benteng adalah program ekonomi pemerintah (gagasan Sumitro Djojohadikusumo) untuk menumbuhkan kelas pengusaha pribumi dengan bantuan kredit dan izin impor.
+1079iehe = Belanda dikecam dunia internasional dan Dewan Keamanan PBB sehingga terpaksa berunding kembali dengan Indonesia dalam Perundingan Roem-Royen.
+09detxg4 = Belanda mengakui kedaulatan Republik Indonesia Serikat (RIS) pada akhir 1949, dibentuk Uni Indonesia–Belanda, dan masalah Irian Barat akan diselesaikan satu tahun kemudian.
+00v5zccu = Dengan garis kontur (garis yang menghubungkan tempat-tempat yang sama tingginya), dengan perbedaan warna (hijau dataran rendah, kuning hingga cokelat dataran tinggi dan pegunungan, biru perairan), dan dengan arsiran.
+0qytehr4 x
+1s43y3be = Samudra merupakan sumber utama air yang menguap oleh panas matahari, membentuk awan, lalu turun sebagai hujan dan kembali ke laut sehingga siklus air berlangsung terus-menerus.
+0i1qd9rz = Jenderal Ahmad Yani, Letjen R. Suprapto, Letjen M.T. Haryono, Letjen S. Parman, Mayjen D.I. Panjaitan, Mayjen Sutoyo Siswomiharjo, dan Kapten Pierre Tendean.
+0c9ll0f8 = Indonesia ikut membantu terbentuknya APEC pada tahun 1989 dan menjadi tuan rumah KTT APEC 1994 di Bogor yang menghasilkan Deklarasi Bogor tentang perdagangan bebas di kawasan Asia Pasifik.
+1fla4agz = Gerakan Non-Blok bertujuan meredakan ketegangan antara Blok Barat dan Blok Timur, menjaga perdamaian dunia, serta membantu negara berkembang memperjuangkan kemerdekaan dan kemajuan ekonominya.
+02kq49i9 = Karena globalisasi membuka pasar yang lebih luas bagi produk ekspor, mempermudah masuknya modal dan teknologi asing, serta mendorong efisiensi dan daya saing.
+0ge352zw = Kemudahan memperoleh informasi dan teknologi, terbukanya lapangan kerja, meningkatnya etos kerja dan disiplin, serta luasnya pasar bagi produk dalam negeri.
+17e64m19 = Perbedaan sumber daya alam, terbatasnya kemampuan memenuhi kebutuhan dalam negeri, perbedaan teknologi, serta keinginan memperluas pasar.
+1006cwwd = Meningkatkan ekspor dan impor, memperluas pasar, meningkatkan pertumbuhan ekonomi dan kesejahteraan, serta mempererat persahabatan antarnegara.
+1qsu9j9k = Perubahan sosial budaya adalah perubahan pada unsur-unsur sosial budaya dalam masyarakat, seperti struktur kemasyarakatan, nilai, norma, pola perilaku, dan lembaga sosial.
+15or3qpu = Bank sentral (Bank Indonesia) bertugas menetapkan dan melaksanakan kebijakan moneter, mengatur dan menjaga kelancaran sistem pembayaran, serta mengatur dan mengawasi bank.
+1vhvtxx5 = Samudra berfungsi sebagai sumber bahan makanan (ikan dan hasil laut), jalur transportasi, sumber bahan tambang dan garam, objek wisata, serta pengatur iklim dan bagian siklus air.
+
+# ── IPA Kelas 9 SMP (s-614, Alam Sekitar IPA Terpadu 9) → IPA MTs 9 ──
+0yo3qck4 c
+0i9rhkxs c
+1o0m2ls8 c
+0r5czqy7 b
+0l33xscg a
+1905115a c
+0ttx6t5k b
+15upjoul d
+1iayghp9 c
+1gibzfsd b
+076f0kc5 x
+128ljzg6 c
+0tia0g9r d
+1iqllvkz b
+0zyxbtzp b
+1u59afaq b
+14vj8a1o d
+13az7v3t c
+040av1h5 b
+0bf93398 a
+0e3wes3f b
+0nh401nk c
+12q377kr b
+1f2pniy9 a
+079g7a5v c
+0mn0geht c
+0slw8p80 b
+00x9irop d
+0h5p68ph d
+00ll3h5j c
+1kkleh7w a
+0jyadgvv b
+173ip4s1 x
+0rwzlpsp c
+07e64mt7 a
+110fu4il d
+14rm0lfv d
+12m2kqcs b
+1qnwdgdj d
+1wfyjznc c
+1j9balyf a
+11k8172h a
+0b2xqh43 d
+0go42p2p a
+0pgk4ayz c
+0bvkmmtw a
+08td4vxz d
+0c3kn34k a
+0qbu2k05 b
+1hl85a6h x
+1mo7pvn8 a
+0ftsyjlj x
+0bwnzt13 b
+032z15il a
+0wdjzxwk c
+0pxhkujt x
+0wpkhac6 x
+06kfmkbb c
+0dji4iwp c
+0ighc83n c
+1c4s0n4x a
+1hbrod2m x
+02rzcxgc x
+0w00vtdx x
+0g5o4gjd d
+1vhk87ht c
+1lnsl8na d
+1ccs51vs x
+1o6711gl b
+077zpc5m d
+0nbs14hx b
+1ty772o5 x
+1mec3qc1 b
+020mnn6n b
+13doehuq a
+0aznbgxu a
+1aoffgv9 b
+1nlxl25z x
+0sbcme0p b
+1uxuju6q c
+19c1qodi a
+0rkbki7o a
+16fg1snu b
+13i0yjnb a
+0za805ic a
+1urf0ihj b
+0x6l5b85 c
+1s97gijt a
+06rzfp2r b
+1jc6vkh7 a
+1qcd1aow a
+06rogeao d
+18ibivkd c
+19bfmldm a
+19u80jgv b
+00282m57 a
+1tjisw2h b
+0hjcz3wq x
+1ndc6h6d = Ekskresi adalah proses pengeluaran zat sisa metabolisme yang sudah tidak diperlukan tubuh, melalui ginjal (urine), kulit (keringat), paru-paru (karbon dioksida dan uap air), dan hati (empedu).
+0ve4jh4f = Bila sel telur tidak dibuahi, kadar hormon estrogen dan progesteron turun sehingga dinding rahim yang menebal luruh dan keluar bersama darah melalui vagina.
+u ipa 9 ganjil pts Sebutkan organ ekskresi pada manusia beserta zat yang dikeluarkannya! = Ginjal mengeluarkan urine, kulit mengeluarkan keringat, paru-paru mengeluarkan karbon dioksida dan uap air, serta hati mengeluarkan empedu.
+u ipa 9 ganjil pts Jelaskan perbedaan sistem saraf sadar dan sistem saraf tak sadar! = Sistem saraf sadar (somatik) bekerja di bawah kehendak kita, misalnya menggerakkan tangan; sistem saraf tak sadar (otonom) bekerja tanpa diperintah kehendak, misalnya denyut jantung dan gerak peristaltik usus.
+u ipa 9 ganjil pas Jelaskan perbedaan perkembangbiakan vegetatif alami dan vegetatif buatan beserta contohnya! = Vegetatif alami terjadi tanpa campur tangan manusia, misalnya umbi, geragih, dan tunas; vegetatif buatan dilakukan dengan bantuan manusia, misalnya mencangkok, menyetek, dan okulasi.
+u ipa 9 ganjil pas Sebutkan tiga contoh penerapan bioteknologi konvensional dalam bidang pangan! = Pembuatan tempe dengan jamur Rhizopus, pembuatan yoghurt dengan bakteri Lactobacillus, dan pembuatan tape dengan ragi (Saccharomyces).
+u ipa 9 genap pts Jelaskan perbedaan rangkaian listrik seri dan paralel! = Pada rangkaian seri komponen disusun berderet sehingga arus yang mengalir sama dan jika satu lampu putus semua padam; pada rangkaian paralel komponen disusun bercabang sehingga tegangannya sama dan jika satu lampu putus yang lain tetap menyala.
+u ipa 9 genap pts Sebutkan tiga cara menghemat energi listrik di rumah! = Mematikan lampu dan alat listrik yang tidak dipakai, menggunakan lampu hemat energi (LED), dan tidak membuka pintu lemari es terlalu lama.
+u ipa 9 genap pas Sebutkan tiga cara membuat magnet! = Dengan menggosok besi menggunakan magnet tetap searah, dengan induksi (mendekatkan besi pada magnet), dan dengan elektromagnet (mengalirkan arus listrik melalui kumparan yang melilit besi).
+u ipa 9 genap pas Jelaskan proses terjadinya gerhana matahari! = Gerhana matahari terjadi ketika Bulan berada di antara Matahari dan Bumi pada satu garis lurus sehingga bayangan Bulan menutupi sebagian atau seluruh cahaya Matahari yang sampai ke Bumi.
+u ipa 9 genap pts Jelaskan bunyi Hukum Ohm! = Kuat arus listrik yang mengalir pada suatu penghantar sebanding dengan beda potensial (tegangan) di ujung-ujungnya dan berbanding terbalik dengan hambatannya (V = I × R).
+u ipa 9 genap pas Sebutkan planet-planet dalam tata surya secara berurutan dari yang terdekat dengan Matahari! = Merkurius, Venus, Bumi, Mars, Yupiter, Saturnus, Uranus, dan Neptunus.
+
+# ── TIK Kelas 9 SMP (s-914, Teknologi Informasi dan Komunikasi 9) → Informatika MTs 9 ──
+1l5v037n d
+0bb2va8b a
+07us0wyo c
+1iziw8vh x
+14hjp9v2 b
+0w5npo3r x
+19bamp11 c
+0q8nictv x
+03sn342r a
+04s2e7z7 c
+0o2nif0t c
+0ck5m5cr c
+1utjolez x
+1h8ltugn c
+0afmzbs5 d
+0y4ny55n b
+0i0vfw2e d
+0cg3jypu b
+0snmj6yg c
+16yxq98d x
+0aouve6q c
+1nxq9e3z x
+1wtyuky8 x
+0yv5nco1 a
+1afq0hxu x
+1lbmroq1 a
+0692h3x0 b
+0wwhlgy6 x
+0f1iamjm b
+1t2g6zc6 d
+174gchf2 x
+0jn0xbf2 a
+15zi150n a
+0ijkvxgt c
+1cemk15u x
+0c20cza7 a
+0mqk7f1r x
+0sus23cz a
+12m4nxm5 x
+1v3qk9xg c
+0zrzdd1o a
+18u7xrek x
+15mqj605 d
+1wjhl7gj x
+0g4myaup x
+0o1zxi3y x
+1gtmc1wj x
+1webyo6e a
+0mpwgiy9 a
+0jq4nj22 d
+0gabel1r b
+0rx0zqjn d
+1s9e5s20 c
+069iq3sm b
+0ngqfyb4 b
+0mj5n3xf d
+0xf72bum b
+1xftcows a
+0hk8g2jp x
+0mb5kl6w a
+0ndt4r3u a
+1wjpwud0 b
+0llh8lyf b
+1usq4w4v d
+0ipv23gj c
+002epw9m c
+1v6j711x d
+198t83k8 c
+187xgop8 a
+108gcbk2 x
+1t4sq8us x
+1ehogd0f x
+0chmuv9r d
+11iock2h b
+0bbm81v0 a
+1cswth1k x
+13x371v7 a
+0nldi1it c
+0rrggg4y x
+0109j4qv x
+09g1lo0o x
+1b3a8s4r a
+1jkvtlix d
+07ujrwy9 d
+1vdgqleg c
+0pu67ccg x
+1g86ndxe c
+1ctmyo8b a
+0iaatpcf b
+099v9t12 b
+1lk9rtpg = Internet adalah jaringan komputer global yang terbuka untuk umum, sedangkan intranet adalah jaringan berteknologi internet yang bersifat lokal dan tertutup untuk satu organisasi; internet dapat diakses siapa saja dan cakupannya seluruh dunia, intranet hanya untuk anggota organisasi, lebih terbatas, dan datanya lebih terjaga.
+0p00hl7k = Internet (interconnected network) adalah jaringan komputer di seluruh dunia yang saling terhubung sehingga dapat bertukar informasi.
+0niegwng = Jaringan komputer adalah sekumpulan komputer yang saling dihubungkan sehingga dapat berbagi data, informasi, dan perangkat seperti printer.
+01j6gqwz = Biaya, kecepatan pengiriman data, luas lingkungan jaringan, dan jumlah komputer yang akan dihubungkan.
+13048lsr = Komputer dihubungkan ke penyedia jasa internet (ISP) melalui modem dan saluran telepon atau jaringan nirkabel, lalu dilakukan koneksi dengan nama pengguna dan kata sandi.
+1mlwr91o = Modem internal dipasang di dalam CPU pada slot motherboard, lebih murah dan tidak memerlukan catu daya sendiri; modem eksternal dipasang di luar komputer melalui port, mudah dipindahkan, dan memerlukan catu daya sendiri.
+1koqup01 x
+1y6k12so = Internet adalah jaringan komputer global yang saling terhubung. Perangkat untuk mengaksesnya antara lain komputer atau laptop, modem atau WiFi, saluran telepon atau jaringan nirkabel, dan program browser.
+0z989vyf = Halaman web dapat dibaca kembali tanpa terhubung ke internet sehingga menghemat biaya dan waktu.
+0pdeayyu = Internet membantu mencari bahan dan informasi pelajaran, mengirim tugas lewat e-mail, berdiskusi dengan guru dan teman, serta belajar dari sumber di seluruh dunia.
+0nwzww3i = POP mail diunduh ke komputer dengan program e-mail seperti Outlook, sedangkan web based e-mail dibuka langsung melalui browser di situs penyedia (misalnya Gmail atau Yahoo Mail) dari komputer mana saja.
+0h67t43r = Keuntungan: cepat, murah, dapat menyertakan lampiran, dan dapat dikirim ke banyak orang sekaligus. Kerugian: dapat membawa virus atau spam, e-mail bisa hilang, dan memerlukan koneksi internet.
+1d29h6cm = Google, Yahoo, Bing, Ask, dan AltaVista.
+19xylij7 = Buka browser, ketik alamat mesin pencari (misalnya www.google.com), ketikkan kata kunci, tekan Enter atau klik Search, lalu klik tautan hasil pencarian yang sesuai.
+1vlk07f5 = Microsoft PowerPoint digunakan untuk membuat bahan presentasi berupa slide yang dapat berisi teks, gambar, grafik, suara, video, dan animasi.
+07gxw0el = Buka Microsoft PowerPoint, pilih desain atau tata letak slide, ketik judul dan isi, tambahkan gambar atau objek lain, atur animasi dan transisi, simpan berkas, lalu jalankan dengan Slide Show (F5).
+0wa9porr x
+090ywz7a = Fasilitas attachment digunakan untuk melampirkan berkas (dokumen, gambar, suara, atau video) bersama e-mail yang dikirim.
+p informatika 9 ganjil pts Jaringan komputer yang mencakup wilayah sangat luas hingga antarnegara disebut .... | LAN | MAN | *WAN | PAN
+p informatika 9 ganjil pts Perangkat yang mengubah sinyal digital komputer menjadi sinyal analog saluran telepon dan sebaliknya adalah .... | router | *modem | hub | switch
+p informatika 9 ganjil pts Perusahaan yang menyediakan jasa sambungan internet bagi pelanggan disebut .... | *ISP | URL | HTTP | LAN
+p informatika 9 ganjil pas Topologi jaringan yang semua komputernya dihubungkan membentuk lingkaran disebut topologi .... | bus | star | *ring | tree
+p informatika 9 ganjil pas Alamat unik setiap komputer dalam jaringan internet yang berupa deretan angka disebut .... | URL | *IP address | e-mail | domain
+p informatika 9 ganjil pas Kabel jaringan yang menggunakan serat kaca dan mengirim data dalam bentuk cahaya adalah kabel .... | koaksial | UTP | STP | *serat optik
+
+# ── TIK Kelas 8 SMP (s-875, Teknologi Informasi dan Komunikasi 2) → Informatika MTs 8 ──
+1rr3libh b
+0sjmmg4l c
+1utanm5i b
+0jkiwtp1 c
+0u6et7pt b
+1mw0tg42 x
+10j3ebtb b
+0lu5b5jc c
+10vmqdne d
+1ws7ivn3 a
+0g4mpdts a
+1xlk313t a
+1uhfe7b3 b
+1b929wly d
+1vyam88v c
+0yhgleni c
+0vrh8ia1 d
+17mrji7j a
+1gxjtr65 x
+1yfjwd25 b
+1szore0g b
+06fj4ira a
+1sy9x45r a
+1p4krrfr d
+0htlx6on b
+0mii29ku c
+1cnot7uh x
+10qi9qvw x
+109x6013 x
+0zn6uxjt b
+0ftj8o1s x
+06im3h59 b
+1cdz2m19 x
+0pla4ez1 d
+0miy2vbz x
+0nrjkaif b
+16y51iai b
+163345aj d
+0f8cb453 a
+1q54bura a
+00qa6xwx d
+13er02uq a
+0ze2bele x
+1mlf46yg d
+0d8ejhiw x
+0zlpddhh d
+08yen52o a
+0qakv485 x
+0gn5arst c
+17fcut38 b
+0ssvh66v d
+0683yt2c c
+1vjlhiff d
+0pto9iuo b
+09e8tic1 b
+1iiag876 b
+193xhm2r b
+185slbds a
+0sgm2jnt c
+1f1ui2b7 x
+03aawklo a
+1igql1xq b
+11w7kp7o a
+1wh1ws6z c
+0ta7t7bg b
+1pzc4eyg c
+1k9bw2xa d
+00vhdohe a
+0wa9midb c
+1xp85l3d b
+1wkxrphf a
+0k8plgas x
+0rylyuvc b
+189feoz1 x
+1vownl4m x
+1n1t8j6i c
+0r8u0odi d
+0nrqfrop x
+06pjyfp5 x
+0qoeij4n d
+02qz0pfd d
+u informatika 8 ganjil pts Sebutkan lima bagian jendela Microsoft Word! = Office Button (tombol File), Quick Access Toolbar, baris judul (title bar), ribbon berisi tab-tab perintah, lembar kerja, dan baris status (status bar).
+u informatika 8 ganjil pts Jelaskan perbedaan perintah Save dan Save As! = Save menyimpan dokumen dengan nama dan tempat yang sama, sedangkan Save As menyimpan dokumen dengan nama, tempat, atau format yang baru.
+u informatika 8 ganjil pts Sebutkan langkah-langkah mencetak dokumen di Microsoft Word! = Klik Office Button (File), pilih Print, tentukan printer, halaman, dan jumlah salinan, lalu klik OK atau Print.
+u informatika 8 ganjil pas Apa kegunaan fasilitas Mail Merge? = Mail Merge digunakan untuk membuat surat massal, yaitu menggabungkan satu dokumen induk dengan sumber data berisi banyak nama dan alamat sehingga surat untuk banyak penerima dibuat sekaligus.
+u informatika 8 ganjil pas Sebutkan langkah-langkah membuat Mail Merge! = Buka tab Mailings, klik Start Mail Merge, pilih penerima (Select Recipients), sisipkan field dengan Insert Merge Field, periksa dengan Preview Results, lalu klik Finish & Merge.
+u informatika 8 ganjil pas Apa yang dimaksud dengan template pada Microsoft Word? = Template adalah dokumen contoh yang sudah memiliki format dan tata letak siap pakai, misalnya surat, laporan, brosur, dan kalender, sehingga pengguna tinggal mengisi isinya.
+u informatika 8 genap pts Apa yang dimaksud dengan sel, baris, dan kolom pada Microsoft Excel? = Baris adalah deretan mendatar yang diberi nomor (1, 2, 3, …), kolom adalah deretan tegak yang diberi huruf (A, B, C, …), dan sel adalah perpotongan antara baris dan kolom, misalnya sel B3.
+u informatika 8 genap pts Jelaskan perbedaan perintah Cut, Copy, dan Paste! = Cut memindahkan data, Copy menyalin data, dan Paste menempatkan data hasil Cut atau Copy ke tempat yang dituju.
+u informatika 8 genap pts Sebutkan langkah-langkah mengubah lebar kolom di Microsoft Excel! = Pilih kolom, klik tab Home, klik Format pada kelompok Cells, pilih Column Width, ketikkan lebar yang diinginkan, lalu klik OK.
+u informatika 8 genap pas Tuliskan rumus Excel untuk menjumlahkan, mencari rata-rata, dan nilai tertinggi data pada sel B2 sampai B10! = Penjumlahan =SUM(B2:B10), rata-rata =AVERAGE(B2:B10), dan nilai tertinggi =MAX(B2:B10).
+u informatika 8 genap pas Sebutkan langkah-langkah membuat grafik (chart) di Microsoft Excel! = Blok data yang akan dibuat grafik, klik tab Insert, pilih jenis grafik pada kelompok Charts, lalu atur judul dan keterangan grafik.
+u informatika 8 genap pas Apa fungsi perintah Sort pada Microsoft Excel? = Sort berfungsi mengurutkan data, baik dari kecil ke besar (ascending) maupun dari besar ke kecil (descending), atau menurut abjad.
+p informatika 8 ganjil pts Tombol keyboard untuk menyalin teks yang sudah diblok di Microsoft Word adalah .... | Ctrl + X | *Ctrl + C | Ctrl + V | Ctrl + Z
+p informatika 8 ganjil pts Perintah untuk membuat teks menjadi tebal adalah .... | Italic | Underline | *Bold | Strikethrough
+p informatika 8 ganjil pts Perintah untuk membuat teks rata kiri dan rata kanan sekaligus adalah .... | Align Left | Center | Align Right | *Justify
+p informatika 8 ganjil pas Fasilitas untuk menyisipkan gambar dari berkas komputer ke dalam dokumen Word terdapat pada tab .... | Home | *Insert | Page Layout | View
+p informatika 8 ganjil pas Perintah untuk mengatur ukuran kertas dokumen Word adalah .... | Orientation | Margins | *Size | Columns
+p informatika 8 ganjil pas Perintah untuk mengubah posisi kertas menjadi mendatar (landscape) terdapat pada .... | Size | Margins | *Orientation | Breaks
+
+# ── PPKn Kelas 6 SD (s-414, Pendidikan Kewarganegaraan 6) → Pendidikan Pancasila MI 6 ──
+0qncgbw5 c
+1s1ex0xf x
+146amgao x
+02b3h8gq x
+0u1wpcnn d
+035g1b6c c
+0vvpyifx a
+0f7teufl b
+0zmsvlv6 x
+1r8w71uw c
+1f9tdeq5 b
+1bj1xzm0 b
+0jqhbod3 x
+1xxin5u5 x
+0kwrra8u b
+0qyhgmsz d
+1bqsu2pr c
+0fgnjcrf d
+11tpfe1d a
+1xu0s2ho x
+0njbmo43 c
+09gpkivv x
+08dw8e6w d
+14d6f98u x
+0h7uvcm1 x
+0ym0si0x a
+1nwgz5vj b
+0qm9imvj a
+0htm45f7 b
+1ita1urd x
+0hrftj5a b
+0uj8dyeo c
+1081nxhv a
+0sjn0k1t a
+0xqn5oq6 x
+17l9a0zu x
+0emtrrw2 x
+05bk5dhc a
+1a2n6h9j x
+1ynvltbs a
+1u7wwtvu c
+12apz4hn c
+0xpnkvbs a
+0kxw6eyg x
+08k3ws4u c
+1nk2e5b8 d
+0x37e8ao a
+1jv13rjn c
+1jqm5x2o a
+1hf73bih c
+1axmwxb2 x
+1hdcayk6 x
+1xxbfvxf a
+0nhwcgds x
+0gvkuz62 x
+17p90vf7 c
+0m76gq61 x
+16yynoxz d
+1lzw4sda x
+1laat6bq c
+1f9h8xed x
+0bg5iapu x
+1wejfv26 x
+10exffu6 x
+1db3nac6 x
+1smeu7oj b
+1mhvao7o x
+1kkmyggb x
+021jq5l7 x
+0o3xzfvy x
+19beixcz x
+00dnan0j x
+0wivmifq x
+19h002ve x
+1djfx5q0 x
+1nsuzbd1 c
+111e85kt c
+1pq6bbfb b
+044lufgv x
+0nfgmwr5 b
+1enoydzp a
+111rdr4x x
+0qlcnd1i b
+1j5ob74b = Sidang pertama PPKI (18 Agustus 1945) mengesahkan UUD 1945, memilih Ir. Soekarno sebagai presiden dan Drs. Mohammad Hatta sebagai wakil presiden, serta membentuk Komite Nasional untuk membantu presiden.
+0s537h6c = Karena dasar negara menjadi pedoman dan landasan dalam menyelenggarakan negara serta pemersatu bangsa Indonesia yang beragam.
+1p0klcez = Karena para pendiri bangsa merumuskan dasar negara dengan semangat juang, musyawarah, dan mengutamakan persatuan; nilai itu perlu diteladani agar bangsa tetap bersatu dan maju.
+0956nxf6 = Karena sesuai UUD 1945 presiden adalah kepala negara sekaligus kepala pemerintahan yang dipilih langsung oleh rakyat untuk masa jabatan tertentu sehingga pemerintahan lebih stabil.
+1m088ajp = Melaksanakan kedaulatan rakyat, memilih wakil rakyat dan pemimpin secara demokratis, menjamin pergantian kekuasaan secara damai, serta menyalurkan aspirasi rakyat.
+1qa3wuoj x
+13r9gbpc = Agar ada penyelenggara negara yang menjalankan tugas negara, menjaga ketertiban dan keamanan, serta mewujudkan kesejahteraan rakyat.
+0ksm6bwd x
+0yrkyop7 x
+11976h3k = Pemerintah pusat dan daerah saling bekerja sama: pusat menetapkan kebijakan nasional dan mengurus urusan tertentu (pertahanan, luar negeri, agama), sedangkan daerah mengurus rumah tangganya sendiri melalui otonomi daerah.
+1nqk89bq = Pancasila berperan sebagai dasar negara, pandangan hidup, pemersatu bangsa, dan pedoman bertingkah laku sehari-hari.
+0m7ohwlb = Karena perdamaian membuat bangsa-bangsa dapat hidup aman, bekerja sama, dan membangun kesejahteraan; perang hanya membawa kehancuran dan penderitaan.
+0zze112g = Politik luar negeri bebas aktif lahir karena pertentangan dua blok kekuatan dunia (Blok Barat dan Blok Timur); Indonesia tidak ingin memihak salah satunya tetapi tetap aktif menjaga perdamaian dunia.
+18bxk2x0 = Mempertahankan kemerdekaan, mendukung pembangunan nasional, dan ikut melaksanakan ketertiban dunia berdasarkan kemerdekaan, perdamaian abadi, dan keadilan sosial.
+1h64ds1n = Bebas artinya Indonesia tidak memihak blok kekuatan mana pun; aktif artinya Indonesia ikut berperan aktif menjaga perdamaian dan ketertiban dunia.
+0qt1x8km = Landasan ideal Pancasila, landasan konstitusional UUD 1945, dan landasan operasional berupa ketetapan MPR serta undang-undang tentang hubungan luar negeri.
+0g7t22rd = Kebijakan luar negeri adalah langkah atau tindakan pemerintah dalam berhubungan dengan negara lain untuk mencapai kepentingan nasional.
+1yjwdmvz x
+08ct1kvx = Karena Indonesia ingin tetap merdeka menentukan sikapnya sendiri tanpa memihak blok mana pun, sekaligus berperan aktif menjaga perdamaian dunia.
+1mgexlc9 x
+1xyvjebg x
+1e9hlul1 x
+0llse86i = Dokuritsu Junbi Cosakai adalah sebutan dalam bahasa Jepang untuk BPUPKI (Badan Penyelidik Usaha-Usaha Persiapan Kemerdekaan Indonesia).
+p pendidikan-pancasila 6 ganjil pts Badan yang dibentuk Jepang untuk menyelidiki usaha-usaha persiapan kemerdekaan Indonesia adalah .... | PPKI | *BPUPKI | KNIP | PETA
+p pendidikan-pancasila 6 ganjil pts Ketua BPUPKI adalah .... | Ir. Soekarno | Drs. Mohammad Hatta | *dr. Radjiman Wedyodiningrat | Mr. Soepomo
+p pendidikan-pancasila 6 ganjil pts Tokoh yang pertama kali memperkenalkan istilah Pancasila dalam sidang BPUPKI tanggal 1 Juni 1945 adalah .... | Mr. Muhammad Yamin | Mr. Soepomo | *Ir. Soekarno | Drs. Mohammad Hatta
+p pendidikan-pancasila 6 ganjil pts Tanggal 1 Juni diperingati sebagai Hari .... | Kebangkitan Nasional | Kesaktian Pancasila | *Lahir Pancasila | Sumpah Pemuda
+p pendidikan-pancasila 6 ganjil pts Panitia Sembilan menghasilkan rumusan dasar negara yang disebut .... | Pembukaan UUD | *Piagam Jakarta | Proklamasi | Dekret Presiden
+p pendidikan-pancasila 6 ganjil pts Teks Proklamasi Kemerdekaan Indonesia diketik oleh .... | Soekarni | *Sayuti Melik | B.M. Diah | Latief Hendraningrat
+p pendidikan-pancasila 6 ganjil pts Proklamasi Kemerdekaan Indonesia dibacakan di Jalan Pegangsaan Timur Nomor .... | 17 | 45 | *56 | 10
+p pendidikan-pancasila 6 ganjil pts Sikap yang mencerminkan nilai kebersamaan dalam perumusan Pancasila adalah .... | memaksakan pendapat | *mengutamakan persatuan dan musyawarah | mementingkan golongan sendiri | menolak usul orang lain
+p pendidikan-pancasila 6 ganjil pas Undang-Undang Dasar 1945 disahkan oleh PPKI pada tanggal .... | 17 Agustus 1945 | *18 Agustus 1945 | 1 Juni 1945 | 22 Juni 1945
+p pendidikan-pancasila 6 ganjil pas Lembaga negara yang berwenang mengubah dan menetapkan Undang-Undang Dasar adalah .... | DPR | *MPR | DPD | MK
+p pendidikan-pancasila 6 ganjil pas Kepala pemerintahan kabupaten disebut .... | gubernur | *bupati | camat | wali kota
+p pendidikan-pancasila 6 ganjil pas Lembaga yang menyelenggarakan pemilihan umum di Indonesia adalah .... | DPR | MPR | *KPU | BPK
+p pendidikan-pancasila 6 ganjil pas Asas pemilu yang berarti pemilih memberikan suaranya tanpa diketahui orang lain adalah .... | langsung | umum | bebas | *rahasia
+p pendidikan-pancasila 6 ganjil pas Warga negara Indonesia sudah boleh ikut memilih dalam pemilu bila berumur .... | 15 tahun | *17 tahun atau sudah menikah | 21 tahun | 25 tahun
+p pendidikan-pancasila 6 ganjil pas Mahkamah Agung termasuk lembaga negara di bidang .... | legislatif | eksekutif | *yudikatif | konsultatif
+p pendidikan-pancasila 6 ganjil pas Sila keempat Pancasila dilambangkan dengan .... | bintang | rantai | pohon beringin | *kepala banteng
+p pendidikan-pancasila 6 genap pts Indonesia menjadi salah satu negara pendiri ASEAN bersama Malaysia, Filipina, Singapura, dan .... | Vietnam | Brunei Darussalam | *Thailand | Myanmar
+p pendidikan-pancasila 6 genap pas Konferensi Asia Afrika tahun 1955 diselenggarakan di kota .... | Jakarta | *Bandung | Bogor | Yogyakarta
+p pendidikan-pancasila 6 genap pas Pasukan perdamaian Indonesia yang dikirim ke luar negeri di bawah PBB dinamakan Pasukan .... | Siliwangi | *Garuda | Bhayangkara | Diponegoro
+u pendidikan-pancasila 6 ganjil pts Sebutkan bunyi sila-sila Pancasila! = (1) Ketuhanan Yang Maha Esa, (2) Kemanusiaan yang adil dan beradab, (3) Persatuan Indonesia, (4) Kerakyatan yang dipimpin oleh hikmat kebijaksanaan dalam permusyawaratan/perwakilan, (5) Keadilan sosial bagi seluruh rakyat Indonesia.
+u pendidikan-pancasila 6 ganjil pas Sebutkan asas-asas pemilihan umum di Indonesia! = Langsung, umum, bebas, rahasia, jujur, dan adil (luber jurdil).
+u pendidikan-pancasila 6 ganjil pas Sebutkan tiga lembaga negara beserta tugasnya! = MPR mengubah dan menetapkan UUD, DPR membentuk undang-undang bersama presiden, dan BPK memeriksa pengelolaan keuangan negara.
+
+# ── PPKn Kelas 8 SMP (s-578, Pendidikan Kewarganegaraan 2) → Pendidikan Pancasila MTs 8 ──
+1b1e9ff5 b
+1sggetw0 a
+10no97cx x
+1rtg7dl7 a
+1lhs5xvk c
+0xfsuveq b
+159ppdvv c
+0sabs194 a
+1tjclwbf d
+0robl62y a
+0iquf1jf b
+0norebjc d
+09bd5zjw b
+1gan7sa1 c
+0i23pnaa d
+15t095b7 d
+0366x52g c
+032cor8c b
+0pm19311 c
+0z46j92k d
+1rhwwt6q x
+1q5ahu16 a
+1ik34bvr c
+1e34eii8 x
+0xcex6uc b
+19zdz3q5 d
+1rwvcouo x
+1yodq405 b
+1cmogit4 a
+0e734don c
+1k3w0d1x a
+0sl2qdv2 c
+05rhdkxk c
+1m0tv0ah a
+025wcp4v x
+0bvu33uv b
+1lshegiy b
+1f13nn04 b
+1mivnkkz x
+1cviqtjr d
+1mkdtbc5 a
+0u71eyp9 a
+1fxikapi d
+1p3k4zgo b
+0m0xz1l3 a
+0julu205 b
+1s65wc6b c
+0qbtxphc d
+0po7u755 a
+19woek64 x
+1f5r3h6r b
+1b6cr57s x
+082k4c1c c
+1wjorzqq b
+0l75uekb d
+1cun8fpk a
+1uonngli a
+17lcw2be x
+006piqzk c
+0mlxuolk c
+1lech5m2 d
+1970l1r1 a
+0k7osh37 d
+1g50h7va b
+0isbpr5n a
+151gt79w b
+1t9bgvi4 b
+09wa6rtn a
+1i43aclw a
+0vlichnu b
+13incj9o c
+16lg0ybm d
+0huy7p2f a
+0o3jejma d
+123ektaj b
+17ly2205 d
+0xbjwhzf d
+037dyy1h b
+1p3f3fuv c
+0fs2hrpq b
+p pendidikan-pancasila 8 ganjil pts Pancasila sebagai dasar negara tercantum dalam Pembukaan UUD 1945 alinea ke- .... | satu | dua | tiga | *empat
+p pendidikan-pancasila 8 ganjil pts Pancasila disahkan sebagai dasar negara oleh PPKI pada tanggal .... | 17 Agustus 1945 | *18 Agustus 1945 | 1 Juni 1945 | 22 Juni 1945
+p pendidikan-pancasila 8 ganjil pts Hari Kesaktian Pancasila diperingati setiap tanggal .... | 1 Juni | 17 Agustus | 30 September | *1 Oktober
+p pendidikan-pancasila 8 ganjil pts Ideologi yang mengutamakan kebebasan individu disebut .... | komunisme | *liberalisme | sosialisme | fasisme
+p pendidikan-pancasila 8 ganjil pts Ideologi yang tidak mengakui adanya Tuhan dan menghapus hak milik pribadi adalah .... | liberalisme | *komunisme | kapitalisme | nasionalisme
+p pendidikan-pancasila 8 ganjil pts Istilah lain untuk Undang-Undang Dasar adalah .... | *konstitusi | konvensi | proklamasi | deklarasi
+p pendidikan-pancasila 8 ganjil pas Perubahan UUD 1945 dilakukan oleh MPR sebanyak .... | dua kali | tiga kali | *empat kali | lima kali
+p pendidikan-pancasila 8 ganjil pas Konstitusi yang berlaku pada masa Republik Indonesia Serikat adalah .... | UUD 1945 | *Konstitusi RIS | UUDS 1950 | Piagam Jakarta
+p pendidikan-pancasila 8 ganjil pas Aturan dasar yang tumbuh dan terpelihara dalam praktik penyelenggaraan negara meskipun tidak tertulis disebut .... | konstitusi | *konvensi | proklamasi | amandemen
+p pendidikan-pancasila 8 ganjil pas Lembaga negara yang berwenang menguji undang-undang terhadap UUD adalah .... | Mahkamah Agung | *Mahkamah Konstitusi | Komisi Yudisial | DPR
+p pendidikan-pancasila 8 ganjil pas Bagian UUD 1945 yang tidak boleh diubah adalah .... | batang tubuh | pasal-pasal | *Pembukaan | aturan peralihan
+u pendidikan-pancasila 8 ganjil pts Jelaskan makna Pancasila sebagai ideologi terbuka! = Pancasila sebagai ideologi terbuka berarti nilai dasarnya tetap, tetapi penjabarannya dapat menyesuaikan perkembangan zaman dan kebutuhan masyarakat tanpa mengubah nilai dasarnya.
+u pendidikan-pancasila 8 ganjil pts Sebutkan tiga contoh sikap positif terhadap Pancasila dalam kehidupan sehari-hari! = Beribadah sesuai agama dan menghormati pemeluk agama lain, menghargai pendapat dalam musyawarah, dan bergotong royong menolong sesama tanpa membedakan suku dan agama.
+u pendidikan-pancasila 8 ganjil pts Mengapa Pancasila disebut sebagai pandangan hidup bangsa? = Karena nilai-nilai Pancasila digali dari budaya bangsa Indonesia sendiri dan dijadikan pedoman dalam bersikap, bertingkah laku, serta menyelesaikan masalah dalam kehidupan sehari-hari.
+u pendidikan-pancasila 8 ganjil pas Sebutkan fungsi konstitusi bagi suatu negara! = Konstitusi berfungsi membatasi kekuasaan pemerintah agar tidak sewenang-wenang, menjamin hak-hak warga negara, dan menjadi dasar penyelenggaraan negara.
+u pendidikan-pancasila 8 ganjil pas Sebutkan konstitusi yang pernah berlaku di Indonesia beserta masa berlakunya! = UUD 1945 (18 Agustus 1945–27 Desember 1949), Konstitusi RIS (27 Desember 1949–17 Agustus 1950), UUDS 1950 (17 Agustus 1950–5 Juli 1959), dan UUD 1945 kembali berlaku sejak Dekret Presiden 5 Juli 1959 hingga sekarang (telah diamandemen empat kali).
+u pendidikan-pancasila 8 ganjil pas Jelaskan tujuan perubahan (amandemen) UUD 1945! = Untuk menyempurnakan aturan dasar penyelenggaraan negara, membatasi kekuasaan, memperkuat kedaulatan rakyat, dan menjamin hak asasi manusia sesuai perkembangan dan aspirasi masyarakat.
+u pendidikan-pancasila 8 genap pts Sebutkan urutan (hierarki) peraturan perundang-undangan di Indonesia menurut UU Nomor 12 Tahun 2011! = UUD 1945, Ketetapan MPR, Undang-Undang/Peraturan Pemerintah Pengganti Undang-Undang, Peraturan Pemerintah, Peraturan Presiden, Peraturan Daerah Provinsi, dan Peraturan Daerah Kabupaten/Kota.
+u pendidikan-pancasila 8 genap pts Jelaskan pengertian korupsi dan akibatnya bagi negara! = Korupsi adalah penyalahgunaan jabatan atau kekuasaan untuk memperkaya diri sendiri atau orang lain yang merugikan keuangan negara; akibatnya pembangunan terhambat, kemiskinan bertambah, dan kepercayaan rakyat kepada pemerintah menurun.
+u pendidikan-pancasila 8 genap pts Sebutkan contoh sikap taat terhadap peraturan perundang-undangan! = Menaati rambu lalu lintas, membayar pajak tepat waktu, tidak membuang sampah sembarangan, dan memiliki kartu identitas seperti KTP setelah cukup umur.
+u pendidikan-pancasila 8 genap pas Jelaskan pengertian demokrasi! = Demokrasi adalah sistem pemerintahan dari rakyat, oleh rakyat, dan untuk rakyat, yaitu kekuasaan tertinggi berada di tangan rakyat.
+u pendidikan-pancasila 8 genap pas Sebutkan contoh perilaku demokratis di lingkungan sekolah! = Memilih ketua kelas atau ketua OSIS melalui pemilihan, menghargai pendapat teman dalam diskusi, dan menerima keputusan bersama dengan lapang dada.
+u pendidikan-pancasila 8 genap pas Jelaskan pengertian kedaulatan rakyat! = Kedaulatan rakyat berarti kekuasaan tertinggi dalam negara berada di tangan rakyat dan dilaksanakan menurut Undang-Undang Dasar, misalnya melalui pemilihan umum.
+
+# ── PPKn Kelas 9 SMP (s-647, PKn Kecakapan Berbangsa dan Bernegara 9) → Pendidikan Pancasila MTs 9 ──
+100vuesg c
+0s3s1klo a
+1c33t66b a
+0alht4t8 a
+1seoswd5 c
+0ge1ruc7 x
+1rvauy6v x
+0en2k90v x
+1sirswx2 c
+0oa6uga7 x
+14zesqdf x
+0qirai1a x
+0vkbgo3b x
+0mp9cabb x
+1siabcrq b
+0zol8jf3 c
+14xxnpgn a
+0sr08jrn b
+0968lr2o b
+0dypg3x7 a
+047kausc a
+099ixdw3 b
+0ypl949h x
+0xyo96mg x
+1ybngkat c
+1gpgpwyn c
+1kptrh2c x
+0qg2bw4n x
+0thz118b x
+18h5rt0r x
+0k9goozu b
+08ys7mh2 c
+0r7xjbet x
+0g31oy23 b
+134bd3z4 d
+0v5wbidd a
+04mk62z8 a
+1rhxw0dn c
+1do49k0e b
+1du7rrfu a
+01jiurba c
+1x7egwrs c
+1ehywg3y b
+1d15hhjq x
+0eewrci2 a
+129gf2f2 b
+1ag1wwqc a
+0y6lccm4 c
+0u10vs8q x
+1ql41hnn c
+0mga0g7a x
+1it7mtnj b
+08stgxai c
+1j5jc0u4 c
+16zmp6oa c
+1kbmdkrt x
+0b6fpfla x
+1krcjgzx x
+1mmwbchc x
+0c8psocj = Bela negara adalah hak sekaligus kewajiban setiap warga negara (Pasal 27 ayat 3 UUD 1945) untuk mempertahankan kemerdekaan, kedaulatan, dan keutuhan negara sesuai kemampuan dan profesinya.
+135zpgfc = Belajar dengan giat, menaati hukum dan peraturan, menjaga persatuan dan kerukunan, ikut serta dalam kegiatan keamanan lingkungan (siskamling), mencintai produk dalam negeri, dan bagi yang memenuhi syarat menjadi anggota TNI/Polri.
+0n67v1r6 = Otonomi daerah adalah hak, wewenang, dan kewajiban daerah otonom untuk mengatur dan mengurus sendiri urusan pemerintahan dan kepentingan masyarakat setempat sesuai peraturan perundang-undangan.
+1abrla8b = Kebijakan publik adalah keputusan atau peraturan yang dibuat pemerintah untuk mengatasi masalah dan mengatur kepentingan masyarakat banyak.
+p pendidikan-pancasila 9 ganjil pts Hak dan kewajiban warga negara dalam usaha pembelaan negara diatur dalam UUD 1945 Pasal .... | 27 ayat 1 | 28 | *27 ayat 3 | 31 ayat 1
+p pendidikan-pancasila 9 ganjil pts Sistem pertahanan dan keamanan negara Indonesia disebut .... | Siskamling | *Sishankamrata | Wajib militer | Bela diri
+p pendidikan-pancasila 9 ganjil pts Kegiatan menjaga keamanan lingkungan secara bergiliran oleh warga disebut .... | gotong royong | *siskamling | kerja bakti | musyawarah
+p pendidikan-pancasila 9 ganjil pts Kekuatan utama dalam sistem pertahanan negara Indonesia adalah .... | rakyat | Polri | *TNI | Satpol PP
+p pendidikan-pancasila 9 ganjil pts Contoh sikap bela negara di lingkungan sekolah adalah .... | membolos | *menaati tata tertib sekolah | mencontek saat ulangan | merusak fasilitas sekolah
+p pendidikan-pancasila 9 ganjil pts Lembaga legislatif di tingkat daerah disebut .... | DPR | DPD | *DPRD | MPR
+p pendidikan-pancasila 9 ganjil pas Pelimpahan wewenang dari pemerintah pusat kepada gubernur sebagai wakil pemerintah pusat disebut asas .... | desentralisasi | *dekonsentrasi | sentralisasi | tugas pembantuan
+p pendidikan-pancasila 9 ganjil pas Daerah otonom tingkat kabupaten dipimpin oleh .... | gubernur | *bupati | wali kota | camat
+p pendidikan-pancasila 9 ganjil pas Peraturan yang dibuat oleh DPRD bersama kepala daerah disebut .... | undang-undang | peraturan pemerintah | *peraturan daerah | peraturan presiden
+p pendidikan-pancasila 9 ganjil pas Kepala daerah di Indonesia sekarang dipilih melalui .... | penunjukan presiden | pemilihan oleh DPRD | *pemilihan kepala daerah secara langsung | musyawarah tokoh adat
+p pendidikan-pancasila 9 ganjil pas Urusan berikut yang tetap menjadi kewenangan pemerintah pusat adalah .... | pendidikan dasar | kebersihan kota | *pertahanan dan keamanan | pasar tradisional
+p pendidikan-pancasila 9 ganjil pas Contoh partisipasi siswa dalam perumusan kebijakan publik di sekolah adalah .... | mencoret dinding sekolah | *menyampaikan usul melalui OSIS | tidak peduli aturan sekolah | membolos saat rapat
+u pendidikan-pancasila 9 ganjil pas Sebutkan tujuan pemberian otonomi daerah! = Meningkatkan pelayanan dan kesejahteraan masyarakat, mendorong pemberdayaan dan peran serta masyarakat, mengembangkan potensi daerah, serta mempercepat pembangunan daerah.
+p pendidikan-pancasila 9 genap pts Proses mendunia yang membuat hubungan antarbangsa semakin dekat tanpa batas disebut .... | modernisasi | *globalisasi | industrialisasi | urbanisasi
+p pendidikan-pancasila 9 genap pts Faktor utama yang mempercepat proses globalisasi adalah kemajuan .... | pertanian | *teknologi informasi dan komunikasi | kesenian | olahraga
+p pendidikan-pancasila 9 genap pts Contoh dampak positif globalisasi di bidang sosial budaya adalah .... | lunturnya budaya gotong royong | *mudahnya memperoleh informasi dan ilmu pengetahuan | sikap konsumtif | gaya hidup kebarat-baratan
+p pendidikan-pancasila 9 genap pts Paham yang menganggap materi atau kekayaan sebagai hal terpenting dalam hidup disebut .... | individualisme | *materialisme | sekularisme | nasionalisme
+p pendidikan-pancasila 9 genap pts Sikap yang tepat menghadapi budaya asing yang masuk ke Indonesia adalah .... | menerima semuanya | menolak semuanya | *menyaring sesuai nilai Pancasila | meniru tanpa berpikir
+p pendidikan-pancasila 9 genap pas Organisasi perdagangan dunia disebut .... | ASEAN | *WTO | UNESCO | WHO
+p pendidikan-pancasila 9 genap pas Kemampuan yang dimiliki seseorang dan dapat dikembangkan untuk meraih prestasi disebut .... | citra diri | *potensi diri | rendah diri | harga diri
+p pendidikan-pancasila 9 genap pas Sikap yakin akan kemampuan diri sendiri disebut .... | pesimis | *percaya diri | rendah diri | sombong
+p pendidikan-pancasila 9 genap pas Orang yang tidak mudah menyerah saat menghadapi kegagalan menunjukkan sikap .... | malas | putus asa | *tekun dan pantang menyerah | acuh tak acuh
+p pendidikan-pancasila 9 genap pas Contoh sikap mencintai produk dalam negeri di era globalisasi adalah .... | membeli barang impor | *memakai batik buatan Indonesia | meniru gaya artis asing | menolak budaya daerah
+p pendidikan-pancasila 9 genap pas Perilaku yang mendorong seseorang meraih prestasi adalah .... | menunda pekerjaan | *disiplin dan bekerja keras | mudah putus asa | bergantung pada orang lain
+u pendidikan-pancasila 9 genap pts Jelaskan pengertian globalisasi! = Globalisasi adalah proses mendunianya berbagai aspek kehidupan sehingga hubungan antarbangsa semakin dekat dan seolah tanpa batas, didorong oleh kemajuan teknologi informasi, komunikasi, dan transportasi.
+u pendidikan-pancasila 9 genap pts Sebutkan dampak positif dan negatif globalisasi! = Positif: mudah memperoleh informasi dan teknologi, pasar produk lebih luas, dan terbukanya lapangan kerja. Negatif: sikap konsumtif dan individualis, lunturnya budaya bangsa, serta masuknya budaya yang tidak sesuai nilai Pancasila.
+u pendidikan-pancasila 9 genap pts Bagaimana sikap kita terhadap pengaruh globalisasi? = Bersikap selektif: menerima pengaruh yang positif dan sesuai nilai Pancasila serta menolak yang negatif, sambil terus mencintai dan melestarikan budaya bangsa.
+u pendidikan-pancasila 9 genap pas Apa yang dimaksud dengan prestasi diri? = Prestasi diri adalah hasil terbaik yang dicapai seseorang dari usaha dan kemampuan yang dimilikinya.
+u pendidikan-pancasila 9 genap pas Sebutkan faktor yang mendorong seseorang meraih prestasi! = Kemauan dan kerja keras, disiplin, percaya diri, dukungan keluarga dan lingkungan, serta sarana belajar yang memadai.
+
+# ── Seni Budaya Kelas 7 SMP (s-963, Terampil Bermusik 7) → Seni Budaya & Prakarya MTs 7 ──
+1wtx8g6g b
+0adr4s4x b
+15gfnn13 c
+10hyuzjt d
+1i9o6239 c
+0ogc39wk d
+13n1ijhe d
+1jkeyrby b
+0ef0uqq8 x
+0zoupqq3 b
+1120cmcx b
+1bwvs0rh c
+07s2ws4i b
+1upupjwt a
+09mf8adt d
+0ghat8fx a
+1uozhgb0 b
+1sw1oba9 a
+158cvv7p b
+12v5z4nv a
+1a6yufaj x
+1j6n02zm c
+1w36n4sk x
+1hiyyvme a
+0ilgdswv c
+05pe56th x
+1m5tkoz6 c
+05yxzck0 c
+0k8u86oo d
+09oxnilj d
+1jkszwfx d
+1vw5t0iw x
+0e324aix d
+1dhlsj68 a
+05t43sfo a
+0apa5d2v c
+1734o74e x
+0rmgtdgr x
+1mbr4wzi x
+0bnkh2f9 d
+0wzm161x b
+0ebc5fi3 a
+094r4c50 c
+1xxi119c x
+0dgam8mo c
+0rulrqw4 b
+0uel6uux c
+1bpyvgc3 x
+02rw1is9 x
+1kazz7sj b
+05pmp3x0 b
+18bs1y4a b
+0wj3bb95 d
+0q6h2sis d
+069y73ou d
+0550111g c
+096qmzk2 x
+0mdh9yum b
+031yscen b
+0g9p43eb c
+03aqzed5 b
+00v7z54w x
+0ohhoauv x
+0rlye7b2 c
+1ck5wtp0 x
+1ds55t13 = Lagu anak-anak bersifat mendidik dan riang, liriknya sederhana dan mudah dipahami, melodinya mudah dinyanyikan, serta jangkauan nadanya (ambitus) tidak terlalu luas.
+1gf7vnys = Gamelan Jawa dan Bali (laras pelog dan slendro), degung Sunda, serta musik daerah lain seperti talempong.
+1yhn7qdt = Apresiasi musik adalah kegiatan mendengarkan, mengamati, menghayati, dan menilai karya musik sehingga dapat memahami dan menghargai keindahannya.
+0xnohwei = Pelindung, penasihat, ketua, sekretaris, bendahara, serta seksi-seksi seperti seksi acara, dana, perlengkapan, publikasi, dan konsumsi.
+132kv841 = Rekorder sopranino, sopran, alto, tenor, dan bas.
+p seni-prakarya 7 ganjil pts Tinggi rendahnya bunyi dalam musik disebut .... | tempo | *nada | dinamika | timbre
+p seni-prakarya 7 ganjil pts Cepat lambatnya sebuah lagu dinyanyikan disebut .... | dinamika | *tempo | ritme | melodi
+p seni-prakarya 7 ganjil pts Keras lembutnya suara dalam menyanyikan lagu disebut .... | tempo | birama | *dinamika | interval
+p seni-prakarya 7 ganjil pts Ketukan yang berulang secara teratur dalam lagu disebut .... | melodi | *birama | harmoni | akor
+p seni-prakarya 7 ganjil pts Tanda tempo yang berarti cepat adalah .... | largo | adagio | moderato | *allegro
+p seni-prakarya 7 ganjil pts Notasi musik yang menggunakan angka 1 2 3 4 5 6 7 disebut notasi .... | balok | *angka | huruf | grafis
+p seni-prakarya 7 ganjil pas Alat musik angklung dimainkan dengan cara .... | dipetik | ditiup | *digoyangkan | digesek
+p seni-prakarya 7 ganjil pas Alat musik sasando berasal dari daerah .... | Maluku | Papua | *Nusa Tenggara Timur | Sulawesi Utara
+p seni-prakarya 7 ganjil pas Alat musik biola dimainkan dengan cara .... | dipukul | ditiup | dipetik | *digesek
+p seni-prakarya 7 ganjil pas Tangga nada yang terdiri atas lima nada pokok disebut tangga nada .... | diatonis | kromatis | *pentatonis | mayor
+p seni-prakarya 7 ganjil pas Paduan suara yang dinyanyikan bersama tanpa iringan alat musik disebut .... | unisono | *a cappella | ansambel | orkestra
+p seni-prakarya 7 ganjil pas Tanda dinamika f (forte) berarti dinyanyikan dengan .... | lembut | *keras | sangat lembut | makin pelan
+u seni-prakarya 7 ganjil pts Sebutkan unsur-unsur musik! = Nada, irama (ritme), melodi, harmoni, tempo, dinamika, dan timbre (warna suara).
+u seni-prakarya 7 ganjil pts Jelaskan perbedaan notasi angka dan notasi balok! = Notasi angka menuliskan nada dengan angka 1 sampai 7, sedangkan notasi balok menuliskan nada dengan not berbentuk bulat pada lima garis paranada.
+u seni-prakarya 7 ganjil pts Sebutkan teknik dasar bernyanyi yang baik! = Sikap badan yang benar, pernapasan yang tepat (pernapasan diafragma), artikulasi atau pengucapan kata yang jelas, intonasi yang tepat, dan resonansi.
+u seni-prakarya 7 ganjil pas Sebutkan tiga alat musik tradisional Indonesia beserta daerah asalnya! = Angklung dari Jawa Barat, sasando dari Nusa Tenggara Timur, dan kolintang dari Sulawesi Utara.
+u seni-prakarya 7 ganjil pas Sebutkan penggolongan alat musik berdasarkan cara memainkannya! = Alat musik dipukul (gendang, kolintang), ditiup (suling, trompet), dipetik (gitar, kecapi), digesek (biola, rebab), dan digoyangkan (angklung).
+
+# ── Bahasa Indonesia Kelas 4 SD (s-917) → Bahasa Indonesia MI 4 (soal yang bergantung bacaan/gambar dibuang) ──
+0fbbrxhr b
+0byzurd7 b
+1yz3sa7e b
+1jbc88t5 x
+0uajfx75 x
+02vvsybc b
+1qq6ixzp a
+1wzq4ilo x
+13bki9ty c
+1cxc9s64 b
+0sfjb8fk b
+09us79u6 c
+1awsx8hn x
+19qm0rwp x
+06jp9pq4 x
+0jwg36gb x
+0fwe0d1b x
+02p52jdw x
+1pof9z66 a
+16h331wp b
+1n5tgu2v a
+0rg7kdua x
+0a7ccx9h d
+00yrvfqf a
+16a7xtt4 x
+1j6vgdkv x
+0bl4s92y x
+0w5xwfml x
+0ar2kyvr x
+1hcsu8mi x
+0pwh2zly b
+08fuhk6f a
+0jlhya5o x
+11u4mkwo x
+0uzj0dhh x
+12gt1bls x
+0x0zz6qh c
+1drme129 a
+140cnfb0 x
+0dude257 a
+1v24jk4y c
+0zwylpa4 c
+105nde3k x
+1wbjwpki a
+1l3rv4sd x
+0er5cd1i b
+008b0z5q a
+1yss9oe9 x
+0nn8lrzx d
+1l84fp0e x
+0afbcjfj a
+0ck0sjmo x
+1cbajnsn d
+156d48wd d
+03ktva8f c
+13jjvq2v a
+158w52uk x
+0b5ldeqr a
+06eswwfy x
+0nmom0dy x
+0b4lrbd5 x
+0jfl1b5u d
+0hdg3mji x
+0kvpmwls x
+0wk5fir2 x
+0hekzqp9 x
+03k7euzc x
+1jf17dz2 x
+0wpgfc88 = Vacuum cleaner adalah alat listrik penghisap debu untuk membersihkan lantai, karpet, dan perabot rumah.
+124xwuv3 = Vacuum cleaner menghisap debu dan kotoran kecil.
+p bahasa-indonesia 4 ganjil pts Kata dasar dari kata "berkunjung" adalah .... | kunjungan | *kunjung | berkunjungan | mengunjungi
+p bahasa-indonesia 4 ganjil pts Kalimat yang diakhiri tanda tanya (?) disebut kalimat .... | perintah | berita | *tanya | seru
+p bahasa-indonesia 4 ganjil pts Huruf kapital digunakan pada .... | *awal kalimat | akhir kalimat | tengah kata | setiap huruf
+p bahasa-indonesia 4 ganjil pts Lawan kata (antonim) dari "rajin" adalah .... | pandai | *malas | tekun | giat
+p bahasa-indonesia 4 ganjil pts Persamaan kata (sinonim) dari "pandai" adalah .... | bodoh | *pintar | malas | rajin
+p bahasa-indonesia 4 ganjil pts Tanda baca yang tepat untuk mengakhiri kalimat berita adalah .... | tanda tanya (?) | tanda seru (!) | *tanda titik (.) | tanda koma (,)
+p bahasa-indonesia 4 ganjil pts Kalimat "Tolong ambilkan buku itu!" termasuk kalimat .... | berita | tanya | *perintah | seru
+p bahasa-indonesia 4 ganjil pas Gambar yang menunjukkan letak suatu tempat dilihat dari atas disebut .... | peta dunia | *denah | lukisan | foto
+p bahasa-indonesia 4 ganjil pas Kamus yang memuat arti kata-kata bahasa Indonesia secara lengkap disebut .... | ensiklopedia | *Kamus Besar Bahasa Indonesia | atlas | buku cerita
+p bahasa-indonesia 4 ganjil pas Kata dalam kamus disusun berdasarkan urutan .... | panjang kata | *abjad | jumlah suku kata | arti kata
+p bahasa-indonesia 4 ganjil pas Ide pokok sebuah paragraf biasanya terdapat pada .... | *kalimat utama | kalimat penjelas | judul | tanda baca
+p bahasa-indonesia 4 ganjil pas Cerita rakyat yang menceritakan asal-usul suatu tempat disebut .... | fabel | *legenda | mite | dongeng jenaka
+p bahasa-indonesia 4 ganjil pas Cerita yang tokohnya binatang dan berperilaku seperti manusia disebut .... | legenda | *fabel | sage | mite
+p bahasa-indonesia 4 ganjil pas Pesan yang ingin disampaikan pengarang kepada pembaca dalam cerita disebut .... | tokoh | latar | *amanat | alur
+u bahasa-indonesia 4 ganjil pts Sebutkan empat jenis kalimat berdasarkan isinya beserta tanda bacanya! = Kalimat berita diakhiri tanda titik (.), kalimat tanya diakhiri tanda tanya (?), kalimat perintah diakhiri tanda seru (!), dan kalimat seru diakhiri tanda seru (!).
+u bahasa-indonesia 4 ganjil pas Sebutkan unsur-unsur cerita! = Tema, tokoh dan penokohan, latar (tempat, waktu, suasana), alur, dan amanat.
+u bahasa-indonesia 4 ganjil pas Apa kegunaan Kamus Besar Bahasa Indonesia (KBBI)? = KBBI digunakan untuk mencari arti kata, mengetahui ejaan yang benar, dan menambah perbendaharaan kata bahasa Indonesia.
+p bahasa-indonesia 4 genap pts Pantun terdiri atas sampiran dan .... | rima | *isi | bait | irama
+p bahasa-indonesia 4 genap pts Satu bait pantun biasanya terdiri atas .... baris. | dua | tiga | *empat | lima
+p bahasa-indonesia 4 genap pts Pantun yang berisi nasihat disebut pantun .... | jenaka | *nasihat | teka-teki | berkasih-kasihan
+p bahasa-indonesia 4 genap pts Pengumuman yang baik ditulis dengan bahasa yang .... | panjang dan berbelit | *singkat, jelas, dan sopan | kasar dan keras | sulit dipahami
+p bahasa-indonesia 4 genap pts Surat yang ditulis kepada teman atau keluarga disebut surat .... | dinas | *pribadi | resmi | niaga
+p bahasa-indonesia 4 genap pts Bagian surat yang berisi sapaan kepada penerima surat disebut .... | tanggal surat | *salam pembuka | isi surat | tanda tangan
+p bahasa-indonesia 4 genap pts Kata berimbuhan "me-" yang tepat untuk kata dasar "tulis" adalah .... | metulis | *menulis | mentulis | menuliskan
+p bahasa-indonesia 4 genap pas Membaca dalam hati yang bertujuan memahami isi bacaan disebut membaca .... | nyaring | *pemahaman | indah | teknik
+p bahasa-indonesia 4 genap pas Kata yang ditulis dengan huruf kapital yang benar adalah .... | hari senin | kota bandung | *Hari Senin | bulan juni
+p bahasa-indonesia 4 genap pas Kegiatan menceritakan kembali isi bacaan dengan kata-kata sendiri disebut .... | menyalin | *meringkas | membaca nyaring | menghafal
+p bahasa-indonesia 4 genap pas Kata "berlari" mendapat imbuhan .... | me- | *ber- | di- | ter-
+p bahasa-indonesia 4 genap pas Pidato dibuka dengan .... | penutup | *salam pembuka | isi pidato | kesimpulan
+p bahasa-indonesia 4 genap pas Petunjuk penggunaan suatu alat ditulis dengan langkah-langkah yang .... | acak | *berurutan | panjang | rumit
+p bahasa-indonesia 4 genap pas Kata tanya yang digunakan untuk menanyakan tempat adalah .... | kapan | siapa | *di mana | mengapa
+u bahasa-indonesia 4 genap pts Jelaskan ciri-ciri pantun! = Satu bait terdiri atas empat baris, tiap baris berisi 8–12 suku kata, bersajak a-b-a-b, baris pertama dan kedua merupakan sampiran, sedangkan baris ketiga dan keempat merupakan isi.
+u bahasa-indonesia 4 genap pts Sebutkan bagian-bagian surat pribadi! = Tempat dan tanggal surat, salam pembuka, pembuka surat, isi surat, penutup surat, salam penutup, dan nama pengirim.
+u bahasa-indonesia 4 genap pas Sebutkan hal-hal yang harus ada dalam pengumuman! = Judul pengumuman, isi yang jelas (apa, kapan, di mana, siapa), dan nama atau tanda tangan pembuat pengumuman.
+u bahasa-indonesia 4 genap pas Tuliskan satu contoh pantun nasihat! = Contoh: Pergi ke pasar membeli roti, / Roti dibeli untuk sarapan. / Rajin belajar setiap hari, / Agar cita-cita dapat tercapai di masa depan. (Jawaban lain yang bersajak a-b-a-b dan berisi nasihat juga benar.)
+u bahasa-indonesia 4 genap pas Mengapa pengumuman harus ditulis dengan bahasa yang singkat dan jelas? = Agar isi pengumuman mudah dipahami oleh semua orang yang membaca atau mendengarnya.
+
+# ── IPA Kelas 7 SMP (s-567, Ilmu Pengetahuan Alam 7) → IPA MTs 7 (butir rancu/salah ketik/rusak dibuang; sisanya ditulis peninjau) ──
+1u9g8du0 d
+0ojwthb8 x
+18890vu8 d
+061wx9r3 d
+171brvoa c
+13u31r54 x
+1bm4jywt x
+0ld3emz3 x
+0d5wu09r c
+1inn4k97 a
+1vlq3u5i c
+1fm85hdd b
+01okxlek a
+16f5fgg0 c
+0vd30h6g d
+1hki0k9x b
+0fwo13hf x
+04779d0g c
+048b3vzs c
+1pmgp25l d
+1krjlxkv d
+0ejqanaf x
+1ppc5txw x
+12y3rbi0 x
+1o9je72t a
+1i29num1 x
+02na73h9 b
+1qy0clnu x
+0qxz666v b
+0skuyrd7 c
+003fzi9i x
+0zdqh5cf = Sel tumbuhan memiliki dinding sel, kloroplas, dan vakuola besar; sel hewan tidak memiliki dinding sel dan kloroplas, vakuolanya kecil atau tidak ada, serta memiliki sentriol.
+0inc31en = Hewan dapat berpindah tempat secara aktif dengan seluruh tubuhnya, sedangkan tumbuhan tidak berpindah tempat; gerak tumbuhan hanya terjadi pada bagian tubuh tertentu sebagai tanggapan terhadap rangsang, misalnya ujung batang yang membelok ke arah cahaya.
+0ftatey2 = Contohnya mangga dan padi (tumbuhan berbiji tertutup), atau pinus dan melinjo (tumbuhan berbiji terbuka).
+p ipa 7 ganjil pts Langkah pertama dalam metode ilmiah adalah .... | *merumuskan masalah | menarik kesimpulan | melakukan percobaan | menyusun laporan
+p ipa 7 ganjil pts Dugaan sementara terhadap jawaban suatu masalah disebut .... | *hipotesis | teori | kesimpulan | variabel
+p ipa 7 ganjil pts Variabel yang sengaja diubah-ubah dalam percobaan disebut variabel .... | *bebas | terikat | kontrol | tetap
+p ipa 7 ganjil pts Variabel yang nilainya dipengaruhi oleh perubahan variabel bebas disebut variabel .... | *terikat | kontrol | bebas | acak
+p ipa 7 ganjil pts Variabel yang dijaga tetap sama selama percobaan disebut variabel .... | *kontrol | bebas | terikat | acak
+p ipa 7 ganjil pts Sesuatu yang dapat diukur dan dinyatakan dengan angka serta satuan disebut .... | *besaran | satuan | dimensi | skala
+p ipa 7 ganjil pts Satuan panjang dalam Sistem Internasional (SI) adalah .... | *meter | sentimeter | kilometer | inci
+p ipa 7 ganjil pts Satuan massa dalam Sistem Internasional (SI) adalah .... | *kilogram | gram | ons | ton
+p ipa 7 ganjil pts Satuan suhu dalam Sistem Internasional (SI) adalah .... | *kelvin | celsius | fahrenheit | reamur
+p ipa 7 ganjil pts Satuan waktu dalam Sistem Internasional (SI) adalah .... | *sekon | menit | jam | hari
+p ipa 7 ganjil pts Kelompok berikut yang seluruhnya termasuk besaran pokok adalah .... | *panjang, massa, dan waktu | luas, volume, dan kecepatan | gaya, tekanan, dan usaha | massa jenis, luas, dan suhu
+p ipa 7 ganjil pts Luas, volume, dan kecepatan termasuk besaran .... | *turunan | pokok | tetap | alami
+p ipa 7 ganjil pts Alat ukur panjang yang memiliki ketelitian 0,1 mm adalah .... | *jangka sorong | mistar | meteran kain | mikrometer sekrup
+p ipa 7 ganjil pts Alat ukur yang paling tepat untuk mengukur tebal selembar kertas adalah .... | *mikrometer sekrup | mistar | jangka sorong | meteran gulung
+p ipa 7 ganjil pts Alat yang digunakan untuk mengukur massa benda adalah .... | *neraca | termometer | stopwatch | dinamometer
+p ipa 7 ganjil pts Saat membaca skala mistar, mata harus tegak lurus terhadap skala agar terhindar dari kesalahan .... | *paralaks | kalibrasi | titik nol | pembulatan
+p ipa 7 ganjil pts Benda yang memiliki bentuk dan volume tetap berwujud .... | *padat | cair | gas | plasma
+p ipa 7 ganjil pts Zat yang bentuk dan volumenya selalu mengikuti wadahnya berwujud .... | *gas | cair | padat | kristal
+p ipa 7 ganjil pts Susunan partikel zat padat adalah .... | *sangat rapat dan teratur, partikelnya hanya bergetar di tempat | renggang dan bergerak sangat bebas | agak renggang dan dapat berpindah tempat | tidak beraturan dan saling menjauh
+p ipa 7 ganjil pts Alat laboratorium untuk mengamati benda yang sangat kecil seperti sel adalah .... | *mikroskop | lup | teleskop | periskop
+p ipa 7 ganjil pts Saat menggunakan bahan kimia berbahaya di laboratorium, alat pelindung yang wajib dipakai antara lain .... | *jas laboratorium, sarung tangan, dan kacamata pelindung | topi, jaket, dan sandal | masker kain dan payung | sarung tangan wol dan jas hujan
+p ipa 7 ganjil pts Panjang meja 1,5 m sama dengan .... | *150 cm | 15 cm | 1.500 cm | 0,15 cm
+p ipa 7 ganjil pts Massa 2 kg sama dengan .... | *2.000 gram | 200 gram | 20 gram | 20.000 gram
+p ipa 7 ganjil pas Perubahan wujud dari padat menjadi cair disebut .... | *mencair | membeku | menguap | menyublim
+p ipa 7 ganjil pas Perubahan wujud dari cair menjadi padat disebut .... | *membeku | mencair | mengembun | menguap
+p ipa 7 ganjil pas Perubahan wujud dari gas menjadi cair disebut .... | *mengembun | menguap | menyublim | mencair
+p ipa 7 ganjil pas Kapur barus di lemari yang lama-kelamaan habis merupakan peristiwa .... | *menyublim | mencair | menguap | mengembun
+p ipa 7 ganjil pas Perubahan zat yang tidak menghasilkan zat baru disebut perubahan .... | *fisika | kimia | biologi | nuklir
+p ipa 7 ganjil pas Contoh perubahan kimia adalah .... | *kayu dibakar menjadi arang | es mencair | gula larut dalam air | kertas digunting
+p ipa 7 ganjil pas Alat untuk mengukur suhu disebut .... | *termometer | barometer | higrometer | anemometer
+p ipa 7 ganjil pas Titik didih air murni pada tekanan 1 atmosfer adalah .... | *100 °C | 0 °C | 50 °C | 212 °C
+p ipa 7 ganjil pas Suhu 0 °C sama dengan .... | *273 K | 0 K | 32 K | 100 K
+p ipa 7 ganjil pas Suhu 50 °C jika dinyatakan dalam skala Fahrenheit adalah .... | *122 °F | 90 °F | 82 °F | 132 °F
+p ipa 7 ganjil pas Perpindahan kalor tanpa zat perantara disebut .... | *radiasi | konduksi | konveksi | isolasi
+p ipa 7 ganjil pas Perpindahan kalor melalui zat perantara tanpa disertai perpindahan partikelnya disebut .... | *konduksi | konveksi | radiasi | evaporasi
+p ipa 7 ganjil pas Angin darat dan angin laut merupakan contoh perpindahan kalor secara .... | *konveksi | konduksi | radiasi | isolasi
+p ipa 7 ganjil pas Celah kecil pada sambungan rel kereta api dibuat untuk .... | *memberi ruang bagi rel yang memuai saat panas | mengurangi berat rel | meredam suara kereta | mempercepat laju kereta
+p ipa 7 ganjil pas Bimetal yang dipanaskan akan melengkung ke arah logam yang koefisien muainya .... | *lebih kecil | lebih besar | sama besar | nol
+p ipa 7 ganjil pas Banyaknya kalor yang diperlukan untuk menaikkan suhu 1 kg zat sebesar 1 °C disebut .... | *kalor jenis | kapasitas kalor | kalor lebur | kalor uap
+p ipa 7 ganjil pas Satuan kalor dalam Sistem Internasional (SI) adalah .... | *joule | kalori | watt | kelvin
+u ipa 7 ganjil pts Sebutkan langkah-langkah metode ilmiah secara berurutan! = Merumuskan masalah, menyusun hipotesis, merancang dan melakukan percobaan, mengolah dan menganalisis data, menarik kesimpulan, lalu mengomunikasikan hasilnya.
+u ipa 7 ganjil pts Jelaskan perbedaan besaran pokok dan besaran turunan, beserta masing-masing dua contohnya! = Besaran pokok adalah besaran yang satuannya ditetapkan lebih dulu dan tidak diturunkan dari besaran lain (contoh: panjang dan massa); besaran turunan adalah besaran yang satuannya diturunkan dari besaran pokok (contoh: luas dan kecepatan).
+u ipa 7 ganjil pts Mengapa satuan baku lebih tepat digunakan dalam pengukuran daripada satuan tidak baku seperti jengkal? = Karena nilai satuan baku tetap, sama di mana pun, dan diakui secara internasional, sedangkan satuan tidak baku (jengkal, depa) berbeda untuk setiap orang sehingga hasil pengukurannya tidak sama.
+u ipa 7 ganjil pts Sebutkan sifat zat padat ditinjau dari bentuk, volume, dan susunan partikelnya! = Bentuknya tetap, volumenya tetap, dan partikelnya tersusun sangat rapat dan teratur serta hanya bergetar di tempatnya.
+u ipa 7 ganjil pts Sebutkan tiga aturan keselamatan kerja di laboratorium! = Contoh: memakai jas laboratorium dan alat pelindung, tidak makan dan minum di laboratorium, membaca petunjuk sebelum memakai bahan kimia, dan segera melapor kepada guru bila terjadi kecelakaan.
+u ipa 7 ganjil pas Jelaskan perbedaan perubahan fisika dan perubahan kimia, beserta masing-masing satu contohnya! = Perubahan fisika tidak menghasilkan zat baru (contoh: es mencair), sedangkan perubahan kimia menghasilkan zat baru dengan sifat berbeda (contoh: besi berkarat atau kayu terbakar).
+u ipa 7 ganjil pas Sebutkan tiga ciri terjadinya reaksi kimia! = Terbentuk gas, terbentuk endapan, terjadi perubahan warna, atau terjadi perubahan suhu (cukup tiga).
+u ipa 7 ganjil pas Ubahlah suhu 25 °C ke dalam skala Kelvin dan Fahrenheit! = K = 25 + 273 = 298 K; °F = (9/5 × 25) + 32 = 45 + 32 = 77 °F.
+u ipa 7 ganjil pas Jelaskan tiga cara perpindahan kalor beserta contohnya! = Konduksi: kalor merambat melalui zat tanpa perpindahan partikel (ujung sendok logam ikut panas); konveksi: kalor berpindah disertai perpindahan partikel (air mendidih, angin laut); radiasi: kalor berpindah tanpa zat perantara (panas matahari sampai ke bumi).
+u ipa 7 ganjil pas Mengapa kabel listrik dipasang kendur pada siang hari? = Agar ketika suhu turun pada malam hari, kabel yang menyusut tidak putus karena tertarik terlalu kencang.
+p ipa 7 genap pts Suatu benda dikatakan bergerak jika kedudukannya berubah terhadap .... | *titik acuan | waktu tempuh | kecepatan | massa benda
+p ipa 7 genap pts Panjang seluruh lintasan yang ditempuh suatu benda disebut .... | *jarak | perpindahan | kelajuan | percepatan
+p ipa 7 genap pts Perubahan kedudukan benda dari posisi awal ke posisi akhir disebut .... | *perpindahan | jarak | kelajuan | waktu tempuh
+p ipa 7 genap pts Gerak benda pada lintasan lurus dengan kecepatan tetap disebut .... | *gerak lurus beraturan | gerak lurus berubah beraturan | gerak melingkar | gerak jatuh bebas
+p ipa 7 genap pts Sebuah sepeda menempuh jarak 600 m dalam waktu 2 menit. Kelajuan rata-ratanya adalah .... | *5 m/s | 300 m/s | 1.200 m/s | 10 m/s
+p ipa 7 genap pts Mobil bergerak dengan kelajuan tetap 60 km/jam selama 3 jam. Jarak yang ditempuh adalah .... | *180 km | 20 km | 63 km | 120 km
+p ipa 7 genap pts Satuan gaya dalam Sistem Internasional (SI) adalah .... | *newton | joule | watt | pascal
+p ipa 7 genap pts Alat untuk mengukur besar gaya adalah .... | *dinamometer | neraca | barometer | termometer
+p ipa 7 genap pts Gaya yang timbul karena dua permukaan benda saling bersentuhan disebut gaya .... | *gesek | magnet | listrik | pegas
+p ipa 7 genap pts Gaya tarik bumi terhadap benda disebut gaya .... | *gravitasi | gesek | pegas | otot
+p ipa 7 genap pts Berat benda bermassa 5 kg di bumi yang percepatan gravitasinya 10 m/s² adalah .... | *50 N | 5 N | 0,5 N | 15 N
+p ipa 7 genap pts Ban kendaraan dibuat beralur agar .... | *gaya gesek dengan jalan bertambah sehingga tidak mudah tergelincir | ban menjadi lebih ringan | kendaraan melaju lebih cepat | ban tidak cepat panas
+p ipa 7 genap pts Ilmu yang mempelajari cara mengelompokkan makhluk hidup disebut .... | *taksonomi | ekologi | genetika | anatomi
+p ipa 7 genap pts Sistem penamaan ilmiah makhluk hidup dengan dua kata disebut .... | *binomial nomenklatur | taksonomi | determinasi | klasifikasi
+p ipa 7 genap pts Tokoh yang memperkenalkan sistem tata nama ganda (binomial nomenklatur) adalah .... | *Carolus Linnaeus | Charles Darwin | Robert Hooke | Gregor Mendel
+p ipa 7 genap pts Penulisan nama ilmiah padi yang benar adalah .... | *Oryza sativa | oryza sativa | Oryza Sativa | ORYZA SATIVA
+p ipa 7 genap pts Tingkatan takson paling rendah dalam klasifikasi makhluk hidup adalah .... | *spesies | genus | famili | ordo
+p ipa 7 genap pts Hewan yang memiliki tulang belakang dikelompokkan ke dalam .... | *vertebrata | avertebrata | protista | monera
+p ipa 7 genap pts Paus, kelelawar, dan kucing termasuk kelas .... | *mamalia | aves | reptilia | pisces
+p ipa 7 genap pts Katak yang dapat hidup di darat dan di air termasuk kelompok hewan .... | *amfibi | reptil | pisces | aves
+p ipa 7 genap pts Tumbuhan paku berkembang biak secara generatif dengan .... | *spora | biji | umbi | tunas
+p ipa 7 genap pts Tumbuhan yang bijinya terbungkus daging buah disebut tumbuhan .... | *berbiji tertutup | berbiji terbuka | paku | lumut
+p ipa 7 genap pts Kunci untuk mengidentifikasi makhluk hidup berupa pasangan ciri yang saling berlawanan disebut kunci .... | *dikotom | jawaban | taksonomi | genetik
+p ipa 7 genap pas Ilmu yang mempelajari hubungan timbal balik antara makhluk hidup dan lingkungannya disebut .... | *ekologi | biologi sel | geologi | taksonomi
+p ipa 7 genap pas Kumpulan individu sejenis yang hidup di tempat yang sama disebut .... | *populasi | komunitas | ekosistem | individu
+p ipa 7 genap pas Kumpulan berbagai populasi yang hidup di suatu tempat disebut .... | *komunitas | populasi | biosfer | individu
+p ipa 7 genap pas Contoh komponen abiotik dalam ekosistem adalah .... | *air, tanah, dan cahaya matahari | rumput, belalang, dan katak | jamur dan bakteri | padi dan tikus
+p ipa 7 genap pas Dalam rantai makanan, tumbuhan hijau berperan sebagai .... | *produsen | konsumen I | pengurai | konsumen puncak
+p ipa 7 genap pas Organisme yang menguraikan sisa makhluk hidup yang telah mati disebut .... | *pengurai | produsen | herbivora | predator
+p ipa 7 genap pas Hubungan antara lebah dan bunga merupakan contoh simbiosis .... | *mutualisme | komensalisme | parasitisme | netralisme
+p ipa 7 genap pas Hubungan antara tali putri dan tumbuhan inangnya merupakan simbiosis .... | *parasitisme | mutualisme | komensalisme | amensalisme
+p ipa 7 genap pas Anggrek yang menempel pada batang pohon mangga merupakan contoh simbiosis .... | *komensalisme | parasitisme | mutualisme | predasi
+p ipa 7 genap pas Planet yang paling dekat dengan Matahari adalah .... | *Merkurius | Venus | Bumi | Mars
+p ipa 7 genap pas Planet terbesar dalam tata surya adalah .... | *Yupiter | Saturnus | Uranus | Neptunus
+p ipa 7 genap pas Perputaran Bumi pada porosnya disebut .... | *rotasi | revolusi | presesi | gravitasi
+p ipa 7 genap pas Akibat rotasi Bumi adalah terjadinya .... | *siang dan malam | pergantian musim | gerak semu tahunan Matahari | perbedaan rasi bintang sepanjang tahun
+p ipa 7 genap pas Waktu yang diperlukan Bumi untuk sekali mengelilingi Matahari adalah sekitar .... | *365 hari | 24 jam | 30 hari | 12 jam
+p ipa 7 genap pas Gerhana Matahari terjadi ketika .... | *Bulan berada di antara Matahari dan Bumi | Bumi berada di antara Matahari dan Bulan | Matahari berada di antara Bumi dan Bulan | Bulan berada di belakang Matahari
+p ipa 7 genap pas Lapisan atmosfer tempat terjadinya peristiwa cuaca seperti hujan dan awan adalah .... | *troposfer | stratosfer | mesosfer | termosfer
+p ipa 7 genap pas Satu-satunya satelit alami Bumi adalah .... | *Bulan | Matahari | Mars | Venus
+u ipa 7 genap pts Jelaskan perbedaan jarak dan perpindahan, disertai contoh! = Jarak adalah panjang seluruh lintasan yang ditempuh, sedangkan perpindahan adalah perubahan kedudukan dari posisi awal ke posisi akhir. Contoh: berjalan 4 m ke timur lalu 3 m ke barat, jaraknya 7 m dan perpindahannya 1 m ke timur.
+u ipa 7 genap pts Sebuah bus menempuh jarak 120 km dalam waktu 2 jam. Berapakah kelajuan rata-rata bus tersebut? = v = s : t = 120 km : 2 jam = 60 km/jam.
+u ipa 7 genap pts Tuliskan urutan tingkatan takson dari yang tertinggi sampai terendah! = Kingdom (kerajaan), filum/divisi, kelas, ordo, famili, genus, spesies.
+u ipa 7 genap pas Jelaskan perbedaan rotasi dan revolusi Bumi beserta akibatnya! = Rotasi adalah perputaran Bumi pada porosnya (sekitar 24 jam) yang mengakibatkan siang dan malam; revolusi adalah peredaran Bumi mengelilingi Matahari (sekitar 365¼ hari) yang mengakibatkan pergantian musim dan gerak semu tahunan Matahari.
+u ipa 7 genap pas Buatlah satu contoh rantai makanan di sawah dan sebutkan peran setiap makhluk hidupnya! = Padi → tikus → ular → elang. Padi sebagai produsen, tikus konsumen I, ular konsumen II, dan elang konsumen puncak; makhluk hidup yang mati diuraikan oleh pengurai (bakteri dan jamur).
+u ipa 7 genap pas Sebutkan tiga upaya melestarikan keanekaragaman hayati Indonesia! = Contoh: mendirikan taman nasional dan suaka margasatwa (pelestarian in situ), menangkarkan hewan dan tumbuhan langka di kebun binatang atau kebun raya (ex situ), serta tidak memburu dan memperdagangkan hewan dan tumbuhan langka.
+
+# ── IPS Kelas 7 SMP (s-1184, IPS 7) → IPS MTs 7 (butir rancu/salah ketik/rusak dibuang; sisanya ditulis peninjau) ──
+1r7a2x8d a
+0m0gdeit c
+0guhrqkx a
+145icg8z b
+0v5jmeb5 c
+1wf5hjyc a
+13yxdify b
+0wsk604k d
+1dofp074 x
+1pz4n4iz x
+0ztwzcbn x
+1ml6wtf1 a
+0cidvfk5 d
+11ngposm b
+1ehnh9x9 x
+13vrbeug c
+1hs4ga92 x
+1q3m16zg x
+00fqzfmi x
+12ag1s33 = Tindakan ekonomi adalah setiap usaha manusia yang dilandasi pilihan paling baik dan paling menguntungkan untuk memenuhi kebutuhannya.
+1u7ydzw0 = Motif ekonomi adalah alasan atau tujuan yang mendorong seseorang melakukan tindakan ekonomi, misalnya untuk memenuhi kebutuhan, memperoleh keuntungan, atau mendapatkan penghargaan.
+0j3j2hg2 ok
+0tw3j9j7 = Letak geografis adalah letak suatu wilayah berdasarkan kenyataannya di permukaan bumi; Indonesia terletak di antara Benua Asia dan Benua Australia serta di antara Samudra Hindia dan Samudra Pasifik.
+p ips 7 ganjil pts Indonesia terletak di antara dua benua, yaitu Benua .... | *Asia dan Australia | Asia dan Afrika | Eropa dan Asia | Australia dan Amerika
+p ips 7 ganjil pts Indonesia diapit oleh dua samudra, yaitu Samudra .... | *Hindia dan Pasifik | Atlantik dan Pasifik | Hindia dan Atlantik | Arktik dan Pasifik
+p ips 7 ganjil pts Letak suatu tempat berdasarkan garis lintang dan garis bujur disebut letak .... | *astronomis | geografis | geologis | strategis
+p ips 7 ganjil pts Secara astronomis, Indonesia terletak di antara .... | *6° LU – 11° LS dan 95° BT – 141° BT | 6° LS – 11° LU dan 95° BB – 141° BB | 11° LU – 6° LS dan 141° BT – 95° BB | 23° LU – 23° LS dan 90° BT – 150° BT
+p ips 7 ganjil pts Karena dilalui garis khatulistiwa, Indonesia beriklim .... | *tropis | subtropis | sedang | dingin
+p ips 7 ganjil pts Gambaran permukaan bumi pada bidang datar yang diperkecil dengan skala tertentu disebut .... | *peta | atlas | globe | denah
+p ips 7 ganjil pts Tiruan bola bumi dalam ukuran kecil disebut .... | *globe | peta | atlas | kompas
+p ips 7 ganjil pts Kumpulan peta yang dijilid menjadi sebuah buku disebut .... | *atlas | globe | legenda | skala
+p ips 7 ganjil pts Keterangan simbol-simbol yang terdapat pada peta disebut .... | *legenda | skala | orientasi | inset
+p ips 7 ganjil pts Perbandingan jarak pada peta dengan jarak sebenarnya disebut .... | *skala | legenda | simbol | koordinat
+p ips 7 ganjil pts Penunjuk arah mata angin pada peta disebut .... | *orientasi | legenda | skala | inset
+p ips 7 ganjil pts Jarak dua kota pada peta berskala 1 : 1.000.000 adalah 5 cm. Jarak sebenarnya adalah .... | *50 km | 5 km | 500 km | 0,5 km
+p ips 7 ganjil pts Tiga zona waktu di Indonesia adalah .... | *WIB, WITA, dan WIT | WIB, WIA, dan WIT | GMT, WIB, dan WIT | WITA, WIT, dan GMT
+p ips 7 ganjil pts Selisih waktu antara WIB dan WIT adalah .... | *2 jam | 1 jam | 3 jam | 30 menit
+p ips 7 ganjil pts Indonesia mengalami dua musim, yaitu musim .... | *hujan dan kemarau | panas dan dingin | semi dan gugur | salju dan hujan
+p ips 7 ganjil pts Angin muson barat yang bertiup dari Benua Asia menyebabkan Indonesia mengalami musim .... | *hujan | kemarau | pancaroba | dingin
+p ips 7 ganjil pts Masa peralihan antara musim hujan dan musim kemarau disebut musim .... | *pancaroba | semi | gugur | tropis
+p ips 7 ganjil pts Keuntungan letak Indonesia di antara dua benua dan dua samudra adalah .... | *menjadi jalur lalu lintas perdagangan dunia | tidak pernah mengalami gempa | memiliki empat musim | bebas dari pengaruh budaya asing
+p ips 7 ganjil pts Daratan yang menjorok ke laut disebut .... | *tanjung | teluk | selat | danau
+p ips 7 ganjil pts Laut yang menjorok ke daratan disebut .... | *teluk | tanjung | selat | semenanjung
+p ips 7 ganjil pts Laut sempit yang terletak di antara dua pulau disebut .... | *selat | teluk | tanjung | samudra
+p ips 7 ganjil pts Gunung tertinggi di Pulau Jawa adalah Gunung .... | *Semeru | Merapi | Bromo | Lawu
+p ips 7 ganjil pts Contoh sumber daya alam yang dapat diperbarui adalah .... | *hutan dan air | minyak bumi dan batu bara | emas dan perak | gas alam dan timah
+p ips 7 ganjil pas Syarat terjadinya interaksi sosial adalah kontak sosial dan .... | *komunikasi | sosialisasi | kerja sama | persaingan
+p ips 7 ganjil pas Proses belajar seseorang mengenal nilai dan norma agar dapat diterima masyarakat disebut .... | *sosialisasi | akulturasi | asimilasi | akomodasi
+p ips 7 ganjil pas Bentuk interaksi sosial yang mengarah pada persatuan disebut interaksi .... | *asosiatif | disosiatif | individual | kompetitif
+p ips 7 ganjil pas Kerja bakti membersihkan lingkungan merupakan contoh interaksi sosial berbentuk .... | *kerja sama | persaingan | kontravensi | pertentangan
+p ips 7 ganjil pas Perpaduan dua kebudayaan tanpa menghilangkan unsur kebudayaan aslinya disebut .... | *akulturasi | asimilasi | akomodasi | kontravensi
+p ips 7 ganjil pas Perpaduan dua kebudayaan yang melahirkan kebudayaan baru sehingga unsur aslinya tidak tampak lagi disebut .... | *asimilasi | akulturasi | akomodasi | kerja sama
+p ips 7 ganjil pas Usaha meredakan pertentangan agar tercipta keseimbangan disebut .... | *akomodasi | asimilasi | kontravensi | persaingan
+p ips 7 ganjil pas Persaingan antarsiswa untuk menjadi juara kelas termasuk bentuk interaksi .... | *disosiatif | asosiatif | akomodatif | asimilatif
+p ips 7 ganjil pas Aturan yang berasal dari Tuhan dan berisi perintah serta larangan disebut norma .... | *agama | kesopanan | kesusilaan | hukum
+p ips 7 ganjil pas Aturan yang dibuat lembaga negara dan sanksinya tegas disebut norma .... | *hukum | agama | kesopanan | kebiasaan
+p ips 7 ganjil pas Lembaga sosial yang pertama dan utama dalam kehidupan seseorang adalah .... | *keluarga | sekolah | masyarakat | negara
+p ips 7 ganjil pas Perpindahan penduduk dari desa ke kota disebut .... | *urbanisasi | transmigrasi | emigrasi | imigrasi
+p ips 7 ganjil pas Perpindahan penduduk dari pulau yang padat ke pulau yang jarang penduduknya di Indonesia disebut .... | *transmigrasi | urbanisasi | emigrasi | ruralisasi
+p ips 7 ganjil pas Perpindahan kedudukan seseorang ke lapisan sosial yang lebih tinggi disebut mobilitas sosial .... | *naik | turun | horizontal | lateral
+p ips 7 ganjil pas Kelompok sosial yang anggotanya saling mengenal dan hubungannya erat serta kekeluargaan disebut .... | *paguyuban | patembayan | organisasi | asosiasi
+p ips 7 ganjil pas Hubungan antara penjual dan pembeli di pasar merupakan contoh interaksi sosial antara .... | *individu dengan individu | kelompok dengan kelompok | individu dengan kelompok | negara dengan negara
+p ips 7 ganjil pas Sikap menghargai perbedaan suku, agama, dan budaya disebut .... | *toleransi | diskriminasi | etnosentrisme | primordialisme
+p ips 7 ganjil pas Sikap menganggap budaya sendiri paling baik dan merendahkan budaya lain disebut .... | *etnosentrisme | toleransi | asimilasi | akulturasi
+p ips 7 ganjil pas Semboyan negara Indonesia yang berarti berbeda-beda tetapi tetap satu adalah .... | *Bhinneka Tunggal Ika | Tut Wuri Handayani | Gotong Royong | Merdeka atau Mati
+u ips 7 ganjil pts Sebutkan batas-batas letak geografis Indonesia! = Indonesia terletak di antara Benua Asia dan Benua Australia serta di antara Samudra Hindia dan Samudra Pasifik.
+u ips 7 ganjil pts Jelaskan dua pengaruh letak astronomis Indonesia! = Indonesia beriklim tropis karena dilalui garis khatulistiwa dan memiliki dua musim (hujan dan kemarau); selain itu Indonesia memiliki tiga zona waktu (WIB, WITA, WIT) karena terbentang dari 95° BT sampai 141° BT.
+u ips 7 ganjil pts Sebutkan empat komponen peta! = Judul, skala, legenda, orientasi (arah mata angin), inset, garis astronomis, dan sumber peta (cukup empat).
+u ips 7 ganjil pts Jarak dua kota pada peta berskala 1 : 500.000 adalah 8 cm. Berapa kilometer jarak sebenarnya? = 8 cm × 500.000 = 4.000.000 cm = 40 km.
+u ips 7 ganjil pts Jelaskan perbedaan sumber daya alam yang dapat diperbarui dan yang tidak dapat diperbarui beserta contohnya! = Sumber daya alam yang dapat diperbarui dapat dipulihkan atau tersedia terus (contoh: hutan, air, tanah), sedangkan yang tidak dapat diperbarui akan habis bila terus dipakai (contoh: minyak bumi, batu bara, emas).
+u ips 7 ganjil pas Sebutkan dan jelaskan dua syarat terjadinya interaksi sosial! = Kontak sosial, yaitu hubungan antara dua pihak atau lebih, dan komunikasi, yaitu penyampaian pesan serta tanggapan antara pihak-pihak tersebut.
+u ips 7 ganjil pas Jelaskan perbedaan akulturasi dan asimilasi disertai contoh! = Akulturasi adalah perpaduan budaya tanpa menghilangkan unsur aslinya (contoh: Masjid Menara Kudus yang bergaya candi), sedangkan asimilasi adalah perpaduan budaya yang menghasilkan budaya baru sehingga unsur aslinya tidak tampak lagi.
+u ips 7 ganjil pas Sebutkan tiga media sosialisasi! = Keluarga, sekolah, teman sepermainan, dan media massa (cukup tiga).
+u ips 7 ganjil pas Sebutkan dua faktor pendorong urbanisasi! = Lapangan kerja di kota lebih banyak, upah lebih tinggi, serta fasilitas pendidikan dan kesehatan di kota lebih lengkap (cukup dua).
+u ips 7 ganjil pas Mengapa sikap toleransi penting bagi masyarakat Indonesia yang beragam? = Karena masyarakat Indonesia terdiri atas berbagai suku, agama, dan budaya; toleransi mencegah konflik dan menjaga persatuan sesuai semboyan Bhinneka Tunggal Ika.
+p ips 7 genap pts Kebutuhan yang dipenuhi setelah kebutuhan primer terpenuhi disebut kebutuhan .... | *sekunder | primer | tersier | jasmani
+p ips 7 genap pts Mobil mewah dan perhiasan termasuk kebutuhan .... | *tersier | primer | sekunder | rohani
+p ips 7 genap pts Kegiatan menghasilkan atau menambah nilai guna suatu barang disebut .... | *produksi | distribusi | konsumsi | promosi
+p ips 7 genap pts Kegiatan menyalurkan barang dari produsen ke konsumen disebut .... | *distribusi | produksi | konsumsi | investasi
+p ips 7 genap pts Kegiatan menghabiskan atau mengurangi nilai guna suatu barang disebut .... | *konsumsi | produksi | distribusi | ekspor
+p ips 7 genap pts Orang yang membuat atau menghasilkan barang disebut .... | *produsen | konsumen | distributor | agen
+p ips 7 genap pts Kelangkaan terjadi karena kebutuhan manusia tidak terbatas, sedangkan alat pemuas kebutuhan .... | *terbatas | berlimpah | tidak terbatas | selalu tersedia
+p ips 7 genap pts Badan usaha yang berasaskan kekeluargaan adalah .... | *koperasi | perseroan terbatas | firma | BUMN
+p ips 7 genap pts Tempat bertemunya penjual dan pembeli untuk melakukan transaksi disebut .... | *pasar | gudang | pabrik | bank
+p ips 7 genap pts Menyusun kebutuhan berdasarkan tingkat kepentingannya disebut .... | *skala prioritas | motif ekonomi | prinsip ekonomi | tindakan ekonomi
+p ips 7 genap pts Alat pembayaran yang sah di Indonesia adalah .... | *rupiah | ringgit | dolar | rupee
+p ips 7 genap pts Menurut hukum penawaran, jumlah barang yang ditawarkan akan bertambah jika harganya .... | *naik | turun | tetap | nol
+p ips 7 genap pas Masa ketika manusia belum mengenal tulisan disebut masa .... | *praaksara | sejarah | aksara | modern
+p ips 7 genap pas Kerajaan Hindu tertua di Indonesia adalah Kerajaan .... | *Kutai | Tarumanegara | Majapahit | Sriwijaya
+p ips 7 genap pas Prasasti Kerajaan Kutai yang berbentuk tiang batu disebut .... | *yupa | candi | arca | nekara
+p ips 7 genap pas Kerajaan maritim bercorak Buddha yang berpusat di Sumatra adalah Kerajaan .... | *Sriwijaya | Majapahit | Mataram Kuno | Kediri
+p ips 7 genap pas Candi Borobudur dibangun pada masa Dinasti .... | *Syailendra | Sanjaya | Rajasa | Isyana
+p ips 7 genap pas Mahapatih Majapahit yang terkenal dengan Sumpah Palapa adalah .... | *Gajah Mada | Hayam Wuruk | Ken Arok | Raden Wijaya
+p ips 7 genap pas Kerajaan Islam pertama di Indonesia adalah Kerajaan .... | *Samudra Pasai | Demak | Mataram Islam | Banten
+p ips 7 genap pas Para ulama penyebar agama Islam di Pulau Jawa dikenal dengan sebutan .... | *Wali Songo | Brahmana | Bhiksu | Resi
+p ips 7 genap pas Kepercayaan bahwa benda-benda tertentu memiliki kekuatan gaib disebut .... | *dinamisme | animisme | monoteisme | totemisme
+p ips 7 genap pas Kepercayaan terhadap roh nenek moyang disebut .... | *animisme | dinamisme | politeisme | totemisme
+p ips 7 genap pas Agama Hindu dan Buddha masuk ke Indonesia terutama melalui jalur .... | *perdagangan | peperangan | penjajahan | perkawinan politik
+p ips 7 genap pas Candi Prambanan merupakan candi bercorak .... | *Hindu | Buddha | Islam | megalitikum
+u ips 7 genap pts Jelaskan perbedaan kebutuhan primer, sekunder, dan tersier beserta contohnya! = Primer adalah kebutuhan pokok yang harus dipenuhi (makanan, pakaian, rumah); sekunder adalah kebutuhan pelengkap setelah primer terpenuhi (televisi, sepeda motor); tersier adalah kebutuhan barang mewah (mobil mewah, perhiasan).
+u ips 7 genap pts Sebutkan tiga pelaku kegiatan ekonomi! = Rumah tangga konsumen, rumah tangga produsen (perusahaan), pemerintah, dan masyarakat luar negeri (cukup tiga).
+u ips 7 genap pts Bagaimana cara mengatasi kelangkaan? = Menyusun skala prioritas, berhemat, menggunakan sumber daya secara efisien, serta mencari barang pengganti (substitusi).
+u ips 7 genap pas Sebutkan tiga teori masuknya agama Hindu-Buddha ke Indonesia! = Teori Waisya (dibawa pedagang), teori Ksatria (dibawa prajurit), teori Brahmana (dibawa kaum brahmana), dan teori Arus Balik (dibawa orang Indonesia yang belajar ke India); cukup tiga.
+u ips 7 genap pas Sebutkan tiga saluran penyebaran agama Islam di Indonesia! = Perdagangan, perkawinan, pendidikan (pesantren), dakwah para ulama atau Wali Songo, dan kesenian (cukup tiga).
+u ips 7 genap pas Sebutkan dua peninggalan Kerajaan Majapahit! = Candi Penataran, Candi Tikus, Kitab Negarakertagama, dan Kitab Sutasoma (cukup dua).

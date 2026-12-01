@@ -1,0 +1,33 @@
+name: Pulihkan PIN portal (SESSION_SECRET lama ke akun yapida)
+
+# Pemilik 1 Des 2026: „PINya portal jg error, coba perbaiki semua“. Penyebab: worker di akun yapida mendapat SESSION_SECRET
+# baru saat pindah akun, padahal pepper PIN diturunkan darinya. Lihat ops/serah-rahasia/. Manual saja; aman diulang.
+on:
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pulihkan-pin
+  cancel-in-progress: false
+
+jobs:
+  pulihkan:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      L_ACC: ${{ secrets.CF_LAMA_ACCOUNT_ID }}
+      L_EMAIL: ${{ secrets.CF_LAMA_EMAIL }}
+      L_KEY: ${{ secrets.CF_LAMA_API_KEY }}
+      B_ACC: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      B_EMAIL: ${{ secrets.CLOUDFLARE_EMAIL }}
+      B_KEY: ${{ secrets.CLOUDFLARE_API_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node ops/serah-rahasia/jalankan.mjs
+      - name: Situs tetap hidup
+        run: curl -sf https://yapida.sch.id/api/health && echo

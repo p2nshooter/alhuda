@@ -118,6 +118,7 @@ export function portalPage(o: { user: User; judul: string; aktif: string; body: 
     ${t >= PERAN.lembaga.tingkat ? tautan('/portal/halaman', 'Halaman', 'buku') : ''}
     ${t >= PERAN.yayasan.tingkat ? `<p>Yayasan</p>${tautan('/portal/situs', 'Pengaturan situs', 'buku')}${tautan('/portal/pustaka', 'Rak perpustakaan', 'buku')}` : ''}
     ${t >= PERAN.kepala.tingkat ? `<p>Akses</p>${tautan('/portal/pengguna', 'Akun & PIN', 'tangan')}` : ''}
+    ${o.user.peran === 'super' || o.user.peran === 'ketua' ? tautan('/portal/statistik', 'Statistik pengunjung', 'bintang') : ''}
     ${t >= PERAN.ketua.tingkat ? tautan('/portal/log', 'Log aktivitas', 'tasbih') : ''}
     <p>Akun</p>
     ${tautan('/portal/akun', 'Ganti PIN', 'masuk')}

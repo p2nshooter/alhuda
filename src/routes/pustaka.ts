@@ -19,7 +19,7 @@ import { KURIKULUM, bukuMapel, namaKelas, type JenjangPel } from '../data/kuriku
 export const pustaka = new Hono<HonoEnv>();
 
 const ID_RE = /^[a-z]-[A-Za-z0-9_-]{1,80}$/;
-const PENGUNJUNG = '__Host-ypv';
+import { PENGUNJUNG } from '../data/kunjungan.ts';
 
 async function pctx(c: Ctx): Promise<PCtx> {
   return { media: media(c), kecil, units: await listUnits(c.get('store')) };

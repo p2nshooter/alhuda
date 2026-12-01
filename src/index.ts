@@ -3,6 +3,7 @@
  * isinya dibaca dari R2, berkas teknis (ads.txt, robots, sitemap, manifest, service worker). Data hanya di R2 —
  * tidak pernah D1.
  */
+import { kunjungan } from './routes/kunjungan.ts';
 import { Hono } from 'hono';
 import type { Env } from './env.ts';
 import { Store } from './lib/store.ts';
@@ -257,6 +258,7 @@ app.get('/h/:slug', async (c) => {
   return render(c, { path: `/h/${h.slug}`, aktif: unit ? 'lembaga' : undefined, title: `${h.judul} — ${unit ? unit.nama : s.nama}`.slice(0, 90), desc: h.ringkas, body: halamanPage(h, remah, lain), jsonLd: [crumbs(origin(c), [...remah, [h.judul, `/h/${h.slug}`]])] });
 });
 
+app.route('/', kunjungan);
 app.route('/', quran);
 app.route('/', radio);
 app.route('/', pustaka);

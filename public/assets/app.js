@@ -299,6 +299,35 @@
     if (ios && /safari/i.test(ua) && !/crios|fxios|edgios/i.test(ua)) tampil(true);
   })();
 
+  /* ── hadir: statistik pengunjung & perangkat di portal Super Admin / Ketua Yayasan ──────────
+     Sekali per hari saat halaman dibuka, detak „sedang online“ paling cepat tiap 2 menit selama halaman terlihat, dan
+     catatan saat aplikasi dipasang. Tanpa IP; pengunjung dikenali cookie acak. Halaman portal pengelola tidak dihitung. */
+  (function () {
+    if (!window.fetch) return;
+    var berdiri = (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true;
+    var kirim = function (j) { try { fetch('/api/hadir', { method: 'POST', keepalive: true, credentials: 'same-origin', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ j: j, pwa: berdiri }) }).catch(function () {}); } catch (e) { /* abaikan */ } };
+    var simpan = function (k, v) { try { localStorage.setItem(k, v); } catch (e) { /* abaikan */ } };
+    var baca = function (k) { try { return localStorage.getItem(k); } catch (e) { return null; } };
+    window.addEventListener('appinstalled', function () { kirim('pasang'); });
+    if (/^\/portal/.test(location.pathname)) return;
+    var hari = new Date(Date.now() + 7 * 3600e3).toISOString().slice(0, 10);
+    var detak = function () {
+      if (d.hidden) return;
+      var t = Date.now();
+      if (t - (+(baca('yp-detak') || 0)) < 110000) return;
+      simpan('yp-detak', String(t));
+      kirim('detak');
+    };
+    if (baca('yp-hadir') !== hari || (berdiri && baca('yp-hadir-pwa') !== hari)) {
+      simpan('yp-hadir', hari);
+      if (berdiri) simpan('yp-hadir-pwa', hari);
+      simpan('yp-detak', String(Date.now()));
+      kirim('buka');
+    } else detak();
+    setInterval(detak, 120000);
+    d.addEventListener('visibilitychange', detak);
+  })();
+
   /* ── gelembung ajakan figur penyemangat: kalimat berganti tiap 4,5 detik ── */
   $$('[data-ganti-kata]').forEach(function (g) {
     var daftar = []; try { daftar = JSON.parse(g.getAttribute('data-ganti-kata')); } catch (e) { return; }

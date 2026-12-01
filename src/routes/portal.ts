@@ -3,6 +3,7 @@
  * dasbor, profil lembaga, pengaturan situs, halaman, isi (koleksi), akun & PIN, log, unggah berkas.
  * Super admin mengelola semuanya; peran lembaga hanya lembaganya (src/data/users.ts).
  */
+import { ONLINE_MS, ringkasan } from '../data/kunjungan.ts';
 import { HARAMAIN_BAWAAN, haramainSitus, tautanYoutube } from '../data/haramain.ts';
 import { Hono } from 'hono';
 import { hitungSaranBaru } from '../data/saran.ts';
@@ -1001,6 +1002,62 @@ portal.get('/portal/log', async (c) => {
     ${r.items.map((x) => { const ms = 9_999_999_999_999 - Number(x.key.slice('l/audit/'.length, 'l/audit/'.length + 13)); return html`<tr><td>${tanggal(ms)} ${jamWib(ms)}</td><td>${x.meta.n}</td><td><code>${x.meta.a}</code></td><td>${x.meta.r}</td></tr>`; })}
   </tbody></table></div>`;
   return tampil(c, { judul: 'Log aktivitas', aktif: '/portal/log', body });
+});
+
+/* ── statistik pengunjung & perangkat (super admin & ketua yayasan saja) ──────── */
+
+const hanyaPimpinan = (c: Ctx) => { const u = c.get('user')!; return u.peran === 'super' || u.peran === 'ketua'; };
+const angkaId = (n: number) => n.toLocaleString('id-ID');
+const urutPeta = (m: Record<string, number>) => Object.entries(m).sort((a, b) => b[1] - a[1]);
+const NAMA_BULAN = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
+function batang(judul: string, rows: [string, number][], ket = '') {
+  const maks = Math.max(1, ...rows.map((r) => r[1]));
+  const total = rows.reduce((n, r) => n + r[1], 0);
+  return html`<div class="p-kartu st-kartu"><h2>${judul}</h2>${ket ? html`<p class="st-ket">${ket}</p>` : ''}
+    ${rows.length ? html`<div class="st-batang">${rows.map(([k, n]) => html`<div class="st-baris"><span class="st-label">${k}</span><span class="st-isi"><i style="width:${Math.round((n / maks) * 100)}%"></i></span><b>${angkaId(n)}${total ? html` <small>${Math.round((n / total) * 100)}%</small>` : ''}</b></div>`)}</div>` : html`<p class="st-ket">Belum ada data.</p>`}</div>`;
+}
+
+portal.get('/portal/statistik', async (c) => {
+  if (!hanyaPimpinan(c)) return tolak(c, 'Statistik pengunjung hanya untuk Super Admin dan Ketua Yayasan.');
+  const r = await ringkasan(c.get('store'));
+  const maksHari = Math.max(1, ...r.harian.map((x) => x.n));
+  const maksBulan = Math.max(1, ...r.bulanan.map((x) => x.n));
+  const body = html`
+  <div class="p-kisi-angka st-angka">
+    <div class="p-angka st-online"><strong data-st-online>${angkaId(r.online)}</strong><span>Sedang online <small>(5 menit terakhir)</small></span></div>
+    <div class="p-angka"><strong>${angkaId(r.hari)}</strong><span>Pengunjung hari ini</span></div>
+    <div class="p-angka"><strong>${angkaId(r.minggu)}</strong><span>Pengunjung 7 hari</span></div>
+    <div class="p-angka"><strong>${angkaId(r.bulan)}</strong><span>Pengunjung bulan ini</span></div>
+    <div class="p-angka"><strong>${angkaId(r.tahun)}</strong><span>Pengunjung tahun ini</span></div>
+    <div class="p-angka"><strong>${angkaId(r.terpasang)}</strong><span>Perangkat memasang aplikasi</span></div>
+  </div>
+  <div class="p-kartu st-kartu"><h2>Pengunjung per hari — 30 hari terakhir</h2>
+    <div class="st-kolom">${r.harian.map((x) => html`<div class="st-hari" title="${tanggal(Date.parse(`${x.hari}T00:00:00+07:00`))}: ${angkaId(x.n)} pengunjung"><i style="height:${Math.max(2, Math.round((x.n / maksHari) * 100))}%"></i><span>${x.hari.slice(8)}</span></div>`)}</div></div>
+  <div class="p-kartu st-kartu"><h2>Pengunjung per bulan — 12 bulan terakhir</h2>
+    <div class="st-kolom st-kolom-bulan">${r.bulanan.map((x) => html`<div class="st-hari" title="${NAMA_BULAN[+x.bulan.slice(5) - 1]} ${x.bulan.slice(0, 4)}: ${angkaId(x.n)} pengunjung"><i style="height:${Math.max(2, Math.round((x.n / maksBulan) * 100))}%"></i><span>${NAMA_BULAN[+x.bulan.slice(5) - 1]}</span></div>`)}</div></div>
+  <div class="st-dua">
+    ${batang('Perangkat yang memasang aplikasi', urutPeta(r.terpasangPerangkat), 'Dihitung sekali per perangkat saat aplikasi dipasang atau dibuka dari layar utama.')}
+    ${batang('Sistem operasi perangkat terpasang', urutPeta(r.terpasangOs))}
+    ${batang('Jenis perangkat pengunjung hari ini', urutPeta(r.hariIni.perangkat), `${angkaId(r.hariIni.pwa)} di antaranya membuka dari aplikasi terpasang.`)}
+    ${batang('Sistem operasi pengunjung hari ini', urutPeta(r.hariIni.os))}
+    ${batang('Peramban pengunjung hari ini', urutPeta(r.hariIni.peramban))}
+  </div>
+  <p class="st-ket">Satu pengunjung = satu perangkat/peramban (cookie acak, tanpa alamat IP), dihitung sekali per hari WIB. Angka mingguan, bulanan dan tahunan menghitung pengunjung berbeda, bukan jumlah kunjungan. Data tersimpan di R2 yayasan.</p>
+  <script>(function(){var el=document.querySelector('[data-st-online]');if(!el)return;setInterval(function(){if(document.hidden)return;fetch('/portal/statistik/online',{credentials:'same-origin'}).then(function(r){return r.ok?r.json():null}).then(function(j){if(j&&typeof j.online==='number')el.textContent=j.online.toLocaleString('id-ID')}).catch(function(){})},30000)})();</script>`;
+  return tampil(c, { judul: 'Statistik pengunjung', aktif: '/portal/statistik', body });
+});
+
+portal.get('/portal/statistik/online', async (c) => {
+  if (!hanyaPimpinan(c)) return c.json({ error: 'tidak berhak' }, 403);
+  const now = Date.now();
+  let n = 0;
+  let cursor: string | undefined;
+  do {
+    const r = await c.get('store').list('st/o/', { limit: 1000, cursor });
+    n += r.items.filter((x) => now - x.uploaded.getTime() <= ONLINE_MS).length;
+    cursor = r.cursor;
+  } while (cursor);
+  return c.json({ online: n }, 200, { 'cache-control': 'no-store' });
 });
 
 export { KODE_PASANG, AKUN_PERTAMA };

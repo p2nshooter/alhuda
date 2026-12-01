@@ -93,8 +93,12 @@ jobs:
             if [ "$(curl -s "${H[@]}" "https://api.cloudflare.com/client/v4/accounts/${B_ACC}/r2/buckets/$b" | jq -r .success)" != true ]; then
               curl -s -X POST "${H[@]}" -d "{\"name\":\"$b\"}" "https://api.cloudflare.com/client/v4/accounts/${B_ACC}/r2/buckets" | jq -c '{bucket_dibuat: .success}'
             fi
-            rclone copy "lama:$b" "baru:$b" -M --transfers 8 --checkers 16 --retries 5 --low-level-retries 20 --stats 60s --stats-one-line
-            a=$(rclone size "lama:$b" --json | jq .count); z=$(rclone size "baru:$b" --json | jq .count)
+            # diulang: situs lama masih menulis selama penyalinan; putaran berikutnya hanya menyalin yang baru
+            for putaran in 1 2 3; do
+              rclone copy "lama:$b" "baru:$b" -M --transfers 8 --checkers 16 --retries 5 --low-level-retries 20 --stats 60s --stats-one-line
+              a=$(rclone size "lama:$b" --json | jq .count); z=$(rclone size "baru:$b" --json | jq .count)
+              [ "$z" -ge "$a" ] && break
+            done
             echo "$b: akun lama $a objek · akun yapida $z objek"
             [ "$z" -ge "$a" ] || { echo "::error::$b belum lengkap"; exit 1; }
             echo "- $b: $z objek tersalin (metadata ikut)" >> "$GITHUB_STEP_SUMMARY"

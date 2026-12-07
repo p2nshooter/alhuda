@@ -7,7 +7,9 @@
  *  - Aqidatul Awam lengkap (teks & terjemah: wahyu9kdl/islami, GPL-3.0);
  *  - Riyadhus Shalihin (Imam An-Nawawi, w. 676 H) Arab + terjemah Indonesia (carihadis.com lewat
  *    irsyadulibad/hadits-database) — data yang sama dengan ulyah.com;
- *  - karya Tim Pustaka Yayasan di yapida/pustaka/*.md (CC BY-SA 4.0).
+ *  - karya Tim Pustaka Yayasan di yapida/pustaka/*.md (CC BY-SA 4.0);
+ *  - katalog buku Islam IslamHouse.com (data-ulyah/data/islamhouse-buku-id.json.gz, scripts/ambil-islamhouse.mjs):
+ *    judul, penulis dan ringkasan apa adanya, naskah lengkap diunduh dari server IslamHouse, sumber selalu disebut.
  * Tidak ada teks yang diingat-ingat: semua diambil apa adanya dari berkas sumber di repositori ini.
  */
 import { mkdirSync, readFileSync as bacaMentah, readdirSync as dafMentah, rmSync, writeFileSync, existsSync } from 'node:fs';
@@ -17,7 +19,7 @@ import { KURIKULUM_SOAL } from '../src/data/soal.ts';
 import { naskahKeMd, semuaNaskah } from './pelajaran.ts';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { hitungKata, menitBaca, pecahPanjang, ringkasBab, uraiNaskah, type Bab, type Blok, type BukuMeta } from '../src/data/buku.ts';
+import { hitungKata, menitBaca, pecahPanjang, ringkasBab, UNDUH_SAH, uraiNaskah, type Bab, type Blok, type BukuMeta } from '../src/data/buku.ts';
 import type { Suara } from '../src/data/model.ts';
 import { barisInsert, type Baris } from './sql-seed.ts';
 
@@ -382,6 +384,32 @@ for (const b of bd.buku) {
     ringkasan: b.description || 'Buku cerita bergambar berbahasa Inggris dari Book Dash.', sumber: 'Book Dash (bookdash.org) — github.com/bookdash/bookdash-books', sumberUrl: `https://github.com/bookdash/bookdash-books/tree/gh-pages/${b.slug}`,
     lisensi: 'CC BY 4.0 — ditampilkan ulang dalam format web tanpa mengubah teks', lisensiUrl: 'https://creativecommons.org/licenses/by/4.0/deed.id', sampulLuar: `/pustaka/m/bd-${b.slug}/cover.jpg`, bergambar: true, tag: ['cerita bergambar', 'english'] };
   tambah(meta, [{ n: 1, judul: b.title, blok: blokBd }]);
+}
+
+/* ── buku Islam IslamHouse.com (izin terbit ulang: teks tidak diubah, sumber disebut) ───────────────── */
+
+interface BukuIh { id: number; judul: string; deskripsi: string; penulis: { nama: string; peran: string }[]; bahasa: string[]; lampiran: { url: string; jenis: string; ukuran: string; keterangan: string }[]; sumberUrl: string }
+const ih = baca<{ buku: BukuIh[] }>('islamhouse-buku-id.json');
+const PERAN: Record<string, string> = { author: 'Penulis', translator: 'Penerjemah', reviewer: 'Pemeriksa', publisher: 'Penerbit' };
+for (const b of ih.buku) {
+  const unduh = b.lampiran.filter((a) => UNDUH_SAH.test(a.url));
+  if (!b.judul || !unduh.length || !/^https:\/\/islamhouse\.com\//.test(b.sumberUrl)) continue;
+  const penulis = b.penulis.filter((p) => p.peran === 'author').map((p) => p.nama);
+  const penerjemah = b.penulis.filter((p) => p.peran === 'translator').map((p) => p.nama);
+  const isi: Blok[] = [
+    ...blok('h', b.judul),
+    ...blok('p', b.deskripsi || 'Buku Islam berbahasa Indonesia terbitan IslamHouse.com.'),
+    ...b.penulis.map((p) => ({ t: 'li' as const, x: `${PERAN[p.peran] ?? 'Disusun oleh'}: ${p.nama}` })),
+    ...unduh.map((a) => ({ t: 'unduh' as const, x: a.url, a: `Unduh naskah lengkap (${(a.jenis || 'berkas').toUpperCase()}${a.ukuran ? `, ${a.ukuran}` : ''})` })),
+    { t: 'cat', x: 'Naskah lengkap diterbitkan oleh IslamHouse.com dan ditampilkan apa adanya, tanpa perubahan teks.' },
+  ];
+  tambah({
+    id: `k-ih-${b.id}`, judul: b.judul.length > 160 ? `${b.judul.slice(0, 157)}…` : b.judul, penulis: penulis.join(', ') || b.penulis[0]?.nama || 'IslamHouse.com',
+    ...(penerjemah.length ? { penerjemah: penerjemah.join(', ') } : {}), rak: ['islamhouse'], suara: 'dewasa', bahasa: 'id', mapel: 'Buku Islam',
+    ringkasan: b.deskripsi || 'Buku Islam berbahasa Indonesia dari IslamHouse.com.', sumber: 'IslamHouse.com', sumberUrl: b.sumberUrl,
+    lisensi: 'Diterbitkan ulang sesuai izin IslamHouse: teks tidak diubah dan sumber disebut', lisensiUrl: 'https://islamhouse.com/id/',
+    tag: ['islamhouse', 'buku islam'],
+  }, [{ n: 1, judul: 'Tentang buku ini', blok: isi }]);
 }
 
 /* ── tulis ───────────────────────────────────────────────────────────────── */

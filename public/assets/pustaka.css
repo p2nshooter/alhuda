@@ -184,6 +184,7 @@
 .b-lt{font-size:.88em;color:color-mix(in srgb,var(--tinta-baca) 65%,transparent);font-style:italic}
 .b-en{font-family:var(--f-judul)}
 .b-cat{font-size:.8em;color:color-mix(in srgb,var(--tinta-baca) 60%,transparent);border-left:3px solid color-mix(in srgb,var(--emas) 70%,transparent);padding-left:.8em}
+.b-unduh{margin:1em 0;break-inside:avoid}.b-unduh a{display:inline-flex;gap:.4em;align-items:center;text-decoration:none}
 .b-q{margin-left:0;padding-left:1em;border-left:3px solid var(--emas);font-style:italic}
 .b-li{padding-left:1.2em;text-indent:-1.2em}
 .b-li::before{content:"◆ ";color:var(--emas);font-size:.7em}

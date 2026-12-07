@@ -40,7 +40,7 @@ const get = (e: Env, path: string, host = 'yapida.sch.id') => worker.fetch(new R
 
 test('AdSense: akun utama dan tumpukan persis adsense-stack.json', () => {
   assert.equal(ADSENSE_CLIENT, stack.primary[DOMAIN]);
-  assert.ok(stack.stack.includes(ADSENSE_CLIENT), 'akun utama adalah salah satu akun tumpukan');
+  assert.equal(ADSENSE_CLIENT, 'ca-pub-5928074389292014', 'pemilik, 7 Des 2026: yapida.sch.id satu akun saja');
   assert.deepEqual([...ADSENSE_ACCOUNTS], [...new Set([stack.primary[DOMAIN]!, ...stack.stack])]);
   assert.equal(ADS_TXT.trim().split('\n').length, ADSENSE_ACCOUNTS.length);
   assert.equal(ADS_TXT.split('\n')[0], `google.com, ${ADSENSE_CLIENT.replace('ca-', '')}, DIRECT, f08c47fec0942fa0`);

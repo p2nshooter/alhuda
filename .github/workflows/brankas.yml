@@ -1,0 +1,61 @@
+name: Brankas kredensial → R2 privat akun yapida (tanpa mencetak nilai)
+
+# Pemilik, 7 Des 2026: „seluruh file api dan secret lu catet … lu pindahin ke R2 setiap akun“ · „jgn sampe bocor“.
+# scripts/brankas.mjs: kredensial pemilik (paket tersegel RSA-OAEP-4096 + AES-256-GCM, hanya bisa dibuka kunci privat
+# yang tinggal di R2 privat akun ini) + salinan semua secret GitHub repo ini → r2://yapida-kunci/brankas/kredensial.segel.
+# Daftar NAMA (tanpa nilai) di brankas/daftar-nama.json. Setelah itu TiDB Cloud diperiksa dengan kunci API dari brankas.
+on:
+  workflow_dispatch:
+    inputs:
+      paket:
+        description: 'Paket kredensial tersegel (base64, dari `node scripts/brankas.mjs segel`) — kosongkan untuk hanya menyalin secret GitHub'
+        required: false
+        default: ''
+  push:
+    branches: [main]
+    paths: [.github/workflows/brankas.yml, scripts/brankas.mjs]
+  schedule:
+    - cron: '37 5 * * 1' # mingguan: salinan secret GitHub di brankas ikut terbaru
+
+permissions:
+  contents: read
+
+concurrency:
+  group: brankas
+  cancel-in-progress: false
+
+jobs:
+  simpan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      CLOUDFLARE_API_KEY: ${{ secrets.CLOUDFLARE_API_KEY }}
+      CLOUDFLARE_EMAIL: ${{ secrets.CLOUDFLARE_EMAIL }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      BRANKAS_BUCKET: yapida-kunci
+      BRANKAS_PEMILIK: ${{ github.repository }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Kunci publik penyegel (boleh tampil)
+        run: node scripts/brankas.mjs kunci-publik
+      - name: Simpan paket pemilik + semua secret GitHub ke brankas R2
+        env:
+          PAKET: ${{ github.event.inputs.paket }}
+          SEMUA_SECRET: ${{ toJSON(secrets) }}
+        run: node scripts/brankas.mjs simpan
+      - name: Kunci API TiDB Cloud dari brankas (masked)
+        id: tidb
+        continue-on-error: true
+        run: |
+          node scripts/brankas.mjs ambil tidb.public_key TIDB_PUB && node scripts/brankas.mjs ambil tidb.private_key TIDB_PRIV && echo "ada=1" >> "$GITHUB_OUTPUT" || echo "kunci TiDB belum ada di brankas"
+      - name: TiDB Cloud — proyek & klaster (tanpa nilai rahasia)
+        if: steps.tidb.outputs.ada == '1'
+        continue-on-error: true
+        run: |
+          echo "proyek : $(curl -s --digest -u "$TIDB_PUB:$TIDB_PRIV" https://api.tidbcloud.com/api/v1beta/projects | jq -c '[.items[]? | {id, name, cluster_count}]')"
+          curl -s --digest -u "$TIDB_PUB:$TIDB_PRIV" "https://serverless.tidbapi.com/v1beta1/clusters?pageSize=50" \
+            | jq -c '.clusters[]? | {name: .displayName, id: .clusterId, state, region: .region.displayName, host: .endpoints.public.host, port: .endpoints.public.port}' \
+            || echo "API serverless tidak menjawab"

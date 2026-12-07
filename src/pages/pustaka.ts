@@ -1,6 +1,6 @@
 /** Halaman perpustakaan digital: beranda pustaka, rak, rak lembaga, katalog dunia, detail buku, dan pembaca bersuara. */
 import { esc, html, jsonScript, raw, type Raw } from '../lib/html.ts';
-import { PALET, RAK, RAK_ID, type Bab, type Blok, type BukuMeta, type Rak } from '../data/buku.ts';
+import { PALET, RAK, RAK_ID, UNDUH_SAH, type Bab, type Blok, type BukuMeta, type Rak } from '../data/buku.ts';
 import { hidupkanBab } from '../data/aktif.ts';
 import type { KartuBuku } from '../data/pustaka.ts';
 import type { UnitItem } from '../data/site.ts';
@@ -313,6 +313,7 @@ export function blokHtml(b: Blok): string {
       const butir = (isi ?? '').split(';;').map((s) => s.trim()).filter(Boolean);
       return `<div class="akt akt-urut" data-akt="urut" data-urut="${attr(JSON.stringify(butir))}"><p class="akt-label">🔢 Urutkan!</p><p class="akt-tanya" data-b>${sebaris(tanya ?? '')}</p><ol class="urut-hasil" data-urut-hasil></ol><div class="urut-pilihan" data-akt-isi></div></div>`;
     }
+    case 'unduh': return UNDUH_SAH.test(b.x) ? `<p class="b-unduh"><a class="tbl tbl-emas" href="${attr(b.x)}" target="_blank" rel="noopener nofollow" download>📄 ${esc(b.a || 'Unduh naskah lengkap')}</a></p>` : '';
     case 'h': return `<h3 class="b-h" data-b>${sebaris(b.x)}</h3>`;
     case 'ar': return `<p class="b-ar" lang="ar" dir="rtl" data-b>${sebaris(b.x, false)}</p>`;
     case 'tr': return `<p class="b-tr" data-b data-tr>${sebaris(b.x)}</p>`;

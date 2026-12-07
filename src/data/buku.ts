@@ -13,8 +13,11 @@ import type { Suara } from './model.ts';
  *  aktivitas ala Wordwall: kuis „Tanya? | *benar | salah | salah“, kartu „depan | belakang“ (dibalik),
  *  cocok „kiri = kanan ; kiri = kanan“ (pasangkan) · adegan „nama | keterangan“: gambar animasi bertema yang bisa
  *  diseret dan diputar lalu dikembalikan (public/assets/adegan.js). */
-export type JenisBlok = 'h' | 'p' | 'ar' | 'tr' | 'en' | 'lt' | 'cat' | 'q' | 'li' | 'img' | 'kuis' | 'kartu' | 'cocok' | 'urut' | 'adegan';
+export type JenisBlok = 'h' | 'p' | 'ar' | 'tr' | 'en' | 'lt' | 'cat' | 'q' | 'li' | 'img' | 'kuis' | 'kartu' | 'cocok' | 'urut' | 'adegan' | 'unduh';
+/** unduh: x = alamat berkas di sumber resmi (hanya IslamHouse), a = keterangan tombol. */
 export interface Blok { t: JenisBlok; x: string; a?: string }
+/** Berkas unduhan hanya boleh menunjuk ke server resmi IslamHouse. */
+export const UNDUH_SAH = /^https:\/\/(d1\.islamhouse\.com|islamhouse\.com)\/[\w./%-]{1,300}$/;
 export const AKTIVITAS: JenisBlok[] = ['kuis', 'kartu', 'cocok', 'urut', 'adegan'];
 export interface Bab { n: number; judul: string; judulAr?: string; blok: Blok[] }
 export interface BabRingkas { n: number; judul: string; kata: number }
@@ -78,6 +81,7 @@ export const RAK: Rak[] = [
   { id: 'hadits', nama: 'Hadits', ringkas: 'Kitab-kitab hadits lengkap — Bukhari, Muslim, Abu Dawud, Tirmidzi, Nasa’i, Ibnu Majah, dan lainnya — Arab dan terjemah.', suara: 'dewasa', warna: 3, ikon: '🌿', unit: ['majlis-talim-al-huda', 'ponpes-al-huda', 'masjid-jami-al-huda'] },
   { id: 'doa', nama: 'Doa & Dzikir', ringkas: 'Doa sehari-hari dan dzikir dengan teks Arab, latin, dan arti.', suara: 'anak', warna: 6, ikon: '🤲', unit: ['tpq-al-huda', 'ra-al-huda', 'mi-al-huda', 'majlis-talim-al-huda', 'masjid-jami-al-huda', 'musholla-al-huda'] },
   { id: 'bahasa', nama: 'Bahasa Arab & Inggris', ringkas: 'Kosakata, nahwu, dan percakapan — dilafalkan dengan suara bahasanya masing-masing.', suara: 'anak', warna: 7, ikon: '🗣️', unit: ['mi-al-huda', 'mts-al-huda', 'ponpes-al-huda'] },
+  { id: 'islamhouse', nama: 'Buku Islam IslamHouse', ringkas: 'Ratusan buku Islam berbahasa Indonesia dari IslamHouse.com — akidah, fikih, akhlak, dan dakwah — dengan naskah lengkap untuk diunduh.', suara: 'dewasa', warna: 5, ikon: '📚', unit: ['majlis-talim-al-huda', 'ponpes-al-huda', 'masjid-jami-al-huda', 'mts-al-huda'] },
   { id: 'guru', nama: 'Guru & Ustadz', ringkas: 'Bacaan pendidik: adab mengajar, membacakan buku, kitab akhlak, dan hadits.', suara: 'dewasa', warna: 8, ikon: '🎓', unit: [] },
   { id: 'umum', nama: 'Bacaan Umum & Keterampilan', ringkas: 'Wawasan, keterampilan kerja, ekonomi, dan karya klasik dunia.', suara: 'dewasa', warna: 10, ikon: '🧭', unit: ['blkk-al-huda', 'bmt-al-huda', 'koperasi-al-huda', 'al-huda-mart', 'lksa-al-huda', 'santunan', 'upz-al-huda'] },
 ];
@@ -100,7 +104,7 @@ export const beraksaraArab = (s: string) => (s.match(AR)?.length ?? 0) * 3 >= Ma
 
 export function hitungKata(blok: Blok[]): number {
   let n = 0;
-  for (const b of blok) if (b.t !== 'lt' && b.t !== 'img' && !AKTIVITAS.includes(b.t)) n += b.x.split(/\s+/).filter(Boolean).length;
+  for (const b of blok) if (b.t !== 'lt' && b.t !== 'img' && b.t !== 'unduh' && !AKTIVITAS.includes(b.t)) n += b.x.split(/\s+/).filter(Boolean).length;
   return n;
 }
 

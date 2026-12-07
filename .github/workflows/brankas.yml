@@ -55,7 +55,8 @@ jobs:
         if: steps.tidb.outputs.ada == '1'
         continue-on-error: true
         run: |
-          echo "proyek : $(curl -s --digest -u "$TIDB_PUB:$TIDB_PRIV" https://api.tidbcloud.com/api/v1beta/projects | jq -c '[.items[]? | {id, name, cluster_count}]')"
+          # this repository is public: its logs show only names, states and regions — never ids, hosts or ports
+          echo "proyek : $(curl -s --digest -u "$TIDB_PUB:$TIDB_PRIV" https://api.tidbcloud.com/api/v1beta/projects | jq -c '[.items[]? | {name, cluster_count}]')"
           curl -s --digest -u "$TIDB_PUB:$TIDB_PRIV" "https://serverless.tidbapi.com/v1beta1/clusters?pageSize=50" \
-            | jq -c '.clusters[]? | {name: .displayName, id: .clusterId, state, region: .region.displayName, host: .endpoints.public.host, port: .endpoints.public.port}' \
+            | jq -c '.clusters[]? | {name: .displayName, state, region: .region.displayName}' \
             || echo "API serverless tidak menjawab"

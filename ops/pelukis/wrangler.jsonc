@@ -1,0 +1,12 @@
+{
+  // Studio painter (ops/pelukis/worker.js): free daily Workers AI allocation of this account only, R2 only (never D1).
+  // PEMILIK (the GitHub owner allowed to call it) is set at deploy from the repository owner — see pelukis.yml.
+  "name": "studio-lukis",
+  "main": "worker.js",
+  "compatibility_date": "2026-10-01",
+  "workers_dev": true,
+  "ai": { "binding": "AI" },
+  "r2_buckets": [{ "binding": "DATA", "bucket_name": "yapida-data" }],
+  "observability": { "enabled": true },
+  "vars": { "BATAS": "9000" }
+}

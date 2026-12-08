@@ -1,0 +1,46 @@
+name: Studio painter (Workers AI gratis akun yapida)
+
+# Worker studio-lukis (ops/pelukis/): melukis satu gambar per permintaan HANYA dengan jatah GRATIS harian Workers AI akun
+# ini (10.000 neuron/hari, reset 00:00 UTC) dan berhenti di 9.000 — dihitung dari pemakaian NYATA (GraphQL) yang dibaca
+# di sini tiap hari, ditambah catatan Worker sejak pembacaan itu. Pemanggil dibuktikan dengan token OIDC GitHub milik
+# pemilik repo yang sama (tanpa kunci bersama). Data di R2 saja (yapida-data, awalan pelukis/), tidak pernah D1.
+on:
+  push:
+    branches: [main]
+    paths: ['ops/pelukis/**', '.github/workflows/pelukis.yml']
+  schedule:
+    - cron: '47 0 * * *'
+    - cron: '47 12 * * *'
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pelukis
+  cancel-in-progress: false
+
+env:
+  CLOUDFLARE_API_KEY: ${{ secrets.CLOUDFLARE_API_KEY }}
+  CLOUDFLARE_EMAIL: ${{ secrets.CLOUDFLARE_EMAIL }}
+  CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+
+jobs:
+  pelukis:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Deploy Worker studio-lukis
+        if: github.event_name != 'schedule'
+        run: |
+          set -o pipefail
+          npx --yes wrangler@4.156.1 deploy --config ops/pelukis/wrangler.jsonc --var "PEMILIK:${{ github.repository_owner }}" | tee deploy.log
+          u=$(grep -oE 'https://[a-z0-9.-]+\.workers\.dev' deploy.log | head -1 || true)
+          echo "## studio-lukis" >> "$GITHUB_STEP_SUMMARY"
+          echo "- Alamat: ${u:-?}" >> "$GITHUB_STEP_SUMMARY"
+      - name: Pemakaian nyata Workers AI hari ini → R2
+        run: node ops/pelukis/bacaan.mjs

@@ -33,7 +33,7 @@ import { formSaran } from './pages/saran.ts';
 import { saran } from './routes/saran.ts';
 import { soal } from './routes/soal.ts';
 import { indeksBawaan } from './data/soal.ts';
-import { ADS_TXT, APP_ADS_TXT } from './lib/adsense.ts';
+import { ADS_TXT } from './lib/adsense.ts';
 import { ensureSeed, getHalaman, getSitus, getUnit, listHalaman, listUnits } from './data/site.ts';
 import { ASSET_V, crumbs } from './pages/layout.ts';
 import { berandaPage, donasiPage, halamanLembaga, halamanPage, kontakPage, lembagaIndexPage, profilPage, unitPage } from './pages/public.ts';
@@ -66,7 +66,6 @@ app.use('*', async (c, next) => {
 
 app.get('/api/health', (c) => c.json({ ok: true, service: 'yapida.sch.id', v: ASSET_V }));
 app.get('/ads.txt', (c) => c.text(ADS_TXT, 200, { 'cache-control': 'public, max-age=3600' }));
-app.get('/app-ads.txt', (c) => c.text(APP_ADS_TXT, 200, { 'cache-control': 'public, max-age=3600' }));
 
 // Pemilik: „jgn ada satupun yg memblokir crawler google“ — setiap crawler Google mendapat grup Allow sendiri, sehingga
 // grup "Disallow: /" yang mungkin disisipkan Cloudflare untuk crawler AI tidak pernah menutup crawler Google.

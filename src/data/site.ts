@@ -8,6 +8,7 @@
  * Bacaan yang dipakai hampir setiap halaman (situs + daftar lembaga) diingat 30 detik per isolate supaya satu
  * kunjungan tidak selalu berarti beberapa bacaan R2; simpanan dari portal langsung mengosongkan ingatan itu.
  */
+import { seedPmbm } from './pmbm.ts';
 import type { Store } from '../lib/store.ts';
 import { unitRingkas, type Halaman, type Situs, type Unit, type UnitRingkas } from './model.ts';
 import { SEED_SDM, SEED_UNITS, SEED_VERSION, TAMBALAN_KEPALA, TAMBALAN_NAMA, TAMBALAN_NSM, seedHalaman, seedSitus, seedUnit } from '../seed.ts';
@@ -52,6 +53,7 @@ function siap(store: Store): Promise<void> {
 /** Menulis isi awal yang belum ada. Aman diulang dan aman bila dua permintaan menjalankannya bersamaan. */
 export async function ensureSeed(store: Store, now = Date.now()): Promise<boolean> {
   const cur = await store.get<{ v: number }>(K_SEED);
+  await seedPmbm(store, now);
   if (cur && cur.v >= SEED_VERSION) return false;
   await store.createOnce(K_SITUS, seedSitus(now));
   for (const u of SEED_UNITS) {

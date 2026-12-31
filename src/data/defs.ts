@@ -145,6 +145,7 @@ export const PENDAFTAR: Koleksi = {
   bidang: [
     { k: 'tahap', label: 'Tahap', jenis: 'pilih', pilihan: TAHAP, wajib: true, indeks: true },
     { k: 'ppdb', label: 'Gelombang', jenis: 'teks', maks: 160, indeks: true },
+    { k: 'kelas', label: 'Daftar ke kelas / kelompok', jenis: 'teks', maks: 40, indeks: true },
     { k: 'kelamin', label: 'Jenis kelamin', jenis: 'pilih', pilihan: [['L', 'Laki-laki'], ['P', 'Perempuan']], wajib: true, indeks: true },
     { k: 'tempatLahir', label: 'Tempat lahir', jenis: 'teks', maks: 80, wajib: true },
     { k: 'tanggalLahir', label: 'Tanggal lahir', jenis: 'tanggal', wajib: true },

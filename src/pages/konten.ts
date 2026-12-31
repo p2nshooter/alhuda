@@ -2,8 +2,9 @@
 import { html, raw, type Raw } from '../lib/html.ts';
 import type { Dok, FotoGaleri, IxItem } from '../data/koleksi.ts';
 import type { UnitItem } from '../data/site.ts';
-import { NAMA_GOLONGAN, KABAR, DOKUMEN, KARYA, PENDAFTAR } from '../data/defs.ts';
+import { NAMA_GOLONGAN, KABAR, DOKUMEN, KARYA, PENDAFTAR, TAHAP } from '../data/defs.ts';
 import { kenaliVideo, NAMA_LAYANAN } from '../lib/video.ts';
+import { acceptLampiran, labelLampiran, untukOrangTua, type JenisLampiran } from '../data/lampiran.ts';
 import type { VideoKanal } from '../data/yt.ts';
 import { hariIni, tanggal } from '../lib/text.ts';
 import { hiasan, icon } from './layout.ts';
@@ -209,35 +210,91 @@ export function ppdbIndex(x: Ctx, items: IxItem[]): Raw {
   return html`${kepalaHalaman('Penerimaan Murid Baru', 'PPDB RA, MI, MTs, pondok pesantren, TPQ, dan lembaga lain di bawah Yayasan Al-Huda Yapida — tahun ajaran 2027/2028 dan seterusnya.', [['PPDB', '/ppdb']], 'PPDB')}
 <section class="bagian"><div class="wadah">
   ${aktif.length ? html`<div class="kisi-ppdb">${aktif.map((it) => kartuPpdb(x, it))}</div>` : html`<div class="kosong-teks muncul"><p>Belum ada gelombang pendaftaran yang dibuka. Jadwal PPDB tiap lembaga diumumkan di sini begitu panitia menetapkannya.</p><p><a class="tbl tbl-garis" href="/lembaga">Lihat lembaga</a></p></div>`}
+  <p class="tengah">Sudah mendaftar? <a class="tbl tbl-garis tbl-kecil" href="/ppdb/cek">Cek status pendaftaran</a></p>
   ${lalu.length ? html`<h2 class="judul-kecil">Gelombang sebelumnya</h2><div class="kisi-ppdb">${lalu.map((it) => kartuPpdb(x, it))}</div>` : ''}
 </div></section>`;
 }
 
-export function ppdbDetail(x: Ctx, d: Dok, o: { galat?: Record<string, string>; isian?: Record<string, unknown>; terkirim?: string }): Raw {
+/** Nomor WhatsApp panitia dari kolom narahubung → bentuk wa.me (62…). */
+export const nomorWa = (s: string) => (s.replace(/[\s.-]/g, '').match(/(?:\+?62|0)8\d{7,12}/)?.[0] ?? '').replace(/^\+/, '').replace(/^0/, '62');
+
+/** Kotak unggah per berkas: foto dikecilkan di perangkat oleh public/assets/lampiran.js. */
+function kotakLampiran(jenis: JenisLampiran[], galat: Record<string, string>): Raw {
+  return html`<div class="lampiran-kisi">${jenis.map((j) => html`<label class="lampiran-butir${galat[`berkas_${j}`] ? ' salah' : ''}" data-lampiran-kotak>
+      <span class="lampiran-pra" data-lampiran-pra aria-hidden="true">＋</span>
+      <b>${labelLampiran(j)}</b>
+      <small data-lampiran-status>Ketuk untuk memilih</small>
+      <input type="file" name="berkas_${j}" accept="${acceptLampiran(j)}" data-lampiran>
+      ${galat[`berkas_${j}`] ? html`<small class="p-galat">${galat[`berkas_${j}`]}</small>` : ''}
+    </label>`)}</div>`;
+}
+
+const daftarBerkas = (ada: JenisLampiran[], kurang: JenisLampiran[]): Raw => html`<ul class="berkas-cek">${ada.map((j) => html`<li class="ada">✓ ${labelLampiran(j)}</li>`)}${kurang.map((j) => html`<li>○ ${labelLampiran(j)} — belum ada</li>`)}</ul>`;
+
+function buktiDaftar(d: Dok, nomor: string, nama: string, ada: JenisLampiran[], kurang: JenisLampiran[]): Raw {
+  const wa = nomorWa(String(d.d.kontak ?? ''));
+  const pesan = `Assalamu’alaikum, saya sudah mendaftar online.\nNomor: ${nomor}\nCalon murid: ${nama}\n${d.judul}`;
+  return html`<div class="terkirim" role="status"><h2>Pendaftaran terkirim ✓</h2>
+    <p>${d.judul}<br>Nama calon murid: <strong>${nama}</strong><br>Nomor pendaftaran: <strong class="nomor">${nomor}</strong></p>
+    ${ada.length || kurang.length ? daftarBerkas(ada, kurang) : ''}
+    <p>Simpan nomor ini untuk mengecek status${kurang.length ? ' dan menyusulkan berkas' : ''}. Panitia akan menghubungi nomor WhatsApp yang Anda tulis.</p>
+    <p class="bukti-aksi">${wa ? html`<a class="tbl tbl-emas" href="https://wa.me/${wa}?text=${encodeURIComponent(pesan)}" target="_blank" rel="noopener">Konfirmasi lewat WhatsApp</a> ` : ''}<button type="button" class="tbl tbl-garis" data-cetak-bukti>Cetak / simpan bukti</button> <a class="tbl-teks" href="/ppdb/cek">Cek status</a></p></div>`;
+}
+
+export interface HasilCek { nama: string; gelombang: string; tahap: string; ada: JenisLampiran[]; kurang: JenisLampiran[]; susulBoleh: boolean }
+
+export function ppdbCek(o: { nomor?: string; lahir?: string; hasil?: HasilCek | null; pesan?: string; galat?: Record<string, string> }): Raw {
+  const h = o.hasil;
+  return html`${kepalaHalaman('Cek Status Pendaftaran', 'Masukkan nomor pendaftaran dan tanggal lahir calon murid. Berkas yang belum lengkap bisa disusulkan di sini.', [['PPDB', '/ppdb'], ['Cek status', '/ppdb/cek']], 'PPDB')}
+<section class="bagian"><div class="wadah prosa">
+  ${o.pesan ? html`<p class="p-kilat" role="status">${o.pesan}</p>` : ''}
+  ${h ? html`<div class="terkirim" role="status"><h2>${TAHAP.find(([k]) => k === h.tahap)?.[1] ?? h.tahap}</h2><p><strong>${h.nama}</strong><br>${h.gelombang}</p>${daftarBerkas(h.ada, h.kurang)}</div>` : h === null ? html`<p class="p-kilat p-kilat-galat" role="alert">Data tidak ditemukan. Periksa nomor pendaftaran dan tanggal lahir.</p>` : ''}
+  ${h && h.susulBoleh && h.kurang.length ? html`<form method="post" action="/ppdb/cek" enctype="multipart/form-data" class="formulir p-form">
+    <h2>Susulkan berkas</h2>
+    <input type="hidden" name="nomor" value="${o.nomor ?? ''}"><input type="hidden" name="lahir" value="${o.lahir ?? ''}">
+    ${kotakLampiran(h.kurang, o.galat ?? {})}
+    <p class="p-kecil">Berkas tersimpan privat dan hanya dibuka panitia.</p>
+    <button class="tbl tbl-emas" type="submit">Unggah berkas</button>
+  </form>` : ''}
+  <form method="post" action="/ppdb/cek" class="formulir p-form">
+    <label class="p-bidang"><span>Nomor pendaftaran *</span><input name="nomor" value="${o.nomor ?? ''}" required maxlength="8" autocomplete="off" autocapitalize="characters"></label>
+    <label class="p-bidang"><span>Tanggal lahir calon murid *</span><input type="date" name="lahir" value="${o.lahir ?? ''}" required></label>
+    <button class="tbl tbl-emas" type="submit">Cek status</button>
+  </form>
+</div></section>`;
+}
+
+export function ppdbDetail(x: Ctx, d: Dok, o: { galat?: Record<string, string>; isian?: Record<string, unknown>; terkirim?: string; nama?: string; kelas?: string[]; ada?: JenisLampiran[]; kurang?: JenisLampiran[] }): Raw {
   const kini = hariIni();
   const buka = String(d.d.buka ?? '') <= kini && kini <= String(d.d.tutup ?? '');
   const sampul = typeof d.d.sampul === 'string' ? d.d.sampul : '';
   const v = (k: string) => String(o.isian?.[k] ?? '');
   const g = o.galat ?? {};
   const f = (k: string, lab: string, kontrol: Raw) => html`<label class="p-bidang${g[k] ? ' p-bidang-galat' : ''}"><span>${lab}</span>${kontrol}${g[k] ? html`<small class="p-galat">${g[k]}</small>` : ''}</label>`;
-  const formulir = html`<form method="post" action="/ppdb/${d.slug}#daftar" class="formulir p-form" id="daftar">
+  const formulir = html`<form method="post" action="/ppdb/${d.slug}#daftar" enctype="multipart/form-data" class="formulir p-form" id="daftar">
     <h2>Formulir pendaftaran</h2>
     ${Object.keys(g).length ? html`<p class="p-kilat p-kilat-galat" role="alert">Periksa kembali isian yang ditandai.</p>` : ''}
     ${f('nama', 'Nama lengkap calon murid *', html`<input name="nama" value="${v('nama')}" required maxlength="160" autocomplete="off">`)}
+    ${o.kelas?.length ? f('kelas', 'Daftar ke kelas / kelompok *', html`<select name="d_kelas" required><option value="">— pilih —</option>${o.kelas.map((k) => html`<option value="${k}"${raw(v('kelas') === k ? ' selected' : '')}>${k}</option>`)}</select>`) : ''}
     <div class="p-baris">${f('kelamin', 'Jenis kelamin *', html`<select name="d_kelamin" required><option value="">— pilih —</option><option value="L"${raw(v('kelamin') === 'L' ? ' selected' : '')}>Laki-laki</option><option value="P"${raw(v('kelamin') === 'P' ? ' selected' : '')}>Perempuan</option></select>`)}
     ${f('tempatLahir', 'Tempat lahir *', html`<input name="d_tempatLahir" value="${v('tempatLahir')}" required maxlength="80">`)}${f('tanggalLahir', 'Tanggal lahir *', html`<input type="date" name="d_tanggalLahir" value="${v('tanggalLahir')}" required>`)}</div>
     ${f('asal', 'Asal sekolah (bila ada)', html`<input name="d_asal" value="${v('asal')}" maxlength="120">`)}
     <div class="p-baris">${f('wali', 'Nama orang tua / wali *', html`<input name="d_wali" value="${v('wali')}" required maxlength="100" autocomplete="name">`)}${f('telepon', 'Nomor WhatsApp *', html`<input type="tel" name="d_telepon" value="${v('telepon')}" required maxlength="20" inputmode="tel" autocomplete="tel">`)}</div>
     ${f('alamat', 'Alamat lengkap *', html`<textarea name="d_alamat" rows="3" required maxlength="400">${v('alamat')}</textarea>`)}
     ${f('catatan', 'Catatan (opsional)', html`<textarea name="d_catatan" rows="2" maxlength="1000">${v('catatan')}</textarea>`)}
+    <fieldset class="lampiran"><legend>Unggah berkas <small>(boleh menyusul)</small></legend>
+      <p class="p-kecil">Foto dari kamera/galeri atau PDF. Foto dikecilkan otomatis sebelum dikirim.</p>
+      ${kotakLampiran(untukOrangTua(d.unit), g)}
+      ${Object.keys(g).length ? html`<p class="p-kecil">Setelah memperbaiki isian, pilih ulang berkasnya.</p>` : ''}
+    </fieldset>
     <label class="jebakan" aria-hidden="true">Jangan diisi <input name="situsweb" tabindex="-1" autocomplete="off"></label>
-    <p class="p-kecil">Data hanya dibaca panitia ${namaUnit(x, d.unit)} dan pengurus yayasan untuk keperluan pendaftaran.</p>
+    <p class="p-kecil">Data dan berkas hanya dibaca panitia ${namaUnit(x, d.unit)} dan pengurus yayasan untuk keperluan pendaftaran.</p>
     <button class="tbl tbl-emas" type="submit">Kirim pendaftaran</button>
   </form>`;
   return html`${kepalaHalaman(d.judul, String(d.d.ringkasan ?? ''), [['PPDB', '/ppdb'], [d.judul.slice(0, 40), `/ppdb/${d.slug}`]], `${namaUnit(x, d.unit)} · Tahun ajaran ${String(d.d.tahun ?? '')}`)}
 <section class="bagian"><div class="wadah dua-kolom">
   <article class="prosa muncul">
-    ${o.terkirim ? html`<div class="terkirim" role="status"><h2>Pendaftaran terkirim ✓</h2><p>Terima kasih. Nomor pendaftaran <strong>${o.terkirim}</strong>. Panitia akan menghubungi nomor WhatsApp yang Anda tulis.</p></div>` : ''}
+    ${o.terkirim ? buktiDaftar(d, o.terkirim, o.nama ?? '', o.ada ?? [], o.kurang ?? []) : ''}
     ${sampul ? html`<figure><img src="${x.media(sampul)}" alt="" decoding="async"></figure>` : ''}
     ${Array.isArray(d.d.syarat) && d.d.syarat.length ? html`<h2>Persyaratan</h2><ul>${(d.d.syarat as string[]).map((s) => html`<li>${s}</li>`)}</ul>` : ''}
     ${Array.isArray(d.d.alur) && d.d.alur.length ? html`<h2>Alur pendaftaran</h2><ol class="alur">${(d.d.alur as string[]).map((s) => html`<li>${s}</li>`)}</ol>` : ''}

@@ -1,4 +1,5 @@
 /** Tampilan portal Kesiswaan: data siswa, profil siswa, impor file master pintar, pekerjaan bertahap, tagihan, laporan. */
+import { labelLampiran, petaLampiran, untukPanitia } from '../data/lampiran.ts';
 import { html, raw, type Raw } from '../lib/html.ts';
 import { rupiah, tanggal } from '../lib/text.ts';
 import type { UnitItem } from '../data/site.ts';
@@ -125,6 +126,9 @@ export function halamanProfilSiswa(o: {
       <p class="p-kecil">Kelas naik satu tingkat setiap awal tahun pelajaran (Juli), nomor/huruf rombel ikut naik. Tinggal kelas: ubah tingkat & tahun acuan di <b>Ubah data</b>.</p>
     </section>
   </div>
+  <section class="p-kartu"><div class="ks-judul-aksi"><h2>Berkas siswa</h2>${o.bolehUbah ? html`<a class="tbl tbl-garis tbl-kecil" href="/portal/k/siswa/${d.id}">＋ Unggah / ganti</a>` : ''}</div>
+    ${Object.keys(petaLampiran(d.d)).length ? html`<div class="p-lampiran-kisi">${untukPanitia.filter((j) => petaLampiran(d.d)[j]).map((j) => html`<div class="p-lampiran-butir ada"><b>✓ ${labelLampiran(j)}</b><a class="tbl tbl-garis tbl-kecil" href="/portal/lampiran/siswa/${d.id}/${j}" target="_blank" rel="noopener">Lihat</a></div>`)}</div>` : html`<p class="p-kecil">Belum ada berkas. Unggah akta, KK, KTP orang tua, atau pas foto lewat Ubah data.</p>`}
+  </section>
   <section class="p-kartu"><div class="ks-judul-aksi"><h2>Tagihan &amp; pembayaran</h2><span>${sisa ? html`Sisa tagihan <b>${rupiah(sisa)}</b>` : o.tagihan.length ? html`<b class="ks-lunas">Semua lunas ✓</b>` : ''}</span>
     ${o.bolehUbah ? html`<a class="tbl tbl-garis tbl-kecil" href="/portal/k/tagihan/baru?siswa=${d.id}">＋ Tagihan</a><a class="tbl tbl-garis tbl-kecil" href="/portal/k/kwitansi/baru?siswa=${d.id}">＋ Kwitansi</a>` : ''}</div>
     ${o.tagihan.length ? html`<div class="p-tabel"><table><thead><tr><th>Tagihan</th><th>Jumlah</th><th>Dibayar</th><th>Status</th><th></th></tr></thead><tbody>${o.tagihan.map((x) => {

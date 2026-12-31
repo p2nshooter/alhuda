@@ -135,6 +135,7 @@ function meta(def: Koleksi, d: Dok): IxMeta {
     else if (typeof v === 'number' || typeof v === 'boolean') x[b.k] = v;
     else if (Array.isArray(v) && v.length) x[b.k] = v.filter((y) => typeof y === 'string').join('|').slice(0, 120);
   }
+  if (d.d.lampiran && typeof d.d.lampiran === 'object') x.lampiran = Object.keys(d.d.lampiran).length;
   if (Object.keys(x).length) m.x = x;
   return m;
 }

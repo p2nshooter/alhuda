@@ -139,5 +139,5 @@ export async function halamanKelas(c: Ctx, k: string): Promise<Response> {
   // Siswa aktif di data induk → langsung Portal Siswa; selain itu → sambutan kelas.
   const d = await cariSiswa(store, m.n);
   if (d && posisi(d.d, d.unit).status === 'aktif') { await mulaiSesi(c, d); return c.redirect('/siswa'); }
-  return hal(c, k, html`<p class="sw-lead">Halo, <b>${m.nama}</b>. Kamu sudah masuk.</p><p><a class="tbl tbl-emas" href="/soal">Latihan soal</a></p>`);
+  return hal(c, k, html`<p class="sw-lead">Halo, <b>${m.nama}</b>. Kamu sudah masuk.</p><p><a class="tbl tbl-emas" href="/bank-soal?jenjang=${k.endsWith('mts') ? 'mts' : 'mi'}&amp;kelas=${k[0]}">Latihan soal</a></p>`);
 }

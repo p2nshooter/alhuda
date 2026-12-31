@@ -49,6 +49,7 @@ test('guru kelas: lihat, tambah, ubah, hapus akun siswa, dan ganti PIN', async (
 
   assert.equal(await guru({ aksi: 'tambah', nama: 'DUA', nisn: '0099', sandi: 'rahasia' }, kuki), 303);
   assert.equal(await siswa('99', 'RAHASIA'), 200); // nol di depan dan huruf besar/kecil tidak dibedakan
+  assert.match(await (await kirim({ sebagai: 'siswa', nisn: '99', sandi: 'rahasia' })).text(), /href="\/bank-soal\?jenjang=mi&amp;kelas=4"/);
   assert.equal(await guru({ aksi: 'tambah', nama: 'KEMBAR', nisn: '99', sandi: 'lain1' }, kuki), 400);
   const id = /name="id" value="(m[^"]+)"/.exec(await lihat())![1]!;
   assert.equal(await guru({ aksi: 'ubah', id, nama: 'DUA', nisn: '0099', sandi: 'BARU99' }, kuki), 303);

@@ -32,7 +32,7 @@ export class Penjaga {
 /** Alasan butir ditolak, atau null bila memenuhi aturan. */
 export function periksaButir(x: ButirBank): string | null {
   const t = String(x.t ?? '').trim();
-  if (t.length < 8 || t.length > 420) return 'panjang soal';
+  if (t.length < (x.j === 'jodoh' ? 2 : 8) || t.length > 420) return 'panjang soal';
   if (RUJUK.test(t)) return 'merujuk gambar atau bacaan';
   if (/[<>{}\\]|\*\*|\uFFFD/.test(t)) return 'tanda asing';
   if (x.j === 'pg') {

@@ -8,7 +8,7 @@
  * - Pengelola, siswa, dan pemegang kunci PIN (punya cookie sesi) selalu mendapat halaman terbaru; perubahan mereka terlihat
  *   seketika oleh mereka sendiri dan paling lambat beberapa menit oleh pengunjung.
  */
-const SESI = /(?:^|;\s*)__Host-(?:yp|ypk|ysw)=/;
+const SESI = /(?:^|;\s*)__Host-(?:yp|ypk|ysw|yks)=/;
 const TANPA = /^\/(?:api\/|portal(?:\/|$)|masuk(?:\/|$)|keluar$|siswa(?:\/|$)|guru(?:\/|$)|assets\/|f\/|sw\.js$)/;
 /** Parameter iklan dan pelacak tidak membuat salinan baru. */
 const PELACAK = /^(?:utm_\w+|fbclid|gclid|gbraid|wbraid|igshid|mc_\w+|_ga|ref)$/;

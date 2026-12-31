@@ -23,6 +23,7 @@ import {
 } from '../data/soal.ts';
 import { bankSoalPage, bankSoalSiswaPage, cetakSoalDok, detailSoalPage, docSoal, editorSoalPage, hasilSiswaDok, kerjakanPage, portalBankSoalPage, rekapSoalPage, type TabSoal } from '../pages/soal.ts';
 import { sesiSiswa } from './siswa.ts';
+import { sesiKelas } from './belajar.ts';
 import { jaga, tampil, tanpaCache, tolak } from './portal.ts';
 
 export const soal = new Hono<HonoEnv>();
@@ -52,6 +53,7 @@ soal.get('/bank-soal', async (c) => {
   const jenjang = (['ra', 'mi', 'mts'] as string[]).includes(jq) ? (jq as JenjangSoal) : '';
   const kq = Number(c.req.query('kelas'));
   const kelas = jenjang && Number.isInteger(kq) && kq >= 1 && kq <= 9 ? kq : null;
+  if (await sesiKelas(c)) return c.redirect('/', 303); // siswa pintu kelas: hanya soal kelasnya
   const siswa = await sesiSiswa(c);
   return render(c, {
     path: jenjang ? `/bank-soal?jenjang=${jenjang}${kelas ? `&kelas=${kelas}` : ''}` : '/bank-soal', aktif: 'belajar', css: ['soal.css'],
@@ -65,7 +67,7 @@ soal.get('/bank-soal', async (c) => {
 soal.get('/bank-soal/:id', async (c) => {
   const store = c.get('store');
   const p = await ambilPaket(c.env, store, c.req.param('id'));
-  const siswa = await sesiSiswa(c);
+  const kelasSesi = await sesiKelas(c), siswa = kelasSesi ?? (await sesiSiswa(c));
   if (!p || !(await bolehBuka(c, p, siswa))) return tidakAda(c);
   const k = siswa ? kelasSiswa(siswa) : null;
   const o = origin(c);
@@ -73,7 +75,7 @@ soal.get('/bank-soal/:id', async (c) => {
     path: `/bank-soal/${p.id}`, aktif: 'belajar', css: ['soal.css'], noindex: Boolean(p.unit), noStore: Boolean(siswa),
     title: `${p.judul} — Soal, Kunci Jawaban & Pembahasan | Yapida`,
     desc: `Latihan ${p.judul} (${jumlahButir(p)} soal): pilihan ganda, menjodohkan, isian, dan uraian. Kerjakan langsung, nilai keluar otomatis, kunci jawaban dan pembahasan tampil setelah selesai.`,
-    body: kerjakanPage({ paket: paketTanpaKunci(p), siswa: siswa && k ? { nama: siswa.judul, kelas: k.nama } : undefined, kembali: '/bank-soal', simpan: Boolean(siswa) }),
+    body: kerjakanPage({ paket: paketTanpaKunci(p), siswa: siswa && k ? { nama: siswa.judul, kelas: k.nama } : undefined, kembali: kelasSesi ? '/' : '/bank-soal', simpan: Boolean(siswa) }),
     jsonLd: [crumbs(o, [['Bank Soal', '/bank-soal'], [p.judul, `/bank-soal/${p.id}`]]), { '@context': 'https://schema.org', '@type': 'Quiz', name: p.judul, educationalLevel: `${p.jenjang.toUpperCase()} ${p.kelas}`, about: p.mapel, inLanguage: 'id', url: `${o}/bank-soal/${p.id}`, provider: { '@id': `${o}/#yayasan` }, numberOfQuestions: jumlahButir(p) }],
   });
 });
@@ -83,7 +85,7 @@ soal.post('/api/soal/:id/nilai', async (c) => {
   if (!(await limit(c.env, `soal:${ip(c)}`, 120, 3600))) return c.json({ error: 'Terlalu sering. Coba lagi nanti.' }, 429);
   const store = c.get('store');
   const p = await ambilPaket(c.env, store, c.req.param('id'));
-  const siswa = await sesiSiswa(c);
+  const siswa = (await sesiKelas(c)) ?? (await sesiSiswa(c));
   if (!p || p.ra?.length || !(await bolehBuka(c, p, siswa))) return c.json({ error: 'Paket tidak ditemukan.' }, 404);
   const body = (await c.req.json().catch(() => ({}))) as { jawaban?: unknown };
   const j = bersihkanJawaban(body.jawaban, p);

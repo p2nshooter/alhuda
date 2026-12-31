@@ -12,8 +12,8 @@ import { hmac, newId, timingSafeEqual } from '../lib/crypto.ts';
 import { render } from '../lib/render.ts';
 import { kelasAktif, terkunci } from '../lib/arah.ts';
 import { akunKelas, nomor, pinGuru, rata, ubahKelas, type AkunKelas } from '../data/kelas.ts';
-import { cariSiswa, posisi } from '../data/siswa.ts';
-import { mulaiSesi } from './siswa.ts';
+import { riwayatSiswa } from '../data/soal.ts';
+import { beriSesiKelas, idBelajar, KUKI_SISWA, ruangBelajar, sesiKelas } from './belajar.ts';
 
 const KUKI = '__Host-ykg', UMUR = 2 * 3600;
 const KABAR: Record<string, string> = { tambah: 'Siswa ditambahkan.', ubah: 'Perubahan disimpan.', hapus: 'Siswa dihapus.', pin: 'PIN guru diganti.' };
@@ -47,14 +47,18 @@ const formulir = (guru: boolean, galat = '') => html`
 
 const tersembunyi = html`<input type="hidden" name="sebagai" value="guru">`;
 
-function halGuru(c: Ctx, k: string, a: AkunKelas, nama: string, kabar = '', galat = '') {
+async function halGuru(c: Ctx, k: string, a: AkunKelas, nama: string, kabar = '', galat = '') {
+  const nilai = new Map(await Promise.all(a.siswa.map(async (m) => {
+    const r = m.n ? await riwayatSiswa(c.get('store'), idBelajar(k, m.n)) : [];
+    return [m.id, r.length ? ` · ${r.length} latihan, rata-rata ${Math.round(r.reduce((t, x) => t + x.v, 0) / r.length)}` : ' · belum latihan'] as const;
+  })));
   const belum = a.siswa.filter((m) => !nomor(m.n) || !rata(m.s)).length;
   return hal(c, k, html`
   <p class="sw-lead">Selamat datang${nama ? `, ${nama}` : ''}.</p>
   ${kabar ? html`<p class="sw-kilat sw-beres" role="status">${kabar}</p>` : ''}${galat ? html`<p class="sw-kilat sw-galat" role="alert">${galat}</p>` : ''}
   <div class="sw-ringkas"><h2>Akun siswa</h2><p>${a.siswa.length ? `${a.siswa.length} siswa, ${belum ? `${belum} belum bisa masuk` : 'semua bisa masuk'}` : 'Belum ada siswa'}</p></div>
   <ul class="sw-daftar">${a.siswa.map((m) => html`<li><details>
-    <summary><b>${m.nama}</b><span class="sw-akun">NISN ${m.n || 'belum diisi'} · password <strong>${m.s || 'belum diisi'}</strong></span><span class="sw-tanda">Ubah</span></summary>
+    <summary><b>${m.nama}</b><span class="sw-akun">NISN ${m.n || 'belum diisi'} · password <strong>${m.s || 'belum diisi'}</strong>${nilai.get(m.id)}</span><span class="sw-tanda">Ubah</span></summary>
     <form method="post" action="/" class="sw-form" autocomplete="off">${tersembunyi}<input type="hidden" name="id" value="${m.id}">
       <label><span>Nama</span><input name="nama" value="${m.nama}" maxlength="60" required></label>
       <div class="sw-dua"><label><span>NISN</span><input name="nisn" value="${m.n}" inputmode="numeric" maxlength="20" required></label>
@@ -105,12 +109,13 @@ export async function halamanKelas(c: Ctx, k: string): Promise<Response> {
   if (!kelasAktif(k)) return hal(c, k, html`<p class="sw-lead">Pintu kelas ini belum dibuka.</p>`);
   const store = c.get('store');
   if (c.req.method !== 'POST') {
-    if (c.req.query('sebagai') !== 'guru') return hal(c, k, formulir(false));
+    if (c.req.query('sebagai') !== 'guru') { const d = await sesiKelas(c); return d ? ruangBelajar(c, k, d) : hal(c, k, formulir(false)); }
     const a = await akunKelas(c.env, store, k), g = await pinGuru(c.env, store, k, a);
     return (await sudahMasuk(c, k, g.pin)) ? halGuru(c, k, a, g.nama, KABAR[c.req.query('ok') ?? '']) : hal(c, k, formulir(true));
   }
   if (!asalSama(c)) return c.text('Asal permintaan tidak sah.', 403);
   const f = await c.req.parseBody(), guru = f.sebagai === 'guru';
+  if (f.aksi === 'keluar-siswa') { deleteCookie(c, KUKI_SISWA, { path: '/', secure: true }); return c.redirect('/', 303); }
   const gagal = (pesan: string, status: 400 | 429 = 400) => hal(c, k, formulir(guru, pesan), status);
   const ip = c.req.header('cf-connecting-ip') ?? 'lokal';
 
@@ -136,8 +141,6 @@ export async function halamanKelas(c: Ctx, k: string): Promise<Response> {
   const n = nomor(String(f.nisn ?? '')), sandi = rata(String(f.sandi ?? ''));
   const m = (await akunKelas(c.env, store, k)).siswa.find((x) => n !== '' && sandi !== '' && nomor(x.n) === n && timingSafeEqual(rata(x.s), sandi));
   if (!m) return gagal('NISN atau password salah.');
-  // Siswa aktif di data induk → langsung Portal Siswa; selain itu → sambutan kelas.
-  const d = await cariSiswa(store, m.n);
-  if (d && posisi(d.d, d.unit).status === 'aktif') { await mulaiSesi(c, d); return c.redirect('/siswa'); }
-  return hal(c, k, html`<p class="sw-lead">Halo, <b>${m.nama}</b>. Kamu sudah masuk.</p><p><a class="tbl tbl-emas" href="/bank-soal?jenjang=${k.endsWith('mts') ? 'mts' : 'mi'}&amp;kelas=${k[0]}">Latihan soal</a></p>`);
+  await beriSesiKelas(c, k, m);
+  return c.redirect('/', 303);
 }

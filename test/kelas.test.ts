@@ -18,7 +18,7 @@ test('pintu kelas: sakelar per kelas, terpisah dari kunci umum dan direct link',
   assert.match((await minta('4mi')).teks, /NISN/);
   assert.match((await minta('1mi')).teks, /belum dibuka/);
   assert.equal((await minta('4mi', { sebagai: 'siswa', nisn: '1234567890', sandi: 'salah' })).status, 400);
-  assert.match((await minta('4mi', { sebagai: 'siswa', nisn: '1234567890', sandi: 'abc123' })).teks, /CONTOH/);
+  assert.equal((await minta('4mi', { sebagai: 'siswa', nisn: '1234567890', sandi: 'abc123' })).status, 303);
   assert.equal((await minta('4mi', { sebagai: 'guru', pin: '010203' })).status, 303);
   const umum = await app.fetch(new Request('https://4mi.yapida.sch.id/siswa/masuk', { method: 'POST' }), env);
   assert.equal(umum.status, 303);
@@ -48,16 +48,20 @@ test('guru kelas: lihat, tambah, ubah, hapus akun siswa, dan ganti PIN', async (
   assert.doesNotMatch(await lihat(''), /ABC123/); // tanpa tiket hanya formulir PIN
 
   assert.equal(await guru({ aksi: 'tambah', nama: 'DUA', nisn: '0099', sandi: 'rahasia' }, kuki), 303);
-  assert.equal(await siswa('99', 'RAHASIA'), 200); // nol di depan dan huruf besar/kecil tidak dibedakan
-  assert.match(await (await kirim({ sebagai: 'siswa', nisn: '99', sandi: 'rahasia' })).text(), /href="\/bank-soal\?jenjang=mi&amp;kelas=4"/);
+  assert.equal(await siswa('99', 'RAHASIA'), 303); // nol di depan dan huruf besar/kecil tidak dibedakan
+  const murid = tiket(await kirim({ sebagai: 'siswa', nisn: '99', sandi: 'rahasia' }));
+  assert.match(await (await kirim(undefined, murid)).text(), /Ruang Belajar Kelas 4 MI[\s\S]*Halo, DUA[\s\S]*latihan dikerjakan/);
+  const umum = await app.fetch(new Request(`${asal}/bank-soal`, { headers: { cookie: murid } }), e);
+  assert.equal(umum.headers.get('location'), '/'); // hanya soal kelasnya
+  assert.doesNotMatch(await (await kirim(undefined, `${murid}x`)).text(), /Ruang Belajar/);
   assert.equal(await guru({ aksi: 'tambah', nama: 'KEMBAR', nisn: '99', sandi: 'lain1' }, kuki), 400);
   const id = /name="id" value="(m[^"]+)"/.exec(await lihat())![1]!;
   assert.equal(await guru({ aksi: 'ubah', id, nama: 'DUA', nisn: '0099', sandi: 'BARU99' }, kuki), 303);
   assert.equal(await siswa('99', 'rahasia'), 400);
-  assert.equal(await siswa('99', 'baru99'), 200);
+  assert.equal(await siswa('99', 'baru99'), 303);
   assert.equal(await guru({ aksi: 'hapus', id }, ''), 400); // tanpa tiket tidak bisa
   assert.equal((await kirim({ sebagai: 'guru', aksi: 'hapus', id }, kuki, '', 'https://lain.example')).status, 403);
-  assert.equal(await siswa('99', 'baru99'), 200);
+  assert.equal(await siswa('99', 'baru99'), 303);
   assert.equal(await guru({ aksi: 'hapus', id }, kuki), 303);
   assert.equal(await siswa('99', 'baru99'), 400);
 

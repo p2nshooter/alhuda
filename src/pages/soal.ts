@@ -66,7 +66,7 @@ export function kerjakanPage(o: { paket: PaketSiswa; siswa?: { nama: string; kel
   const ra = Boolean(p.ra?.length);
   const total = p.pg.length + p.jodoh.kiri.length + p.isian.length + p.uraian.length + (p.ra?.length ?? 0);
   return html`<section class="bs-kepala"><div class="wadah">
-    <p class="bs-remah"><a href="${o.kembali}">← ${o.kembali.startsWith('/siswa') ? 'Bank soal kelasku' : 'Bank Soal'}</a></p>
+    <p class="bs-remah"><a href="${o.kembali}">← ${o.kembali === '/' || o.kembali.startsWith('/siswa') ? 'Bank soal kelasku' : 'Bank Soal'}</a></p>
     <div class="bs-judul"><span class="bs-ikon bs-ikon-besar" aria-hidden="true">${ikonMapel(p.mapel)}</span><div><p class="kicker">${ra ? `${NAMA_JENJANG[p.jenjang]} · ${namaKelasSoal(p.jenjang, p.kelas)}` : `${NAMA_JENIS[p.jenis]} · Semester ${NAMA_SEMESTER[p.semester]}`}</p><h1>${p.mapel}</h1><p class="bs-sub">${namaKelasSoal(p.jenjang, p.kelas)} ${NAMA_JENJANG[p.jenjang]} · ${total} soal${ra ? ' · dibacakan' : ` · PG ${p.pg.length} · menjodohkan ${p.jodoh.kiri.length} · isian ${p.isian.length} · uraian ${p.uraian.length}`}</p>
     ${o.siswa ? html`<p class="bs-siswa">👤 ${o.siswa.nama} · ${o.siswa.kelas}${o.simpan ? ' · hasil tersimpan untuk gurumu' : ''}</p>` : ''}</div></div>
   </div></section>

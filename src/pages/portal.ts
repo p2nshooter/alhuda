@@ -1,4 +1,5 @@
 /** Tampilan portal: masuk (daftar akun + papan PIN acak), kerangka, formulir dari definisi bidang, tabel. Tanpa iklan. */
+import { acceptLampiran, BERLAMPIRAN, labelLampiran, petaLampiran, untukPanitia } from '../data/lampiran.ts';
 import { html, raw, esc, type Raw } from '../lib/html.ts';
 import { jangkarPanduan } from './panduan.ts';
 import { dataTur, turPortal } from './tur.ts';
@@ -133,6 +134,7 @@ export function portalPage(o: { user: User; judul: string; aktif: string; body: 
   ${o.body.s}
 </main>
 <script src="/assets/portal.js?v=${ASSET_V}" defer></script>
+<script src="/assets/lampiran.js?v=${ASSET_V}" defer></script>
 ${tur ? `${dataTur(tur).s}<script src="/assets/tur.js?v=${ASSET_V}" defer></script>` : ''}
 </body>
 </html>`;
@@ -202,10 +204,29 @@ export function formDok(o: FormDok): Raw {
 </div>`;
 }
 
+/** Berkas pendaftar/siswa: lihat, ganti, hapus — tersimpan bersama tombol Simpan. */
+function bidangLampiran(o: FormDok): Raw {
+  const d = o.dok;
+  const peta = petaLampiran(d.d);
+  return html`<fieldset class="p-bagian p-lampiran"><legend>📎 Berkas ${o.def.id === 'siswa' ? 'siswa' : 'pendaftar'}</legend>
+    <p class="p-kecil">Foto dari kamera/galeri atau PDF. Foto dikecilkan otomatis. Berkas bersifat privat — hanya pengelola lembaga yang bisa membukanya. Tekan ${d.id ? 'Simpan perubahan' : 'Simpan'} sesudah memilih.</p>
+    <div class="p-lampiran-kisi">${untukPanitia.map((j) => {
+      const l = peta[j];
+      return html`<div class="p-lampiran-butir${l ? ' ada' : ''}" data-lampiran-kotak>
+        <b>${l ? '✓ ' : ''}${labelLampiran(j)}</b>
+        ${l && d.id ? html`<a class="tbl tbl-garis tbl-kecil" href="/portal/lampiran/${o.def.id}/${d.id}/${j}" target="_blank" rel="noopener">Lihat (${Math.ceil(l.n / 1024)} KB)</a>` : html`<small>Belum ada</small>`}
+        <label class="p-lampiran-pilih"><span>${l ? 'Ganti berkas' : 'Pilih berkas'}</span><input type="file" name="berkas_${j}" accept="${acceptLampiran(j)}" data-lampiran></label>
+        <small data-lampiran-status></small>
+        ${l && d.id ? html`<label class="p-centang"><input type="checkbox" name="hapus_${j}" value="1"><span>Hapus berkas ini</span></label>` : ''}
+        ${o.galat[`berkas_${j}`] ? html`<small class="p-galat">${o.galat[`berkas_${j}`]}</small>` : ''}
+      </div>`;
+    })}</div></fieldset>`;
+}
+
 function formIsi(o: FormDok): Raw {
   const d = o.dok;
   const baru = !d.id;
-  return html`<form method="post" class="p-form p-kartu" data-form-jaga${o.def.cetak ? raw(` data-pratinjau="/portal/cetak/${o.def.id}/pratinjau"`) : ''}>
+  return html`<form method="post" class="p-form p-kartu" data-form-jaga${o.def.cetak ? raw(` data-pratinjau="/portal/cetak/${o.def.id}/pratinjau"`) : ''}${BERLAMPIRAN.has(o.def.id) ? raw(' enctype="multipart/form-data"') : ''}>
   <div class="p-bidang${o.galat.judul ? ' p-bidang-galat' : ''}"><span>${o.def.labelJudul} <i aria-hidden="true">*</i></span><input type="text" name="judul" value="${d.judul ?? ''}" maxlength="160" required>${o.galat.judul ? html`<small class="p-galat">${o.galat.judul}</small>` : ''}</div>
   <div class="p-baris">
     ${o.def.hanyaYayasan ? '' : html`<label class="p-bidang${o.galat.unit ? ' p-bidang-galat' : ''}"><span>Lembaga <i aria-hidden="true">*</i></span><select name="unit" required>${o.bolehYayasan ? html`<option value="yayasan"${raw(d.unit === 'yayasan' ? ' selected' : '')}>Yayasan Al-Huda Yapida</option>` : ''}${o.units.map((u) => html`<option value="${u.slug}"${raw(d.unit === u.slug ? ' selected' : '')}>${u.singkat}</option>`)}</select>${o.galat.unit ? html`<small class="p-galat">${o.galat.unit}</small>` : ''}</label>`}
@@ -214,6 +235,7 @@ function formIsi(o: FormDok): Raw {
   </div>
   ${o.def.bidang.filter((b) => !b.rahasia).map((b) => bidangHtml(b, d.d[b.k], o.galat[b.k], o.mediaUrl, o.kelasUnit))}
   ${o.def.bidang.some((b) => b.rahasia) ? html`<fieldset class="p-bagian p-rahasia"><legend>🔒 Data kepegawaian — privat</legend><p class="p-kecil">Hanya terlihat di portal oleh pengelola lembaga ini, yayasan, dan super admin. Tidak pernah tampil di situs.</p><div class="p-rahasia-kisi">${o.def.bidang.filter((b) => b.rahasia).map((b) => bidangHtml(b, d.d[b.k], o.galat[b.k], o.mediaUrl, o.kelasUnit))}</div></fieldset>` : ''}
+  ${BERLAMPIRAN.has(o.def.id) ? bidangLampiran(o) : ''}
   <div class="p-form-kaki"><button class="tbl tbl-emas" type="submit">${baru ? 'Simpan' : 'Simpan perubahan'}</button><a class="tbl tbl-garis" href="/portal/k/${o.def.id}">Kembali</a>${o.tautPublik ? html`<a class="tbl-teks" href="${o.tautPublik}" target="_blank" rel="noopener">Lihat di situs ↗</a>` : ''}</div>
 </form>
 ${baru ? '' : html`<form method="post" action="/portal/k/${o.def.id}/${d.id}/hapus" class="p-hapus" data-yakin="Hapus ${o.def.satu} ini selamanya? Tindakan ini tidak bisa dibatalkan."><button class="tbl-teks p-bahaya" type="submit">Hapus ${o.def.satu} ini</button></form>`}`;
@@ -226,7 +248,7 @@ export function daftarDok(o: { def: Koleksi; items: IxItem[]; units: UnitItem[];
   const ket = (it: IxItem) => {
     const x = it.x ?? {};
     if (o.def.id === 'sdm') return [x.jabatan, x.bidang].filter(Boolean).join(' · ');
-    if (o.def.id === 'pendaftar') return `${x.ppdb ?? ''}${x.wali ? ` · wali ${x.wali}` : ''}`;
+    if (o.def.id === 'pendaftar') return `No. ${it.id.slice(-8)}${x.kelas ? ` · ${x.kelas}` : ''} · ${x.lampiran ? `📎 ${x.lampiran} berkas` : 'belum ada berkas'} · ${x.ppdb ?? ''}${x.wali ? ` · wali ${x.wali}` : ''}`;
     if (o.def.id === 'pesan') return String(x.kontak ?? '');
     if (o.def.id === 'penghargaan') return [labelJenis(x.jenis), x.capaian, x.predikat, x.kelas].filter(Boolean).join(' · ');
     if (o.def.id === 'kwitansi') return [x.nomor, rupiah(Number(x.jumlah) || 0), labelUntuk(x.untuk), x.lunas === false ? 'BELUM LUNAS' : ''].filter(Boolean).join(' · ');
@@ -248,7 +270,7 @@ export function daftarDok(o: { def: Koleksi; items: IxItem[]; units: UnitItem[];
       <td>${o.boleh(it) ? html`<a class="p-butir" href="/portal/k/${o.def.id}/${it.id}">` : raw('<span class="p-butir">')}${it.g ? html`<img src="${o.mediaUrl(it.g)}" alt="" loading="lazy">` : html`<span class="p-inisial" aria-hidden="true">${it.j.replace(/^(H\.|Hj\.|Dr\.|Drs\.|Ust\.|Ustadz|Ustadzah|K\.H\.|KH\.)\s+/i, '').charAt(0).toUpperCase()}</span>`}<span><strong>${it.j}</strong>${ket(it) ? html`<small>${ket(it)}</small>` : ''}</span>${raw(o.boleh(it) ? '</a>' : '</span>')}</td>
       <td>${nama(it.u)}</td>${o.def.tanpaTanggal ? '' : html`<td>${tanggal(it.t)}</td>`}<td>${tahap(it)}</td>
     </tr>`)}</tbody>
-  </table></div>` : html`<div class="p-kosong"><p>Belum ada ${o.def.satu} di sini.</p>${o.def.privat ? '' : html`<a class="tbl tbl-emas" href="/portal/k/${o.def.id}/baru${o.unit ? `?unit=${o.unit}` : ''}">Tambah ${o.def.satu} pertama</a>`}</div>`}`;
+  </table></div>` : html`<div class="p-kosong"><p>Belum ada ${o.def.satu} di sini.</p>${o.def.privat && o.def.id !== 'pendaftar' ? '' : html`<a class="tbl tbl-emas" href="/portal/k/${o.def.id}/baru${o.unit ? `?unit=${o.unit}` : ''}">Tambah ${o.def.satu} pertama</a>`}</div>`}`;
 }
 
 /* ── formulir sederhana (profil lembaga, pengaturan situs, akun) ─────────── */

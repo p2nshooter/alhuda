@@ -205,3 +205,43 @@ html.js .kartu-isi.muncul.tampak,html.js .kartu-album.muncul.tampak,html.js .kar
 .foto-video:hover .foto-putar{transform:translate(-50%,-50%) scale(1.1)}
 .lightbox video{max-width:100%;max-height:82vh;border-radius:10px;background:#000;box-shadow:0 30px 80px -20px #000}
 @media (prefers-reduced-motion:reduce){.foto-video .foto-putar{transition:none}}
+
+/* bukti pendaftaran */
+.bukti-aksi{display:flex;flex-wrap:wrap;gap:.6rem;align-items:center}
+@media print{body:has(.terkirim) :is(header,footer,nav,aside,.bukti-aksi,.formulir){display:none!important}body:has(.terkirim) .prosa>:not(.terkirim){display:none!important}.muncul{opacity:1!important;transform:none!important}}
+
+/* formulir pendaftaran murid baru & cek status */
+.formulir{position:relative;display:grid;gap:1rem;margin-top:2rem;padding:clamp(1.1rem,4vw,2rem);overflow:hidden;border-radius:26px;border:1px solid var(--e300);background:var(--permukaan);box-shadow:var(--bayang-besar);scroll-margin-top:90px}
+.formulir::before{content:"";position:absolute;inset:0 0 auto;height:6px;background:var(--emas-grad)}
+.formulir h2{margin:.35rem 0 0;font-size:1.65rem}
+.formulir .p-bidang{display:flex;flex-direction:column;gap:.35rem;min-width:0;margin:0}
+.formulir .p-bidang>span{font-size:.86rem;font-weight:700;line-height:1.4}
+.formulir :is(input:not([type=file],[type=hidden]),select,textarea){width:100%;min-height:50px;padding:.7rem .95rem;font:inherit;font-size:1rem;color:var(--tinta);background:var(--kertas);border:1.5px solid var(--garis);border-radius:14px;transition:border-color .2s,box-shadow .2s}
+.formulir textarea{min-height:92px;resize:vertical}
+.formulir :is(input,select,textarea):focus{outline:none;border-color:var(--z500);box-shadow:0 0 0 4px rgba(23,138,90,.16)}
+.formulir .p-bidang-galat :is(input,select,textarea){border-color:var(--merah)}
+.formulir .p-baris{display:grid;gap:1rem;grid-template-columns:repeat(auto-fit,minmax(190px,1fr))}
+.formulir .p-galat{color:var(--merah);font-size:.8rem;font-weight:700}
+.formulir .p-kecil{margin:0;font-size:.84rem;line-height:1.55;color:var(--redup)}
+.formulir>.tbl{justify-content:center;width:100%}
+.formulir>.tbl:disabled{opacity:.65;cursor:wait}
+.p-kilat{padding:.8rem 1rem;border-radius:14px;background:#e3f6ea;color:#0b5132;border:1px solid #9bd7b3;font-weight:700}
+.p-kilat-galat{background:#fdecec;color:#8e1218;border-color:#f3b4b7}
+.formulir fieldset.lampiran{display:grid;gap:.6rem;min-width:0;margin:.4rem 0 0;padding:0;border:0}
+.lampiran legend{padding:0;font-family:var(--f-judul);font-size:1.3rem;font-weight:700}
+.lampiran legend small{font-family:var(--f-isi);font-size:.8rem;font-weight:500;color:var(--redup)}
+.lampiran-kisi{display:grid;gap:.75rem;grid-template-columns:repeat(auto-fill,minmax(138px,1fr))}
+.lampiran-butir{position:relative;display:flex;flex-direction:column;align-items:center;gap:.35rem;min-width:0;padding:1rem .65rem;text-align:center;border:1.5px dashed var(--e500);border-radius:18px;background:var(--gading);cursor:pointer;transition:transform .2s,box-shadow .2s,border-color .2s}
+.lampiran-butir:hover{transform:translateY(-2px);box-shadow:var(--bayang)}
+.lampiran-butir:focus-within{outline:3px solid var(--e500);outline-offset:2px}
+.lampiran-butir input[type=file]{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
+.lampiran-pra{display:grid;place-items:center;width:66px;height:66px;border-radius:16px;border:1px solid var(--garis);background:var(--permukaan) center/cover no-repeat;font-size:1.5rem;font-weight:700;color:var(--e600)}
+.lampiran-butir b{font-size:.85rem;line-height:1.35}
+.lampiran-butir small{font-size:.74rem;line-height:1.35;color:var(--redup)}
+.lampiran-butir.terisi{border-style:solid;border-color:var(--z500)}
+.lampiran-butir.terisi [data-lampiran-status]{font-weight:700;color:var(--z500)}
+.lampiran-butir.salah{border-color:var(--merah)}
+.lampiran-butir.salah [data-lampiran-status],.lampiran-butir .p-galat{color:var(--merah)}
+.terkirim .nomor{font-size:1.35rem;letter-spacing:.08em}
+.prosa .berkas-cek,.berkas-cek{display:grid;gap:.25rem;margin:.6rem 0;padding:0;list-style:none;font-size:.92rem}
+.berkas-cek li.ada{font-weight:700}

@@ -11,11 +11,13 @@ import { getSitus, getUnit, listUnits } from '../data/site.ts';
 import { ambil, ambilSlug, bacaBidang, daftar, simpan, type Dok, type IxItem } from '../data/koleksi.ts';
 import { PENDAFTAR } from '../data/defs.ts';
 import { BERKAS_RE, VIDEO_RE } from '../data/koleksi.ts';
+import { newId } from '../lib/crypto.ts';
+import { KUOTA_PUBLIK, periksaSemua, petaLampiran, simpanLampiran, terpakai, untukOrangTua, type BerkasSiap, type PetaLampiran } from '../data/lampiran.ts';
 import { videoKanal } from '../data/yt.ts';
 import { limit } from '../lib/ratelimit.ts';
 import { polos, ringkas } from '../lib/text.ts';
 import {
-  agendaPage, dokumenPage, galeriDetail, galeriIndex, kabarDetail, kabarIndex, karyaDetail, karyaIndex, pendiriPage, ppdbDetail, ppdbIndex, sdmDetail,
+  agendaPage, dokumenPage, galeriDetail, galeriIndex, kabarDetail, kabarIndex, karyaDetail, karyaIndex, pendiriPage, ppdbCek, ppdbDetail, ppdbIndex, sdmDetail,
   strukturPage, videoPage, type Ctx as VCtx,
 } from '../pages/konten.ts';
 
@@ -163,8 +165,55 @@ konten.get('/ppdb', async (c) => {
 
 const ppdbHal = async (c: Ctx, d: Dok, o: Parameters<typeof ppdbDetail>[2], status: 200 | 201 | 400 = 200) => {
   const x = await vctx(c);
-  return render(c, { path: `/ppdb/${d.slug}`, aktif: 'ppdb', title: `${d.judul} — Pendaftaran Murid Baru`.slice(0, 90), desc: ringkas(String(d.d.ringkasan ?? ''), 200), body: ppdbDetail(x, d, o), noStore: status !== 200, jsonLd: [crumbs(origin(c), [['PPDB', '/ppdb'], [d.judul, `/ppdb/${d.slug}`]])] }, status);
+  const kelas = d.unit === 'yayasan' ? [] : (await getUnit(c.get('store'), d.unit))?.kelas;
+  return render(c, { path: `/ppdb/${d.slug}`, aktif: 'ppdb', title: `${d.judul} — Pendaftaran Murid Baru`.slice(0, 90), desc: ringkas(String(d.d.ringkasan ?? ''), 200), body: ppdbDetail(x, d, { ...o, kelas }), noStore: status !== 200, noAds: d.d.formulir === true, js: ['lampiran.js'], jsonLd: [crumbs(origin(c), [['PPDB', '/ppdb'], [d.judul, `/ppdb/${d.slug}`]])] }, status);
 };
+
+const cekHal = (c: Ctx, o: Parameters<typeof ppdbCek>[0], status: 200 | 400 = 200) => render(c, { path: '/ppdb/cek', aktif: 'ppdb', title: 'Cek Status Pendaftaran PPDB — Yapida', desc: 'Cek status pendaftaran murid baru RA, MI, dan MTs Al Huda.', body: ppdbCek(o), noStore: true, noindex: true, noAds: true, js: ['lampiran.js'] }, status);
+konten.get('/ppdb/cek', (c) => cekHal(c, {}));
+
+/** Menyimpan lampiran dari formulir publik; null bila kuota gratis hampir penuh (berkas diserahkan langsung). */
+async function simpanDariPublik(c: Ctx, id: string, siap: BerkasSiap[]): Promise<PetaLampiran | null> {
+  if (!siap.length) return {};
+  if (!(await limit(c.env, 'ppdb-berkas', 200, 86400)) || (await terpakai(c.get('store'))) >= KUOTA_PUBLIK) return null;
+  const peta: PetaLampiran = {};
+  for (const b of siap) peta[b.jenis] = await simpanLampiran(c.env, 'pendaftar', id, b);
+  return peta;
+}
+
+const terlaluBesar = (c: Ctx) => Number(c.req.header('content-length') ?? 0) > 18 * 1024 * 1024;
+
+konten.post('/ppdb/cek', async (c) => {
+  if (terlaluBesar(c)) return c.text('Berkas terlalu besar. Kirim satu per satu.', 413);
+  const f = await c.req.parseBody();
+  const nomor = String(f.nomor ?? '').trim().toUpperCase(), lahir = String(f.lahir ?? '');
+  if (!(await limit(c.env, `cekppdb:${c.req.header('cf-connecting-ip') ?? 'lokal'}`, 15, 3600))) return cekHal(c, { nomor, lahir, hasil: null });
+  const store = c.get('store');
+  const it = nomor.length === 8 ? (await daftar(store, 'pendaftar', { limit: 999 })).find((x) => x.id.slice(-8).toUpperCase() === nomor) : undefined;
+  let d = it ? await ambil(store, 'pendaftar', it.id) : null;
+  if (!d || d.d.tanggalLahir !== lahir) return cekHal(c, { nomor, lahir, hasil: null });
+  const susulBoleh = ['baru', 'diverifikasi'].includes(String(d.d.tahap ?? 'baru'));
+  let pesan = '', galat: Record<string, string> = {};
+  if (susulBoleh) {
+    // Orang tua hanya boleh MENAMBAH yang belum ada; mengganti atau menghapus berkas hanya lewat panitia.
+    const kurang = untukOrangTua(d.unit).filter((j) => !petaLampiran(d!.d)[j]);
+    const periksaan = await periksaSemua(f, kurang);
+    galat = periksaan.galat;
+    if (periksaan.siap.length && !Object.keys(galat).length) {
+      const baru = await simpanDariPublik(c, d.id, periksaan.siap);
+      if (!baru) pesan = 'Unggahan sedang penuh. Serahkan berkas langsung ke madrasah.';
+      else {
+        d = await simpan(store, PENDAFTAR, { id: d.id, unit: d.unit, status: d.status, judul: d.judul, tanggal: d.tanggal, d: { ...d.d, lampiran: { ...petaLampiran(d.d), ...baru } }, penulis: d.penulis, penulisNama: d.penulisNama });
+        pesan = `${periksaan.siap.length} berkas diterima. Terima kasih.`;
+      }
+    }
+  }
+  const ada = petaLampiran(d.d);
+  return cekHal(c, {
+    nomor, lahir, pesan, galat,
+    hasil: { nama: d.judul, gelombang: String(d.d.ppdb ?? ''), tahap: String(d.d.tahap ?? 'baru'), ada: untukOrangTua(d.unit).filter((j) => ada[j]), kurang: untukOrangTua(d.unit).filter((j) => !ada[j]), susulBoleh },
+  }, Object.keys(galat).length ? 400 : 200);
+});
 
 konten.get('/ppdb/:slug', async (c) => {
   const d = await dokPublik(c, 'ppdb');
@@ -176,6 +225,7 @@ konten.post('/ppdb/:slug', async (c) => {
   if (!d) return tidakAda(c);
   const kini = new Date(Date.now() + 7 * 3600_000).toISOString().slice(0, 10);
   if (d.d.formulir !== true || !(String(d.d.buka ?? '') <= kini && kini <= String(d.d.tutup ?? ''))) return ppdbHal(c, d, {}, 400);
+  if (terlaluBesar(c)) return ppdbHal(c, d, { galat: { nama: 'Berkas terlalu besar. Kirim formulir tanpa berkas, lalu susulkan lewat Cek status.' } }, 400);
   const f = await c.req.parseBody();
   const isian: Record<string, unknown> = { nama: String(f.nama ?? '') };
   for (const [k, v] of Object.entries(f)) if (k.startsWith('d_')) isian[k.slice(2)] = typeof v === 'string' ? v : '';
@@ -185,9 +235,16 @@ konten.post('/ppdb/:slug', async (c) => {
   const nama = String(isian.nama).replace(/\s+/g, ' ').trim().slice(0, 160);
   if (nama.length < 3) galat.nama = 'Wajib diisi.';
   if (data.telepon && !/^[+\d][\d\s-]{7,18}$/.test(String(data.telepon))) galat.telepon = 'Nomor WhatsApp tidak sah.';
+  const pilihan = d.unit === 'yayasan' ? [] : (await getUnit(c.get('store'), d.unit))?.kelas ?? [];
+  if (data.kelas && pilihan.length && !pilihan.includes(String(data.kelas))) galat.kelas = 'Pilihan tidak dikenal.';
+  const periksaan = await periksaSemua(f, untukOrangTua(d.unit));
+  Object.assign(galat, periksaan.galat);
   if (Object.keys(galat).length) return ppdbHal(c, d, { isian, galat }, 400);
-  const dok = await simpan(c.get('store'), PENDAFTAR, { unit: d.unit, status: 'tinjau', judul: nama, d: data, penulis: 'publik', penulisNama: 'Formulir PPDB' });
-  return ppdbHal(c, d, { terkirim: dok.id.slice(-8) }, 201);
+  const id = newId('pend');
+  const lampiran = await simpanDariPublik(c, id, periksaan.siap);
+  const dok = await simpan(c.get('store'), PENDAFTAR, { idBaru: id, unit: d.unit, status: 'tinjau', judul: nama, d: { ...data, lampiran: lampiran ?? {} }, penulis: 'publik', penulisNama: 'Formulir PPDB' });
+  const ada = petaLampiran(dok.d);
+  return ppdbHal(c, d, { terkirim: dok.id.slice(-8), nama, ada: untukOrangTua(d.unit).filter((j) => ada[j]), kurang: untukOrangTua(d.unit).filter((j) => !ada[j]) }, 201);
 });
 
 /* ── struktur & guru, pendiri ──────────────────────────────────────────── */

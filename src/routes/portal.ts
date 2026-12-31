@@ -8,7 +8,7 @@ import { HARAMAIN_BAWAAN, haramainSitus, tautanYoutube } from '../data/haramain.
 import { Hono } from 'hono';
 import { hitungSaranBaru } from '../data/saran.ts';
 import { html, raw, type Raw } from '../lib/html.ts';
-import { hmac, verifyPassword } from '../lib/crypto.ts';
+import { hmac, newId, verifyPassword } from '../lib/crypto.ts';
 import { limit } from '../lib/ratelimit.ts';
 import { renderMarkdown } from '../lib/markdown.ts';
 import { hariIni, jamWib, slugify, tahunPelajaran, tanggal } from '../lib/text.ts';
@@ -22,7 +22,8 @@ import { getHalaman, getSitus, getUnit, hapusHalaman, listHalaman, listUnits, lu
 import { KELOMPOK, URUTAN_KELOMPOK, type Halaman, type Kelompok, type Situs, type Suara, type Unit, unitRingkas } from '../data/model.ts';
 import { ambil, bacaBidang, daftar, STATUS, type Dok, type Koleksi, type Status } from '../data/koleksi.ts';
 import { KOLEKSI, koleksi } from '../data/defs.ts';
-import { BerkasDitolak, unggah, unggahVideo, urlBerkas } from '../data/media.ts';
+import { BerkasDitolak, TIPE, unggah, unggahVideo, urlBerkas } from '../data/media.ts';
+import { BERLAMPIRAN, periksaSemua, petaLampiran, simpanLampiran, untukPanitia, type BerkasSiap, type JenisLampiran, type PetaLampiran } from '../data/lampiran.ts';
 import {
   bagian, centang, daftarDok, formDok, isian, kartuPin, masukPage, pasangPage, pilihan, portalPage, tabelAkun, unggahTunggal, type Kilat,
 } from '../pages/portal.ts';
@@ -569,7 +570,7 @@ portal.get('/portal/k/:kol', async (c) => {
   const items = await daftar(c.get('store'), def.id, { unit: scope, status: (Object.keys(STATUS) as string[]).includes(st) ? (st as Status) : undefined, limit: 500 });
   return tampil(c, {
     judul: def.nama, aktif: `/portal/k/${def.id}`,
-    aksi: def.privat ? undefined : html`<a class="tbl tbl-emas tbl-kecil" href="/portal/k/${def.id}/baru${pilihUnit ? `?unit=${pilihUnit}` : ''}">Tambah ${def.satu}</a>`,
+    aksi: def.privat && def.id !== 'pendaftar' ? undefined : html`<a class="tbl tbl-emas tbl-kecil" href="/portal/k/${def.id}/baru${pilihUnit ? `?unit=${pilihUnit}` : ''}">Tambah ${def.satu}</a>`,
     body: daftarDok({ def, items, units, unit: pilihUnit, status: st, mediaUrl: mediaUrl(c), bolehYayasan: lingkupSemua(u), boleh: () => true }),
   }, await hitungMasuk(c));
 });
@@ -580,13 +581,13 @@ portal.get('/portal/k/pendaftar/csv', async (c) => {
   const store = c.get('store');
   const pilihUnit = c.req.query('unit') ?? '';
   const items = await daftar(store, 'pendaftar', { unit: pilihUnit ? (bolehUnit(u, pilihUnit) ? [pilihUnit] : ['-']) : lingkupSemua(u) ? undefined : u.units, limit: 900 });
-  const kolom = ['tanggal', 'lembaga', 'gelombang', 'tahap', 'nama', 'kelamin', 'tempatLahir', 'tanggalLahir', 'asal', 'wali', 'telepon', 'alamat', 'catatan'];
+  const kolom = ['tanggal', 'nomor', 'lembaga', 'gelombang', 'kelas', 'tahap', 'nama', 'kelamin', 'tempatLahir', 'tanggalLahir', 'asal', 'wali', 'telepon', 'alamat', 'catatan', 'berkas'];
   const sel = (v: unknown) => { const s = String(v ?? '').replace(/"/g, '""'); return /^[=+\-@]/.test(s) ? `"'${s}"` : `"${s}"`; };
   const out = [kolom.join(',')];
   for (const it of items) {
     const d = await ambil(store, 'pendaftar', it.id);
     if (!d) continue;
-    out.push([d.tanggal, d.unit, d.d.ppdb, d.d.tahap, d.judul, d.d.kelamin, d.d.tempatLahir, d.d.tanggalLahir, d.d.asal, d.d.wali, d.d.telepon, d.d.alamat, d.d.catatan].map(sel).join(','));
+    out.push([d.tanggal, d.id.slice(-8), d.unit, d.d.ppdb, d.d.kelas, d.d.tahap, d.judul, d.d.kelamin, d.d.tempatLahir, d.d.tanggalLahir, d.d.asal, d.d.wali, d.d.telepon, d.d.alamat, d.d.catatan, Object.keys(petaLampiran(d.d)).join(' ')].map(sel).join(','));
   }
   await catat(c, 'pendaftar.unduh', `${items.length} baris`);
   return c.body(`﻿${out.join('\r\n')}\r\n`, 200, { 'content-type': 'text/csv; charset=utf-8', 'content-disposition': `attachment; filename="pendaftar-${pilihUnit || 'semua'}.csv"`, ...tanpaCache });
@@ -601,16 +602,34 @@ function halamanForm(c: Ctx, def: Koleksi, dok: Partial<Dok> & { d: Record<strin
   });
 }
 
+/** Lampiran murid: hanya lewat sini, sesudah hak pengelola lembaga diperiksa; tidak pernah disimpan di cache. */
+portal.get('/portal/lampiran/:kol/:id/:jenis', async (c) => {
+  const def = koleksi(c.req.param('kol'));
+  if (!def || !BERLAMPIRAN.has(def.id)) return c.notFound();
+  const d = await ambil(c.get('store'), def.id, c.req.param('id'));
+  if (!d) return c.notFound();
+  if (!(await bolehDok(c, def, d))) return tolak(c);
+  const jenis = c.req.param('jenis') as JenisLampiran;
+  const l = untukPanitia.includes(jenis) ? petaLampiran(d.d)[jenis] : undefined;
+  const o = l ? await c.env.DATA.get(l.k) : null;
+  if (!l || !o) return c.notFound();
+  return new Response(o.body, { headers: { ...tanpaCache, 'content-type': TIPE[l.t], 'content-disposition': `inline; filename="${jenis}-${slugify(d.judul, 40) || 'murid'}.${l.t}"`, 'x-content-type-options': 'nosniff' } });
+});
+
 portal.get('/portal/k/:kol/baru', async (c) => {
   const u = c.get('user')!;
   const def = koleksi(c.req.param('kol'));
-  if (!def || def.privat) return c.notFound();
+  if (!def || (def.privat && def.id !== 'pendaftar')) return c.notFound();
   if (!bolehDef(u, def)) return tolak(c);
   const units = await unitsBoleh(c);
   const minta = c.req.query('unit') ?? '';
   const unit = minta && bolehUnit(u, minta) ? minta : lingkupSemua(u) ? 'yayasan' : units[0]?.slug ?? '';
   let unitPakai = unit;
   const d: Record<string, unknown> = def.id === 'video' ? { jenis: 'video' } : def.id === 'kabar' ? { kategori: 'kegiatan' } : def.id === 'ppdb' ? { formulir: true } : await awalDokumen(c, def.id, unit);
+  if (def.id === 'pendaftar') {
+    if (unit === 'yayasan') unitPakai = 'mi-al-huda';
+    Object.assign(d, { tahap: 'baru', ppdb: (await daftar(c.get('store'), 'ppdb', { unit: unitPakai, limit: 1 }))[0]?.j ?? '' });
+  }
   let judulAwal = def.id === 'kop' ? await judulKop(c, unit) : undefined;
   // Dari profil siswa (?siswa=) atau tombol „Bayar“ tagihan (?tagihan=): nama, NISN, kelas, dan jumlah terisi otomatis.
   const store = c.get('store');
@@ -681,31 +700,55 @@ async function simpanDok(c: Ctx) {
   const lama = idParam ? await ambil(store, def.id, idParam) : null;
   if (idParam && !lama) return c.notFound();
   if (lama && !(await bolehDok(c, def, lama))) return tolak(c);
-  if (!lama && def.privat) return tolak(c);
+  if (!lama && def.privat && def.id !== 'pendaftar') return tolak(c);
   const f = await c.req.parseBody({ all: true }) as Record<string, unknown>;
   const form: Record<string, unknown> = {};
   for (const [k, v] of Object.entries(f)) if (k.startsWith('d_')) form[k.slice(2)] = Array.isArray(v) ? v.map(String) : typeof v === 'string' ? v : '';
   const units = await unitsBoleh(c);
-  const unit = def.privat ? lama!.unit : def.hanyaYayasan ? 'yayasan' : String(f.unit ?? '');
+  const unit = def.privat && lama ? lama.unit : def.hanyaYayasan ? 'yayasan' : String(f.unit ?? '');
   const judul = String(f.judul ?? '').trim();
   const stMinta = String(f.status ?? '') as Status;
   const status: Status = def.privat ? (lama?.status ?? 'tinjau') : def.tanpaPublik ? 'tayang' : statusBoleh(u).includes(stMinta) ? stMinta : statusBoleh(u)[0]!;
   const { d, galat } = bacaBidang(def, form);
+  // Lampiran (pendaftar & siswa): diperiksa dulu, disimpan bersama dokumennya, yang lama dihapus sesudah berhasil.
+  let berkas: BerkasSiap[] = [];
+  if (BERLAMPIRAN.has(def.id)) {
+    const periksaan = await periksaSemua(f, untukPanitia);
+    berkas = periksaan.siap;
+    Object.assign(galat, periksaan.galat);
+  }
   if (!judul) galat.judul = 'Wajib diisi.';
-  if (!def.privat && !bolehUnit(u, unit)) galat.unit = 'Anda tidak mengelola lembaga ini.';
-  if (unit !== 'yayasan' && !units.some((x) => x.slug === unit) && !def.privat) galat.unit = 'Lembaga tidak dikenal.';
-  if (Object.keys(galat).length) return halamanForm(c, def, { id: lama?.id, slug: lama?.slug, unit, status, judul, tanggal: String(f.tanggal ?? ''), d: { ...form, ...d } }, units, galat, 400);
+  if ((!def.privat || !lama) && !bolehUnit(u, unit)) galat.unit = 'Anda tidak mengelola lembaga ini.';
+  if (unit !== 'yayasan' && !units.some((x) => x.slug === unit) && (!def.privat || !lama)) galat.unit = 'Lembaga tidak dikenal.';
+  if (Object.keys(galat).length) return halamanForm(c, def, { id: lama?.id, slug: lama?.slug, unit, status, judul, tanggal: String(f.tanggal ?? ''), d: { ...form, ...d, lampiran: lama?.d.lampiran } }, units, galat, 400);
+  const idBaru = lama || !BERLAMPIRAN.has(def.id) ? undefined : newId(def.id === 'siswa' ? 'sisw' : 'pend');
+  const baruDisimpan: string[] = [], usang: string[] = [];
+  if (BERLAMPIRAN.has(def.id)) {
+    const peta: PetaLampiran = { ...petaLampiran(lama?.d ?? {}) };
+    for (const j of untukPanitia) if (String(f[`hapus_${j}`] ?? '') === '1' && peta[j]) { usang.push(peta[j]!.k); delete peta[j]; }
+    for (const b of berkas) {
+      if (peta[b.jenis]) usang.push(peta[b.jenis]!.k);
+      const l = await simpanLampiran(c.env, def.id, lama?.id ?? idBaru!, b);
+      peta[b.jenis] = l;
+      baruDisimpan.push(l.k);
+    }
+    d.lampiran = peta;
+  }
   // Kait (NISN unik, indeks portal siswa, pembayaran tagihan) + nomor otomatis sesudah lolos pemeriksaan: nomor dibuat
   // sekali saat pertama disimpan bila dikosongkan; nomor lama dipertahankan.
   const hasil = await simpanTerkait(store, def, {
-    id: lama?.id, lama, unit, status, judul, tanggal: String(f.tanggal ?? '') || undefined, d, penulis: u.id, penulisNama: u.nama,
+    id: lama?.id, lama, idBaru, unit, status, judul, tanggal: String(f.tanggal ?? '') || undefined, d, penulis: u.id, penulisNama: u.nama,
     sebelumTulis: async (x) => {
       if (!def.nomorOtomatis || typeof x[def.nomorOtomatis] === 'string') return;
       const lamaNo = lama?.d[def.nomorOtomatis];
       x[def.nomorOtomatis] = typeof lamaNo === 'string' && lamaNo ? lamaNo : await nomorBerikut(store, def.id, unit, x);
     },
   }, KOLEKSI);
-  if (hasil.galat) return halamanForm(c, def, { id: lama?.id, slug: lama?.slug, unit, status, judul, tanggal: String(f.tanggal ?? ''), d: { ...form, ...d } }, units, hasil.galat, 400);
+  if (hasil.galat) {
+    if (baruDisimpan.length) await store.del(baruDisimpan);
+    return halamanForm(c, def, { id: lama?.id, slug: lama?.slug, unit, status, judul, tanggal: String(f.tanggal ?? ''), d: { ...form, ...d, lampiran: lama?.d.lampiran } }, units, hasil.galat, 400);
+  }
+  if (usang.length) await store.del(usang);
   const dok = hasil.dok!;
   await catat(c, `${def.id}.${lama ? 'ubah' : 'buat'}`, `${dok.judul} (${dok.unit}${def.tanpaPublik ? '' : `, ${STATUS[dok.status]}`})`);
   return c.redirect(`/portal/k/${def.id}/${dok.id}?ok=simpan`);

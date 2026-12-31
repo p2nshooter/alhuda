@@ -16,6 +16,8 @@
     });
   });
 
+  $$('[data-cetak-bukti]').forEach(function (b) { b.addEventListener('click', function () { window.print(); }); });
+
   /* ── kepala & menu ────────────────────────────────────── */
   var kepala = $('[data-kepala]');
   if (kepala) {

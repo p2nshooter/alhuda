@@ -304,7 +304,7 @@ export function ppdbDetail(x: Ctx, d: Dok, o: { galat?: Record<string, string>; 
   </article>
   <aside class="samping">
     <div class="panel muncul"><h2>Sekilas</h2><dl class="rinci"><dt>Lembaga</dt><dd>${tautUnit(x, d.unit)}</dd><dt>Tahun ajaran</dt><dd>${String(d.d.tahun ?? '')}</dd><dt>Pendaftaran</dt><dd>${tanggal(String(d.d.buka))} – ${tanggal(String(d.d.tutup))}</dd>${d.d.kuota ? html`<dt>Kuota</dt><dd>${String(d.d.kuota)} murid</dd>` : ''}${d.d.kontak ? html`<dt>Narahubung</dt><dd>${String(d.d.kontak)}</dd>` : ''}</dl>
-      ${buka && d.d.formulir === true && !o.terkirim ? html`<a class="tbl tbl-emas" href="#daftar">Daftar sekarang</a>` : html`<p class="p-kecil">${buka ? 'Pendaftaran dilakukan langsung di sekretariat.' : String(d.d.buka ?? '') > kini ? `Pendaftaran dibuka ${tanggal(String(d.d.buka))}.` : 'Pendaftaran gelombang ini sudah ditutup.'}</p>`}
+      ${buka && d.d.formulir === true && !o.terkirim ? html`<a class="tbl tbl-emas" href="#daftar">Daftar sekarang</a>` : html`<p class="${String(d.d.buka ?? '') > kini ? 'spmb-kabar' : 'p-kecil'}">${buka ? 'Pendaftaran dilakukan langsung di sekretariat.' : String(d.d.buka ?? '') > kini ? `Pendaftaran belum dibuka. Insya Allah formulir daring tersedia mulai ${tanggal(String(d.d.buka))}. Silakan siapkan berkas ananda terlebih dahulu.` : 'Pendaftaran gelombang ini sudah ditutup.'}</p>`}
       ${typeof d.d.brosur === 'string' && d.d.brosur ? html`<p><a class="tbl tbl-garis tbl-kecil" href="${x.media(d.d.brosur)}" target="_blank" rel="noopener">Unduh brosur (PDF)</a></p>` : ''}
       ${buka ? html`<div class="mundur-mini" data-mundur-sampai="${String(d.d.tutup)}T23:59:59+07:00"><span>Ditutup dalam</span><b data-mundur-teks>—</b></div>` : ''}
     </div>
@@ -360,4 +360,32 @@ export function pendiriPage(x: Ctx, items: IxItem[], sejarahHtml: string): Raw {
   return html`${kepalaHalaman('Para Pendiri', 'Mereka yang merintis pengajian sore tahun 1967 dan menegakkan Yayasan Al-Huda Yapida.', [['Profil', '/profil'], ['Pendiri', '/profil/pendiri']], 'Jejak para perintis')}
 <section class="bagian"><div class="wadah">${items.length ? html`<div class="kisi-orang kisi-orang-besar">${items.map((it) => kartuOrang(x, it))}</div>` : ''}</div></section>
 <section class="bagian bagian-gading"><div class="wadah sempit"><article class="prosa muncul"><h2>Riwayat singkat</h2>${raw(sejarahHtml)}</article></div></section>`;
+}
+
+/* SPMB di beranda: spanduk, pemberitahuan sesuai tanggal (WIB), dan kartu tiap madrasah. */
+const WA_SPMB = '628568817934';
+/** Pamflet yang sudah diunggah panitia; pamflet yang dipasang lewat portal selalu diutamakan. */
+const PAMFLET_AWAL: Record<string, string> = { 'mi-al-huda': '2026/12/edv4j1phpxge0smfjz38.jpg' };
+export function spmbBeranda(x: Ctx, list: IxItem[], kini = hariIni()): Raw {
+  const urut = ['ra-al-huda', 'mi-al-huda', 'mts-al-huda'];
+  const g = list.filter((it) => String(it.x?.tutup ?? '') >= kini).sort((a, b) => urut.indexOf(a.u) - urut.indexOf(b.u));
+  if (!g.length) return raw('');
+  const buka = g.some((it) => ppdbBuka(it, kini));
+  const mulai = tanggal(g.map((it) => String(it.x?.buka ?? '')).sort()[0]!);
+  const tahun = String(g[0]!.x?.tahun ?? '');
+  const wa = `https://wa.me/${WA_SPMB}?text=${encodeURIComponent(`Assalamu’alaikum Bapak/Ibu Panitia. Mohon informasi SPMB Al-Huda ${tahun}. Terima kasih.`)}`;
+  return html`<section class="spmb" id="spmb"><div class="wadah">
+  <div class="spmb-spanduk"><img src="/assets/logo-192.webp" alt="Logo Al-Huda" width="92" height="92">
+    <p class="spmb-arab" lang="ar" dir="rtl">أَهْلًا وَسَهْلًا</p><p class="spmb-moto">Mandiri ✦ Berkualitas</p>
+    <h2>SPMB Al-Huda Sukakarya</h2><p class="spmb-tahun">Tahun Pelajaran ${tahun}</p></div>
+  <div class="spmb-kabar" role="status">
+    <strong>${buka ? 'Pendaftaran telah dibuka' : `Segera dibuka, Insya Allah ${mulai}`}</strong>
+    <p>${buka ? 'Dengan penuh syukur, kami mengundang Ayah dan Bunda mendaftarkan putra-putri tercinta melalui formulir daring.' : `Assalamu’alaikum warahmatullahi wabarakatuh. Dengan hormat kami sampaikan bahwa pendaftaran belum dibuka. Formulir daring tersedia mulai ${mulai}. Sambil menanti, Ayah dan Bunda kami persilakan menyiapkan akta kelahiran, Kartu Keluarga, KTP orang tua, dan pas foto ananda.`}</p>
+    <p class="spmb-aksi"><a class="tbl tbl-emas" href="/ppdb">${buka ? 'Daftar sekarang' : 'Lihat info SPMB'}</a> <a class="tbl tbl-garis" href="${wa}" target="_blank" rel="noopener">Hubungi narasambung</a></p></div>
+  <div class="spmb-kisi">${g.map((it) => {
+    const gbr = it.g || PAMFLET_AWAL[it.u];
+    return html`<a class="spmb-kartu" href="/ppdb/${it.sl}">${gbr ? html`<img src="${x.media(x.kecil(gbr))}" alt="Pamflet ${it.j}" loading="lazy">` : html`<span class="spmb-poster"><i>SPMB ${tahun}</i><b>${namaUnit(x, it.u)}</b><em>Mandiri · Berkualitas</em></span>`}
+      <span class="spmb-ket"><strong>${namaUnit(x, it.u)}</strong><small>${tanggal(String(it.x?.buka ?? ''))} – ${tanggal(String(it.x?.tutup ?? ''))}</small><u>Lihat info lengkap →</u></span></a>`;
+  })}</div>
+</div></section>`;
 }

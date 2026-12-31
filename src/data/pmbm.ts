@@ -24,6 +24,31 @@ export function statusPpdb(x: NilaiPpdb | undefined, kini = hariIni()): StatusPp
 /** Gelombang yang masih perlu ditampilkan: sedang atau akan dibuka, atau ditutup sementara sebelum tanggal tutupnya. */
 export const masihPpdb = (x: NilaiPpdb | undefined, kini = hariIni()) => s(x?.mode) === 'buka' || s(x?.tutup) >= kini;
 
+/**
+ * Ke mana tombol Daftar membuka (pemilik, 31 Des 2026: „Link sementara pendaftaran PMBM yg di buka make link ini“, „link
+ * pendaftaran yg milik yapida.sch.id di aktifin manual dr portal“). Formulir milik situs hanya hidup bila dipilih di Meja PMBM.
+ */
+export const JALUR: [string, string][] = [['luar', 'Link di bawah, tombolnya tampil sekarang'], ['luar-tanggal', 'Link di bawah, tampil mulai tanggal buka'], ['situs', 'Formulir milik yapida.sch.id, mengikuti jadwal'], ['mati', 'Tanpa pendaftaran daring, hubungi petugas saja']];
+export const tautanSah = (v: unknown): string => {
+  const t = s(v).trim();
+  if (!t || t.length > 300) return '';
+  try { const u = new URL(t); return u.protocol === 'https:' && !u.username && !u.password ? u.toString() : ''; } catch { return ''; }
+};
+type Jalur = Pick<AturPmbm, 'jalur' | 'tautan'>;
+const tautanUntuk = (x: Record<string, unknown> | undefined, a: Jalur) => tautanSah(x?.tautan) || tautanSah(a.tautan);
+/** Status yang dilihat orang tua: link yang tampil sekarang berarti pendaftarannya sudah dibuka. */
+export function statusTampil(x: Record<string, unknown> | undefined, a: Jalur, kini = hariIni()): StatusPpdb {
+  const st = statusPpdb(x, kini);
+  return st === 'segera' && a.jalur === 'luar' && tautanUntuk(x, a) ? 'buka' : st;
+}
+/** Tombol Daftar satu gelombang: link luar, formulir situs, atau tidak ada (null). */
+export function pintuDaftar(x: Record<string, unknown> | undefined, a: Jalur, kini = hariIni()): { luar?: string } | null {
+  if (statusTampil(x, a, kini) !== 'buka' || a.jalur === 'mati') return null;
+  if (a.jalur === 'situs') return x?.formulir === true ? {} : null;
+  const luar = tautanUntuk(x, a);
+  return luar ? { luar } : null;
+}
+
 const dalamTanggal = (x: Record<string, unknown> | undefined, kini: string) => (!s(x?.mulai) || s(x?.mulai) <= kini) && (!s(x?.sampai) || s(x?.sampai) >= kini);
 
 /** Nomor WhatsApp dalam bentuk wa.me (62…); kosong bila bukan nomor. */
@@ -48,20 +73,23 @@ export const bannerTampil = (items: IxItem[], tempat: 'beranda' | 'lembaga', uni
 /* ── tulisan bagian PMBM ─────────────────────────────────────────────────── */
 
 export const LATAR: [string, string][] = [['gading', 'Gading keemasan (terang)'], ['zamrud', 'Zamrud tua (gelap)'], ['langit', 'Biru langit (terang)']];
-export interface AturPmbm { tampil: boolean; latar: string; judul: string; arab: string; moto: string; sapaBelum: string; sapaBuka: string; sapaTutup: string; langkah: string[]; pesanWa: string }
+export interface AturPmbm { tampil: boolean; latar: string; judul: string; arab: string; moto: string; sapaBelum: string; sapaBuka: string; sapaTutup: string; langkah: string[]; pesanWa: string; jalur: string; tautan: string; labelTautan: string; langkahLuar: string[] }
 export const ATUR_BAWAAN: AturPmbm = {
   tampil: true, latar: 'gading', judul: 'Penerimaan Murid Baru Madrasah', arab: 'أَهْلًا وَسَهْلًا', moto: 'Mandiri • Berkualitas',
   sapaBelum: 'Assalamu’alaikum warahmatullahi wabarakatuh. Pendaftaran insya Allah dibuka mulai {tanggal}. Sambil menanti, Ayah dan Bunda bisa menyiapkan akta kelahiran, Kartu Keluarga, KTP orang tua, dan pas foto ananda.',
   sapaBuka: 'Assalamu’alaikum warahmatullahi wabarakatuh. Pendaftaran sudah dibuka. Ayah dan Bunda bisa mendaftarkan ananda langsung dari halaman ini, dari rumah.',
   sapaTutup: 'Pendaftaran sedang ditutup. Hubungi petugas kami untuk keterangan lebih lanjut.',
   langkah: ['Pilih madrasah dan isi formulir', 'Unggah foto berkas, boleh menyusul', 'Simpan nomor pendaftaran', 'Pantau hasilnya di Cek status'],
+  jalur: 'luar', tautan: 'https://forms.gle/ik6VKZNbYbvT1BRx7', labelTautan: 'Link Pendaftaran',
+  langkahLuar: ['Tekan tombol Link Pendaftaran', 'Isi formulirnya, lalu kirim', 'Siapkan berkas persyaratan', 'Konfirmasi ke petugas lewat WhatsApp'],
   pesanWa: 'Assalamu’alaikum, saya ingin bertanya tentang pendaftaran murid baru {lembaga} tahun pelajaran {tahun}.',
 };
 const K_ATUR = 'k/pmbm.json';
 export async function aturPmbm(store: Store): Promise<AturPmbm> {
   return { ...ATUR_BAWAAN, ...((await store.get<Partial<AturPmbm>>(K_ATUR)) ?? {}) };
 }
-export const simpanAturPmbm = (store: Store, a: AturPmbm) => store.put(K_ATUR, a);
+export const simpanAturPmbm = async (store: Store, a: Partial<AturPmbm>) => store.put(K_ATUR, { ...(await store.get<Partial<AturPmbm>>(K_ATUR)), ...a });
+export const langkahDaftar = (a: AturPmbm): string[] => (a.jalur === 'situs' ? a.langkah : a.jalur === 'mati' ? [] : a.langkahLuar);
 export const isiPola = (t: string, v: Record<string, string>) => t.replace(/\{(\w+)\}/g, (m, k: string) => v[k] ?? m);
 export const tautWa = (wa: string, a: Pick<AturPmbm, 'pesanWa'>, lembaga: string, tahun: string) => `https://wa.me/${wa}?text=${encodeURIComponent(isiPola(a.pesanWa, { lembaga, tahun }))}`;
 

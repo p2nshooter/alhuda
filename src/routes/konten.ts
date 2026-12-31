@@ -15,7 +15,7 @@ import { BERKAS_RE, VIDEO_RE } from '../data/koleksi.ts';
 import { newId } from '../lib/crypto.ts';
 import { KUOTA_PUBLIK, periksaSemua, petaLampiran, simpanLampiran, terpakai, untukOrangTua, type BerkasSiap, type PetaLampiran } from '../data/lampiran.ts';
 import { videoKanal } from '../data/yt.ts';
-import { bannerTampil, isiPmbm, petugasAktif, statusPpdb } from '../data/pmbm.ts';
+import { aturPmbm, bannerTampil, isiPmbm, petugasAktif, pintuDaftar } from '../data/pmbm.ts';
 import { limit } from '../lib/ratelimit.ts';
 import { polos, ringkas } from '../lib/text.ts';
 import {
@@ -231,7 +231,8 @@ konten.get('/ppdb/:slug', async (c) => {
 konten.post('/ppdb/:slug', async (c) => {
   const d = await dokPublik(c, 'ppdb');
   if (!d) return tidakAda(c);
-  if (d.d.formulir !== true || statusPpdb(d.d) !== 'buka') return ppdbHal(c, d, {}, 400);
+  const pintu = pintuDaftar(d.d, await aturPmbm(c.get('store')));
+  if (!pintu || pintu.luar) return ppdbHal(c, d, {}, 400);
   if (terlaluBesar(c)) return ppdbHal(c, d, { galat: { nama: 'Berkas terlalu besar. Kirim formulir tanpa berkas, lalu susulkan lewat Cek status.' } }, 400);
   const f = await c.req.parseBody();
   const isian: Record<string, unknown> = { nama: String(f.nama ?? '') };

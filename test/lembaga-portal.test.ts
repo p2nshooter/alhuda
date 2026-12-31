@@ -13,7 +13,7 @@ import { ensureSeed, listUnits } from '../src/data/site.ts';
 import { ambil, daftar, simpan } from '../src/data/koleksi.ts';
 import { BANNER, PETUGAS, PPDB } from '../src/data/defs.ts';
 import { alamatLembaga, slugDariSub, subDari, subUntuk } from '../src/lib/host.ts';
-import { bannerTampil, petugasAktif, statusPpdb } from '../src/data/pmbm.ts';
+import { bannerTampil, petugasAktif, simpanAturPmbm, statusPpdb } from '../src/data/pmbm.ts';
 import { daftarSurel, hitungSurel, htmlKeTeks, kotakSemua, kotakTujuan, tarikSurel, uraiAlamat } from '../src/data/surel.ts';
 import { adaBaru, alamatPushSah, hitungNotif, langganan, pemeriksaPendaftar } from '../src/data/notif.ts';
 import { catatHadir, prefiksLembaga, ringkasan, tutupHari, type Ciri } from '../src/data/kunjungan.ts';
@@ -119,6 +119,7 @@ test('panitia PMBM: akun dibuat sekali, PIN-nya dipilih pimpinan, hanya membuka 
   assert.equal((await kirim(e, '/portal/k/petugas/baru', kue, { unit: 'yayasan', judul: 'Bu Siti', status: 'tayang', d_wa: '0812-0000-1111', d_aktif: 'nyala', d_urut: '2' }, 'pmbm')).status, 302);
   assert.equal((await kirim(e, '/portal/k/petugas/baru', kue, { unit: 'masjid-jami-al-huda', judul: 'X', status: 'tayang', d_wa: '0812-0000-1111', d_aktif: 'nyala', d_urut: '2' }, 'pmbm')).status, 400);
   assert.ok((await (await minta(e, '/')).text()).includes('https://wa.me/6281200001111?text='), 'petugas baru langsung tampil di beranda');
+  await simpanAturPmbm(store, { jalur: 'situs' });
   assert.equal((await kirim(e, '/portal/pmbm', kue, { tampil: '1', judul: 'Ayo Daftar', latar: 'zamrud', langkah: 'Isi formulir\nTunggu kabar' }, 'pmbm')).status, 302);
   const b = await (await minta(e, '/')).text();
   assert.ok(b.includes('Ayo Daftar') && b.includes('pm-latar-zamrud') && b.includes('Tunggu kabar'));
@@ -241,6 +242,7 @@ test('lonceng: pendaftar baru dan isi menunggu tinjauan menyalakan hitungan dan 
   assert.equal((await daftarPush(mi.kue, 'https://fcm.googleapis.com/fcm/send/mi')).status, 200);
   assert.equal((await daftarPush(mi.kue, 'https://contoh.com/curi')).status, 400);
   await langganan(store, ra.u, 'https://fcm.googleapis.com/fcm/send/ra');
+  await simpanAturPmbm(store, { jalur: 'situs' });
   const g = await simpan(store, PPDB, { unit: 'mi-al-huda', status: 'tayang', judul: 'Uji', d: { tahun: '2027/2028', buka: '2000-01-01', tutup: '2099-01-01', formulir: true, ringkasan: 'Uji.', mode: 'otomatis' } });
   const push: string[] = [];
   const asli = globalThis.fetch;

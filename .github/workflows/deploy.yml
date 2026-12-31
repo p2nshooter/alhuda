@@ -162,7 +162,9 @@ jobs:
           STACK=adsense-stack.json
           want=$(node -e 'const s=JSON.parse(require("fs").readFileSync(process.argv[1],"utf8"));const a=[...new Set([s.primary["yapida.sch.id"],...s.stack])];process.stdout.write(a.map(c=>"google.com, "+c.replace(/^ca-/,"")+", DIRECT, f08c47fec0942fa0").join("\n"))' "$STACK")
           [ "$(curl -sf "$URL/ads.txt")" = "$want" ] || { echo "::error::ads.txt berbeda dari adsense-stack.json"; exit 1; }
-          curl -sfL "$URL/" | grep -q '<html lang="id"' || { echo "::error::beranda tidak tampil"; exit 1; }
+          # 302: alamatnya sedang dibuka ke tempat lain lewat direct link Media Bahari (src/lib/arah.ts). 503 di /masuk: login ditutup.
+          tampil() { local k; k=$(curl -s -o /tmp/hal.html -w '%{http_code}' "$1"); [ "$k" = 302 ] || { [ "$k" = 200 ] && grep -q '<html lang="id"' /tmp/hal.html; }; }
+          tampil "$URL/" || { echo "::error::beranda tidak tampil"; exit 1; }
           for p in /profil /lembaga /quran /pustaka /sitemap.xml /manifest.webmanifest /sw.js; do
             curl -sf -o /dev/null "$URL$p" || { echo "::error::$p gagal"; exit 1; }
           done
@@ -170,9 +172,9 @@ jobs:
           if [ "${ZONE_STATUS}" = active ]; then
             for s in mi ra mts masjid mart; do
               for i in $(seq 1 15); do curl -sf -o /dev/null "https://$s.${DOMAIN}/" && break; sleep 4; done
-              curl -sf "https://$s.${DOMAIN}/" | grep -q '<html lang="id"' || { echo "::error::$s.${DOMAIN} tidak tampil"; exit 1; }
+              tampil "https://$s.${DOMAIN}/" || { echo "::error::$s.${DOMAIN} tidak tampil"; exit 1; }
             done
-            [ "$(curl -s -o /dev/null -w '%{http_code}' "https://pmbm.${DOMAIN}/masuk")" = 200 ] || { echo "::error::pmbm.${DOMAIN}/masuk gagal"; exit 1; }
+            case "$(curl -s -o /dev/null -w '%{http_code}' "https://pmbm.${DOMAIN}/masuk")" in 200|503) ;; *) false ;; esac || { echo "::error::pmbm.${DOMAIN}/masuk gagal"; exit 1; }
           fi
           jumlah=$(curl -sf "$URL/assets/pustaka/katalog.json" | jq '.buku | length')
           {

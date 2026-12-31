@@ -1,7 +1,7 @@
 /** Meja panitia PMBM di portal: pendaftar, jadwal, banner, petugas WhatsApp, dan tulisan bagian PMBM di beranda. */
 import { Hono } from 'hono';
 import type { Ctx, HonoEnv } from '../lib/session.ts';
-import { ATUR_BAWAAN, aturPmbm, LATAR, simpanAturPmbm, type AturPmbm } from '../data/pmbm.ts';
+import { ATUR_BAWAAN, aturPmbm, JALUR, LATAR, simpanAturPmbm, tautanSah, type AturPmbm } from '../data/pmbm.ts';
 import { daftar } from '../data/koleksi.ts';
 import { lingkupSemua, PERAN, tingkat } from '../data/users.ts';
 import { surelBelum } from '../data/surel.ts';
@@ -13,6 +13,7 @@ import { catat, jaga, tampil, tolak } from './portal.ts';
 export const pmbm = new Hono<HonoEnv>();
 const pastikan = async (c: Ctx, next: () => Promise<void>) => (c.get('user') ? next() : jaga(c, next));
 pmbm.use('/portal/pmbm', pastikan);
+pmbm.use('/portal/pmbm/jalur', pastikan);
 
 const bolehAtur = (c: Ctx) => { const u = c.get('user')!; return u.peran === 'panitia' || lingkupSemua(u); };
 
@@ -39,4 +40,16 @@ pmbm.post('/portal/pmbm', async (c) => {
   });
   await catat(c, 'pmbm.tulisan', 'Tulisan bagian PMBM diubah');
   return c.redirect('/portal/pmbm?ok=simpan');
+});
+
+/** Ke mana tombol Daftar membuka: link luar, formulir situs, atau tidak ada. */
+pmbm.post('/portal/pmbm/jalur', async (c) => {
+  if (!bolehAtur(c)) return tolak(c);
+  const f = await c.req.parseBody();
+  const t = (k: string, maks: number) => String(f[k] ?? '').replace(/\r\n?/g, '\n').trim().slice(0, maks);
+  const jalur = JALUR.some(([k]) => k === f.jalur) ? String(f.jalur) : ATUR_BAWAAN.jalur, tautan = tautanSah(t('tautan', 300));
+  if (jalur.startsWith('luar') && !tautan) return c.redirect('/portal/pmbm?galat=tautan-daftar#jalur');
+  await simpanAturPmbm(c.get('store'), { jalur, ...(tautan || !t('tautan', 300) ? { tautan } : {}), labelTautan: t('labelTautan', 40) || ATUR_BAWAAN.labelTautan, langkahLuar: t('langkahLuar', 600).split('\n').map((x) => x.trim()).filter(Boolean).slice(0, 6) });
+  await catat(c, 'pmbm.jalur', JALUR.find(([k]) => k === jalur)![1]);
+  return c.redirect('/portal/pmbm?ok=simpan#jalur');
 });

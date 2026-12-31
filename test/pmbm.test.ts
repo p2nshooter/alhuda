@@ -10,6 +10,7 @@ import type { Env } from '../src/env.ts';
 import { createUser, type Peran } from '../src/data/users.ts';
 import { ensureSeed } from '../src/data/site.ts';
 import { ambil, daftar, hapus, simpan } from '../src/data/koleksi.ts';
+import { aturPmbm, pintuDaftar, simpanAturPmbm, statusTampil } from '../src/data/pmbm.ts';
 import { PPDB, SISWA } from '../src/data/defs.ts';
 
 const PUB = new URL('../public/', import.meta.url).pathname;
@@ -44,7 +45,7 @@ test('isi awal PMBM: satu gelombang per RA/MI/MTs, tidak digandakan dan tidak di
 
 test('daftar daring: kelas, bukti + WhatsApp, lalu cek status dengan nomor dan tanggal lahir', async () => {
   const e = env(); const store = new Store(e.DATA);
-  await ensureSeed(store);
+  await ensureSeed(store); await simpanAturPmbm(store, { jalur: 'situs' });
   const g = await simpan(store, PPDB, { unit: 'mi-al-huda', status: 'tayang', judul: 'Gelombang Uji', d: { tahun: '2027/2028', buka: '2000-01-01', tutup: '2099-01-01', formulir: true, ringkasan: 'Uji.', kontak: 'Panitia 0856-8817-934' }, penulis: 'u', penulisNama: 'U' });
   const post = (path: string, body: string) => minta(e, path, { method: 'POST', headers: { 'content-type': 'application/x-www-form-urlencoded', 'sec-fetch-site': 'same-origin' }, body });
   assert.ok((await (await minta(e, `/ppdb/${g.slug}`)).text()).includes('name="d_kelas"'));
@@ -86,6 +87,7 @@ const unggah = (e: Env, path: string, data: Record<string, string | File>, kue =
 test('berkas murid: unggah, privat per lembaga, hapus membersihkan R2; siswa juga bisa', async () => {
   const e = env(); const store = new Store(e.DATA);
   const mi = await masuk(e, 'lembaga', ['mi-al-huda']), ra = await masuk(e, 'lembaga', ['ra-al-huda']);
+  await simpanAturPmbm(store, { jalur: 'situs' });
   const kunci = async (awalan: string) => { const a: string[] = []; for await (const o of store.keys(awalan)) a.push(o.key); return a; };
   const g = await simpan(store, PPDB, { unit: 'mi-al-huda', status: 'tayang', judul: 'Gelombang Berkas', d: { tahun: '2027/2028', buka: '2000-01-01', tutup: '2099-01-01', formulir: true, ringkasan: 'Uji.' } });
   const isian = { d_kelas: 'Kelas 1', d_kelamin: 'L', d_tempatLahir: 'Bekasi', d_tanggalLahir: '2020-03-14', d_wali: 'Bapak Uji', d_telepon: '081200000000', d_alamat: 'Sukakarya' };
@@ -111,4 +113,43 @@ test('beranda mempromosikan PMBM: tautan tiap madrasah dan narasambung', async (
   const e = env(); await ensureSeed(new Store(e.DATA));
   const h = await (await minta(e, '/')).text();
   for (const s of ['id="pmbm"', '/ppdb/pmbm-ra-al-huda-2027-2028', '/ppdb/pmbm-mi-al-huda-2027-2028', '/ppdb/pmbm-mts-al-huda-2027-2028', 'wa.me/628568817934']) assert.ok(h.includes(s), s);
+});
+
+const FORM = 'https://forms.gle/ik6VKZNbYbvT1BRx7';
+test('bawaan: tombol daftar membuka link pendaftaran, formulir situs mati sampai dinyalakan dari portal', async () => {
+  const e = env(); const store = new Store(e.DATA);
+  const adm = await masuk(e, 'yayasan'), mi = await masuk(e, 'lembaga', ['mi-al-huda']);
+  const g = await simpan(store, PPDB, { unit: 'mi-al-huda', status: 'tayang', judul: 'Gelombang Uji', d: { tahun: '2027/2028', buka: '2000-01-01', tutup: '2099-01-01', formulir: true, ringkasan: 'Uji.' } });
+  const teks = async (p: string) => (await minta(e, p)).text();
+  for (const p of ['/', '/ppdb', `/ppdb/${g.slug}`, '/lembaga/mi-al-huda']) {
+    const h = await teks(p);
+    assert.ok(h.includes(`href="${FORM}" target="_blank" rel="noopener"><span class="hidup-logo"`) && h.includes('<span>Link Pendaftaran</span>'), p);
+    assert.ok(!h.includes('name="d_kelas"') && !/sementara\b/i.test(h.slice(h.indexOf('hidup-logo'), h.indexOf('hidup-logo') + 400)), p);
+  }
+  const isian = 'nama=Ahmad+Fauzan&d_kelas=Kelas+1&d_kelamin=L&d_tempatLahir=Bekasi&d_tanggalLahir=2020-03-14&d_wali=Bapak+Uji&d_telepon=081200000000&d_alamat=Sukakarya';
+  const post = () => minta(e, `/ppdb/${g.slug}`, { method: 'POST', headers: { 'content-type': 'application/x-www-form-urlencoded', 'sec-fetch-site': 'same-origin' }, body: isian });
+  assert.equal((await post()).status, 400, 'formulir situs menolak selama belum dinyalakan');
+  assert.equal((await daftar(store, 'pendaftar', {})).length, 0);
+
+  assert.equal((await kirim(e, '/portal/pmbm/jalur', mi, { jalur: 'situs' })).status, 403, 'admin lembaga tidak mengubah tombol bersama');
+  assert.match((await kirim(e, '/portal/pmbm/jalur', adm, { jalur: 'luar', tautan: 'javascript:alert(1)' })).headers.get('location')!, /galat=tautan-daftar/);
+  assert.equal((await aturPmbm(store)).tautan, FORM);
+  assert.ok((await (await minta(e, '/portal/pmbm', { headers: { cookie: adm } })).text()).includes('action="/portal/pmbm/jalur"'));
+  assert.equal((await kirim(e, '/portal/pmbm/jalur', adm, { jalur: 'situs', tautan: FORM, labelTautan: 'Link Pendaftaran', langkahLuar: 'Isi' })).status, 302);
+  const s = await teks(`/ppdb/${g.slug}`);
+  assert.ok(s.includes('name="d_kelas"') && !s.includes(FORM));
+  assert.equal((await post()).status, 201);
+  await kirim(e, '/portal/pmbm', adm, { tampil: '1', judul: 'Ayo Daftar' });
+  assert.equal((await aturPmbm(store)).jalur, 'situs', 'menyimpan tulisan tidak mengubah jalur');
+});
+
+test('link pendaftaran: menurut jadwal, per lembaga, dan ditutup', () => {
+  const x = { buka: '2027-01-04', tutup: '2027-06-30', formulir: true }, a = { jalur: 'luar', tautan: FORM }, kini = '2026-12-31';
+  assert.equal(statusTampil(x, a, kini), 'buka'); assert.deepEqual(pintuDaftar(x, a, kini), { luar: FORM });
+  assert.deepEqual(pintuDaftar({ ...x, tautan: 'https://contoh.id/mi' }, a, kini), { luar: 'https://contoh.id/mi' });
+  assert.equal(pintuDaftar(x, { ...a, jalur: 'luar-tanggal' }, kini), null); assert.deepEqual(pintuDaftar(x, { ...a, jalur: 'luar-tanggal' }, '2027-01-04'), { luar: FORM });
+  assert.equal(pintuDaftar(x, { ...a, jalur: 'situs' }, kini), null); assert.deepEqual(pintuDaftar(x, { ...a, jalur: 'situs' }, '2027-01-04'), {});
+  assert.equal(pintuDaftar(x, { ...a, jalur: 'mati' }, '2027-02-01'), null);
+  assert.equal(pintuDaftar({ ...x, mode: 'tutup' }, a, kini), null); assert.equal(pintuDaftar(x, a, '2027-07-01'), null);
+  assert.equal(pintuDaftar(x, { jalur: 'luar', tautan: 'http://contoh.id' }, kini), null); assert.equal(statusTampil(x, { jalur: 'luar', tautan: '' }, kini), 'segera');
 });

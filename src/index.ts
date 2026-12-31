@@ -34,7 +34,8 @@ import { bagianUnit, beritaBeranda, organYayasan } from './pages/sisipan.ts';
 import { pmbmBeranda, pmbmLembaga } from './pages/pmbm.ts';
 import { isiPmbm } from './data/pmbm.ts';
 import { alamatLembaga, dilayani, slugDariSub, subDari, SUB_PANITIA } from './lib/host.ts';
-import { ikonUntuk } from './lib/render.ts';
+import { pintuLogin, pusatPindah, terkunci } from './lib/arah.ts';
+import { ikonUntuk, loginTutup } from './lib/render.ts';
 import { formSaran } from './pages/saran.ts';
 import { saran } from './routes/saran.ts';
 import { soal } from './routes/soal.ts';
@@ -49,6 +50,8 @@ import { ibadahPage, jadwalPage, kalenderPage, kiblatPage, pitaAplikasi, radioPa
 import { raw } from './lib/html.ts';
 
 const app = new Hono<HonoEnv>();
+/** Tetap dilayani di alamat panitia walaupun login ditutup. */
+const BERKAS_APLIKASI = /^\/(?:api\/|assets\/|f\/|keluar$|manifest\.webmanifest$|sw\.js$|favicon\.ico$|robots\.txt$|ads\.txt$)/;
 
 app.use('*', async (c, next) => {
   const url = new URL(c.req.url);
@@ -70,8 +73,15 @@ app.use('*', async (c, next) => {
       if (!slug) return c.redirect(`https://${canonical}/`, 302);
       c.set('sub', sub); c.set('lembaga', slug);
     }
-    if (!dilayani(url.pathname, sub)) return c.redirect(`https://${canonical}${url.pathname}${url.search}`, 302);
+    if (sub !== SUB_PANITIA && pusatPindah(canonical!)) {
+      // Pusat sedang dialihkan (direct link): lembaga melayani semua halaman di alamatnya sendiri.
+      c.set('mandiri', true);
+      const lain = /^\/lembaga\/([a-z0-9-]+)\/?$/.exec(url.pathname)?.[1];
+      if (lain) return c.redirect(alamatLembaga(lain, canonical!), 302);
+    } else if (!dilayani(url.pathname, sub)) return c.redirect(`https://${canonical}${url.pathname}${url.search}`, 302);
   }
+  // Login ditutup dari Media Bahari: tidak ada halaman masuk, dan yang sudah masuk pun berhenti.
+  if (terkunci() && pintuLogin(url.pathname, sub) && !BERKAS_APLIKASI.test(url.pathname)) return loginTutup(c);
   await next();
   const hd = c.res.headers;
   hd.set('X-Content-Type-Options', 'nosniff');
@@ -120,7 +130,7 @@ app.get('/manifest.webmanifest', async (c) => {
       id: '/', name: u ? u.nama : `Panitia PMBM ${s.nama}`, short_name: (u ? u.singkat : 'Panitia PMBM').slice(0, 24), lang: 'id', dir: 'ltr', start_url: u ? '/?pwa=1' : '/portal/pmbm?pwa=1', scope: '/', display: 'standalone', orientation: 'portrait',
       background_color: '#03241a', theme_color: '#053727', description: u ? u.ringkas : 'Meja panitia penerimaan murid baru.', categories: ['education'],
       icons: [{ src: `${ik}-192.png`, sizes: '192x192', type: 'image/png' }, { src: `${ik}-512.png`, sizes: '512x512', type: 'image/png' }, { src: `${ik}-512.png`, sizes: '512x512', type: 'image/png', purpose: 'maskable' }],
-      shortcuts: u ? [{ name: 'Pendaftaran murid baru', url: '/ppdb' }, { name: 'Kabar', url: '/kabar' }, { name: 'Portal pengelola', url: '/portal' }] : [{ name: 'Pendaftar', url: '/portal/k/pendaftar' }, { name: 'Email', url: '/portal/surel' }],
+      shortcuts: u ? [{ name: 'Pendaftaran murid baru', url: '/ppdb' }, { name: 'Kabar', url: '/kabar' }, ...(terkunci() ? [] : [{ name: 'Portal pengelola', url: '/portal' }])] : [{ name: 'Pendaftar', url: '/portal/k/pendaftar' }, { name: 'Email', url: '/portal/surel' }],
     }, 200, { 'content-type': 'application/manifest+json', 'cache-control': 'public, max-age=3600' });
   }
   return c.json({

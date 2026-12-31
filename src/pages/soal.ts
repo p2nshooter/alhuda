@@ -3,6 +3,7 @@
  * dicetak/diunduh, portal guru (daftar, editor teks, detail, rekap nilai + grafik), lembar soal kertas legal maksimal 2
  * halaman berkop lembaga, lembar kunci, dan unduhan Word (.doc). Semua cetakan mempromosikan www.yapida.sch.id.
  */
+import { terkunci } from '../lib/arah.ts';
 import { esc, html, raw, type Raw } from '../lib/html.ts';
 import { tanggal } from '../lib/text.ts';
 import type { Kop } from '../data/dokumen.ts';
@@ -48,7 +49,7 @@ export function bankSoalPage(o: { indeks: IndeksPaket[]; jenjang: JenjangSoal | 
       <li><b>3</b><span><strong>Serahkan</strong> — nilai langsung keluar; kunci dan pembahasan baru tampil sesudah diserahkan.</span></li>
       <li><b>4</b><span><strong>Nilai uraian sendiri</strong> dengan jawaban model, lalu <strong>unduh hasilnya</strong>.</span></li>
     </ol>
-    <p class="bs-catatan">${o.siswaMasuk ? html`Anda masuk sebagai siswa — hasil latihan tersimpan di <a href="/siswa/bank-soal">Portal Siswa</a> dan bisa dilihat guru.` : html`Siswa Yayasan Al-Huda Yapida: <a href="/siswa">masuk Portal Siswa</a> (NISN/NIS + tanggal lahir) supaya hasil latihan tersimpan dan dilihat guru.`}</p>
+    ${terkunci() && !o.siswaMasuk ? '' : html`<p class="bs-catatan">${o.siswaMasuk ? html`Anda masuk sebagai siswa — hasil latihan tersimpan di <a href="/siswa/bank-soal">Portal Siswa</a> dan bisa dilihat guru.` : html`Siswa Yayasan Al-Huda Yapida: <a href="/siswa">masuk Portal Siswa</a> (NISN/NIS + tanggal lahir) supaya hasil latihan tersimpan dan dilihat guru.`}</p>`}
   </div>
   <nav class="saring saring-taut" aria-label="Jenjang" id="daftar"><a class="saring-tbl" href="${q('')}"${raw(o.jenjang ? '' : ' aria-selected="true"')}>Semua <b>${o.indeks.length}</b></a>${jj.filter(ada).map((j) => html`<a class="saring-tbl" href="${q(j)}"${raw(o.jenjang === j ? ' aria-selected="true"' : '')}>${NAMA_JENJANG[j]} <b>${o.indeks.filter((p) => p.jenjang === j).length}</b></a>`)}</nav>
   ${kelasAda.length > 1 ? html`<nav class="saring saring-taut bs-saring-kelas" aria-label="Kelas"><a class="saring-tbl" href="${q(o.jenjang)}"${raw(o.kelas === null ? ' aria-selected="true"' : '')}>Semua kelas</a>${kelasAda.map((k) => html`<a class="saring-tbl" href="${q(o.jenjang, k)}"${raw(o.kelas === k ? ' aria-selected="true"' : '')}>${namaKelasSoal(o.jenjang as JenjangSoal, k)}</a>`)}</nav>` : ''}

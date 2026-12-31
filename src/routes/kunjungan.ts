@@ -7,7 +7,8 @@ import { getCookie, setCookie } from 'hono/cookie';
 import type { HonoEnv } from '../lib/session.ts';
 import { asalSama } from '../lib/session.ts';
 import { b64url } from '../lib/crypto.ts';
-import { bacaUa, catatHadir, PENGUNJUNG, VID_RE } from '../data/kunjungan.ts';
+import { bacaUa, catatHadir, PENGUNJUNG, prefiksLembaga, VID_RE } from '../data/kunjungan.ts';
+import { listUnits } from '../data/site.ts';
 
 export const kunjungan = new Hono<HonoEnv>();
 
@@ -24,7 +25,13 @@ kunjungan.post('/api/hadir', async (c) => {
     v = b64url(crypto.getRandomValues(new Uint8Array(18)));
     setCookie(c, PENGUNJUNG, v, { path: '/', secure: true, httpOnly: true, sameSite: 'Lax', maxAge: 400 * 86_400 });
   }
-  const kerja = catatHadir(c.get('store'), v, ciri, jenis, j.pwa === true).catch(() => 0);
+  // Statistik lembaga: dari alamatnya sendiri, atau dari halaman /lembaga/<slug> di pusat.
+  const dari = c.get('lembaga') ?? /^https?:\/\/[^/]+\/lembaga\/([a-z0-9-]{1,60})(?:[/?#]|$)/.exec(c.req.header('referer') ?? '')?.[1];
+  const store = c.get('store');
+  const kerja = (async () => {
+    await catatHadir(store, v, ciri, jenis, j.pwa === true);
+    if (dari && (c.get('lembaga') || (await listUnits(store)).some((u) => u.slug === dari))) await catatHadir(store, v, ciri, jenis, j.pwa === true && Boolean(c.get('lembaga')), Date.now(), prefiksLembaga(dari));
+  })().catch(() => 0);
   try { c.executionCtx.waitUntil(kerja); } catch { await kerja; }
   return kosong();
 });

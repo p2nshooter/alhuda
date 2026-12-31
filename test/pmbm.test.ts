@@ -107,8 +107,8 @@ test('berkas murid: unggah, privat per lembaga, hapus membersihkan R2; siswa jug
   assert.equal((await kunci('p/lampiran/siswa/')).length, 1);
 });
 
-test('beranda mempromosikan SPMB: tautan tiap madrasah dan narasambung', async () => {
+test('beranda mempromosikan PMBM: tautan tiap madrasah dan narasambung', async () => {
   const e = env(); await ensureSeed(new Store(e.DATA));
   const h = await (await minta(e, '/')).text();
-  for (const s of ['id="spmb"', '/ppdb/pmbm-ra-al-huda-2027-2028', '/ppdb/pmbm-mi-al-huda-2027-2028', '/ppdb/pmbm-mts-al-huda-2027-2028', 'wa.me/628568817934']) assert.ok(h.includes(s), s);
+  for (const s of ['id="pmbm"', '/ppdb/pmbm-ra-al-huda-2027-2028', '/ppdb/pmbm-mi-al-huda-2027-2028', '/ppdb/pmbm-mts-al-huda-2027-2028', 'wa.me/628568817934']) assert.ok(h.includes(s), s);
 });

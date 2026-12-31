@@ -4,7 +4,7 @@ import { html, raw, esc, type Raw } from '../lib/html.ts';
 import { jangkarPanduan } from './panduan.ts';
 import { dataTur, turPortal } from './tur.ts';
 import { ASSET_V, icon } from './layout.ts';
-import { PERAN, tingkat, type Peran, type User, type UserItem } from '../data/users.ts';
+import { KOL_PANITIA, lingkupSemua, PERAN, tingkat, type Peran, type User, type UserItem } from '../data/users.ts';
 import { STATUS, type Bidang, type Dok, type FotoGaleri, type IxItem, type Koleksi, type Status } from '../data/koleksi.ts';
 import { KOLEKSI } from '../data/defs.ts';
 import type { UnitItem } from '../data/site.ts';
@@ -13,7 +13,7 @@ import { labelJenis, labelUntuk } from '../data/dokumen.ts';
 
 export interface Kilat { ok?: string; galat?: string }
 
-function kepalaDok(judul: string, ekstra = ''): string {
+function kepalaDok(judul: string, ikon = '/assets/icon', ekstra = ''): string {
   return `<!doctype html>
 <html lang="id" data-tema="siang">
 <head>
@@ -21,6 +21,8 @@ function kepalaDok(judul: string, ekstra = ''): string {
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
 <meta name="theme-color" content="#053727">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="apple-touch-icon" href="${ikon === '/assets/icon' ? '/assets/apple-touch-icon.png' : `${ikon}-192.png`}">
 <title>${esc(judul)} — Portal Yapida</title>
 <link rel="icon" href="/favicon.ico" sizes="32x32">
 <link rel="stylesheet" href="/assets/app.css?v=${ASSET_V}">
@@ -33,7 +35,8 @@ ${ekstra}
 
 /* ── masuk ─────────────────────────────────────────────────────────────── */
 
-export function masukPage(o: { akun: UserItem[]; units: UnitItem[]; papan: Raw; pilih?: string; galat?: string; pesan?: string }): string {
+export function masukPage(o: { akun: UserItem[]; units: UnitItem[]; papan: Raw; pilih?: string; galat?: string; pesan?: string; judul?: string; ikon?: string; siswa?: boolean }): string {
+  const ikon = o.ikon ?? '/assets/icon', logo = ikon === '/assets/icon' ? '<img src="/assets/logo-512.webp" width="80" height="102" alt="">' : `<img src="${ikon}-192.png" width="96" height="96" alt="">`;
   const namaUnit = (s: string) => o.units.find((u) => u.slug === s)?.singkat ?? s;
   const yayasan = o.akun.filter((a) => PERAN[a.peran].lingkup === 'semua').sort((a, b) => PERAN[b.peran].tingkat - PERAN[a.peran].tingkat || a.nama.localeCompare(b.nama, 'id'));
   const perUnit = new Map<string, UserItem[]>();
@@ -43,12 +46,12 @@ export function masukPage(o: { akun: UserItem[]; units: UnitItem[]; papan: Raw; 
   }
   const urutUnit = o.units.map((u) => u.slug).filter((s) => perUnit.has(s));
   const opsi = (a: UserItem) => html`<option value="${a.id}"${raw(a.id === o.pilih ? ' selected' : '')}>${a.nama}</option>`;
-  return `${kepalaDok('Masuk')}
+  return `${kepalaDok('Masuk', ikon)}
 <body class="p-masuk">
 <div class="pola-bintang" aria-hidden="true"></div>
 <main class="p-masuk-kartu">
-  <a href="/" class="p-masuk-logo" aria-label="Kembali ke beranda"><img src="/assets/logo-512.webp" width="80" height="102" alt=""></a>
-  <h1>Portal pengelola</h1>
+  <a href="/" class="p-masuk-logo" aria-label="Kembali ke beranda">${logo}</a>
+  <h1>${esc(o.judul ?? 'Portal pengelola')}</h1>
   ${o.pesan ? `<p class="p-kilat p-kilat-ok" role="status">${esc(o.pesan)}</p>` : ''}${o.galat ? `<p class="p-kilat p-kilat-galat" role="alert">${esc(o.galat)}</p>` : ''}
   <form method="post" action="/masuk" class="p-masuk-form" data-pin-form>
     <label class="p-bidang"><span>Akun</span>
@@ -61,7 +64,7 @@ export function masukPage(o: { akun: UserItem[]; units: UnitItem[]; papan: Raw; 
     ${o.papan}
   </form>
   <p class="p-kecil">PIN 5 angka. Letak angka diacak setiap kali papan muncul. Lima kali salah, akun dikunci sementara.</p>
-  <p class="p-kecil"><a href="/siswa">Siswa? Masuk ke Portal Siswa dengan NISN &amp; tanggal lahir →</a></p>
+  ${o.siswa === false ? '' : '<p class="p-kecil"><a href="/guru">Guru? Pertama kali masuk dengan NUPTK, NIP, PegID, NPK, atau kode guru →</a></p><p class="p-kecil"><a href="/siswa">Siswa? Masuk ke Portal Siswa dengan NISN &amp; tanggal lahir →</a></p>'}
 </main>
 <script src="/assets/portal.js?v=${ASSET_V}" defer></script>
 </body>
@@ -90,46 +93,52 @@ export function pasangPage(o: { papan: Raw; galat?: string }): string {
 /* ── kerangka portal ───────────────────────────────────────────────────── */
 
 /* Koleksi „pesan“ (formulir kontak pengunjung) tidak lagi punya menu sendiri: ia tampil di dalam menu Pesan (satu pintu). */
-const NAV_ISI = ['info', 'sdm', 'kabar', 'galeri', 'video', 'agenda', 'dokumen', 'karya', 'buku', 'ppdb', 'pendaftar'];
+const NAV_ISI = ['info', 'sdm', 'kabar', 'galeri', 'video', 'agenda', 'dokumen', 'karya', 'buku'];
+const NAV_PMBM: [string, string, string][] = [['pendaftar', 'Pendaftar', 'surat'], ['ppdb', 'Jadwal dan syarat', 'bulan'], ['banner', 'Banner', 'gambar'], ['petugas', 'Petugas WhatsApp', 'wa']];
 const NAV_DOK = ['penghargaan', 'kwitansi', 'surat', 'kop'];
 const IKON_DOK: Record<string, string> = { penghargaan: 'bintang', kwitansi: 'niaga', surat: 'surat', kop: 'kubah' };
 
-export function portalPage(o: { user: User; judul: string; aktif: string; body: Raw; kilat?: Kilat; aksi?: Raw; hitung?: Record<string, number>; path?: string }): string {
-  const t = tingkat(o.user);
+export function portalPage(o: { user: User; judul: string; aktif: string; body: Raw; kilat?: Kilat; aksi?: Raw; hitung?: Record<string, number>; path?: string; situs?: string; ikon?: string; tempat?: string }): string {
+  const t = tingkat(o.user), panitia = o.user.peran === 'panitia', pimpinan = o.user.peran === 'super' || o.user.peran === 'ketua';
+  const ikon = o.ikon ?? '/assets/icon';
   const tur = o.aktif ? turPortal(o.path ?? o.aktif, o.aktif) : undefined;
-  const tautan = (href: string, label: string, ik: string, badge?: number) => `<a href="${href}"${o.aktif === href ? ' aria-current="page"' : ''}>${icon(ik).s}<span>${esc(label)}</span>${badge ? `<b class="p-lencana">${badge}</b>` : ''}</a>`;
+  const tautan = (href: string, label: string, ik: string, badge?: number, jenis = '') => `<a href="${href}"${o.aktif === href ? ' aria-current="page"' : ''}>${icon(ik).s}<span>${esc(label)}</span>${badge || jenis ? `<b class="p-lencana"${jenis ? ` data-lencana="${jenis}"` : ''}${badge ? '' : ' hidden'}>${badge || ''}</b>` : ''}</a>`;
+  const pmbm = panitia || t >= PERAN.lembaga.tingkat ? `<p>PMBM</p>${tautan('/portal/pmbm', 'Meja PMBM', 'kubah')}${NAV_PMBM.filter(([k]) => panitia ? KOL_PANITIA.has(k) : t >= (KOLEKSI[k]!.tingkat ?? 0)).map(([k, l, ik]) => tautan(`/portal/k/${k}`, l, ik, k === 'pendaftar' ? o.hitung?.pendaftar : 0, k === 'pendaftar' ? 'pendaftar' : '')).join('')}` : '';
+  const email = panitia || t >= PERAN.lembaga.tingkat ? tautan('/portal/surel', 'Email', 'surat', o.hitung?.surel, 'surel') : '';
   const isi = NAV_ISI.map((k) => KOLEKSI[k]!).filter((k) => t >= (k.tingkat ?? 0));
   const dok = NAV_DOK.map((k) => KOLEKSI[k]!).filter((k) => t >= (k.tingkat ?? 0));
-  return `${kepalaDok(o.judul)}
+  return `${kepalaDok(o.judul, ikon)}
 <body class="portal">
 <aside class="p-sisi" data-sisi>
-  <a class="merek" href="/portal"><img src="/assets/logo-192.webp" width="38" height="48" alt=""><span class="merek-teks"><b>YAPIDA</b><small>Portal pengelola</small></span></a>
+  <a class="merek" href="/portal">${ikon === '/assets/icon' ? '<img src="/assets/logo-192.webp" width="38" height="48" alt="">' : `<img src="${ikon}-192.png" width="44" height="44" alt="">`}<span class="merek-teks"><b>YAPIDA</b><small>${esc(o.tempat ?? 'Portal pengelola')}</small></span></a>
   <div class="p-aku"><strong>${esc(o.user.nama)}</strong><span>${esc(PERAN[o.user.peran].nama)}</span><form method="post" action="/keluar" class="p-aku-keluar"><button type="submit" data-keluar>${icon('tutup').s}<span>Keluar dari portal</span></button></form></div>
   <nav aria-label="Menu portal">
-    <p>Utama</p>
+    ${panitia ? `${pmbm}<p>Surat</p>${email}` : `<p>Utama</p>
     ${tautan('/portal', 'Dasbor', 'bintang')}
-    <a href="/portal/pesan"${o.aktif === '/portal/pesan' ? ' aria-current="page"' : ''}>${icon('surat').s}<span>Pesan</span><b class="p-lencana" data-lencana-pesan hidden></b></a>
-    ${t >= PERAN.lembaga.tingkat ? `<a href="/portal/saran"${o.aktif === '/portal/saran' ? ' aria-current="page"' : ''}>${icon('pena').s}<span>Pesan &amp; Saran</span><b class="p-lencana" data-lencana-saran hidden></b></a>` : ''}
+    ${email}
+    <a href="/portal/pesan"${o.aktif === '/portal/pesan' ? ' aria-current="page"' : ''}>${icon('surat').s}<span>Pesan</span><b class="p-lencana" data-lencana="pesan" hidden></b></a>
+    ${t >= PERAN.lembaga.tingkat ? `<a href="/portal/saran"${o.aktif === '/portal/saran' ? ' aria-current="page"' : ''}>${icon('pena').s}<span>Pesan &amp; Saran</span><b class="p-lencana" data-lencana="saran" hidden></b></a>` : ''}
     ${t >= PERAN.lembaga.tingkat ? tautan('/portal/lembaga', 'Profil lembaga', 'kubah') : ''}
+    ${pmbm}
     <p>Isi</p>
     ${isi.map((k) => tautan(`/portal/k/${k.id}`, k.nama, k.privat ? 'surat' : 'pena', o.hitung?.[k.id])).join('')}
     <p>Pembelajaran</p>${tautan('/portal/bank-soal', 'Bank soal', 'buku')}
-    ${t >= PERAN.lembaga.tingkat ? `<p>Kesiswaan</p>${tautan('/portal/siswa', 'Data siswa', 'tangan')}${tautan('/portal/siswa/impor', 'Impor file master', 'buku')}${tautan('/portal/tagihan', 'Tagihan & pembayaran', 'niaga')}${tautan('/portal/laporan', 'Laporan & grafik', 'bintang')}${tautan('/portal/guru/impor', 'Impor data guru', 'tangan')}` : ''}
+    ${t >= PERAN.lembaga.tingkat ? `<p>Kesiswaan</p>${tautan('/portal/siswa', 'Data siswa', 'tangan')}${tautan('/portal/siswa/impor', 'Impor file master', 'buku')}${tautan('/portal/tagihan', 'Tagihan & pembayaran', 'niaga')}${tautan('/portal/laporan', 'Laporan & grafik', 'bintang')}${tautan('/portal/guru/impor', 'Impor data guru', 'tangan')}${tautan('/portal/guru/login', 'Login guru', 'masuk')}` : ''}
     ${dok.length ? `<p>Dokumen &amp; cetak</p>${dok.map((k) => tautan(`/portal/k/${k.id}`, k.nama, IKON_DOK[k.id] ?? 'pena')).join('')}${t >= PERAN.lembaga.tingkat ? tautan('/portal/penghargaan/massal', 'Sertifikat massal', 'bintang') : ''}` : ''}
     ${t >= PERAN.lembaga.tingkat ? tautan('/portal/halaman', 'Halaman', 'buku') : ''}
     ${t >= PERAN.yayasan.tingkat ? `<p>Yayasan</p>${tautan('/portal/situs', 'Pengaturan situs', 'buku')}${tautan('/portal/pustaka', 'Rak perpustakaan', 'buku')}` : ''}
     ${t >= PERAN.kepala.tingkat ? `<p>Akses</p>${tautan('/portal/pengguna', 'Akun & PIN', 'tangan')}` : ''}
-    ${o.user.peran === 'super' || o.user.peran === 'ketua' ? tautan('/portal/statistik', 'Statistik pengunjung', 'bintang') : ''}
-    ${t >= PERAN.ketua.tingkat ? tautan('/portal/log', 'Log aktivitas', 'tasbih') : ''}
+    ${pimpinan || (t >= PERAN.lembaga.tingkat && !lingkupSemua(o.user)) ? tautan('/portal/statistik', 'Statistik pengunjung', 'grafik') : ''}
+    ${t >= PERAN.ketua.tingkat ? tautan('/portal/log', 'Log aktivitas', 'tasbih') : ''}`}
     <p>Akun</p>
     ${tautan('/portal/akun', 'Ganti PIN', 'masuk')}
     ${tautan('/portal/panduan', 'Panduan', 'buku')}
-    <a href="/" target="_blank" rel="noopener">${icon('panah').s}<span>Lihat situs</span></a>
+    <a href="${esc(o.situs ?? '/')}" target="_blank" rel="noopener">${icon('panah').s}<span>Lihat situs</span></a>
     <form method="post" action="/keluar"><button type="submit">${icon('tutup').s}<span>Keluar</span></button></form>
   </nav>
 </aside>
 <main class="p-isi">
-  <header class="p-kepala"><button class="tbl-ikon p-buka" type="button" data-sisi-buka aria-label="Buka menu">${icon('menu').s}</button><h1>${esc(o.judul)}</h1><div class="p-aksi">${o.aksi?.s ?? ''}</div>${tur ? `<button class="tbl-tur" type="button" data-tur-mulai title="Tur interaktif halaman ini" aria-label="Mulai tur interaktif halaman ini"><span aria-hidden="true">▶</span><span class="tur-label">Tur</span></button>` : ''}${o.aktif === '/portal/panduan' ? '' : `<a class="tbl-ikon p-bantu" href="/portal/panduan${jangkarPanduan(o.aktif) ? `#${jangkarPanduan(o.aktif)}` : ''}" title="Panduan menu ini" aria-label="Panduan menu ini">?</a>`}<form method="post" action="/keluar" class="p-kepala-keluar"><button class="tbl tbl-garis tbl-kecil" type="submit" data-keluar aria-label="Keluar dari portal">${icon('masuk').s}<span>Keluar</span></button></form></header>
+  <header class="p-kepala"><button class="tbl-ikon p-buka" type="button" data-sisi-buka aria-label="Buka menu">${icon('menu').s}</button><h1>${esc(o.judul)}</h1><div class="p-aksi">${o.aksi?.s ?? ''}</div><details class="p-lonceng" data-lonceng><summary class="tbl-ikon" aria-label="Pemberitahuan" title="Pemberitahuan">${icon('lonceng').s}<b class="p-lencana" data-lonceng-n hidden></b></summary><div class="p-lonceng-isi"><h2>Belum dibaca</h2><ul data-lonceng-daftar><li class="p-kecil">Memeriksa…</li></ul><p class="p-kecil" data-notif-ket></p><button class="tbl tbl-emas tbl-kecil" type="button" data-notif-izin hidden>Nyalakan notifikasi di perangkat ini</button></div></details>${tur ? `<button class="tbl-tur" type="button" data-tur-mulai title="Tur interaktif halaman ini" aria-label="Mulai tur interaktif halaman ini"><span aria-hidden="true">▶</span><span class="tur-label">Tur</span></button>` : ''}${o.aktif === '/portal/panduan' ? '' : `<a class="tbl-ikon p-bantu" href="/portal/panduan${jangkarPanduan(o.aktif) ? `#${jangkarPanduan(o.aktif)}` : ''}" title="Panduan menu ini" aria-label="Panduan menu ini">?</a>`}<form method="post" action="/keluar" class="p-kepala-keluar"><button class="tbl tbl-garis tbl-kecil" type="submit" data-keluar aria-label="Keluar dari portal">${icon('masuk').s}<span>Keluar</span></button></form></header>
   ${o.kilat?.ok ? `<p class="p-kilat p-kilat-ok" role="status">${esc(o.kilat.ok)}</p>` : ''}${o.kilat?.galat ? `<p class="p-kilat p-kilat-galat" role="alert">${esc(o.kilat.galat)}</p>` : ''}
   ${o.body.s}
 </main>
@@ -262,7 +271,7 @@ export function daftarDok(o: { def: Koleksi; items: IxItem[]; units: UnitItem[];
     ${o.def.privat || o.def.tanpaPublik ? '' : html`<select name="status" aria-label="Status"><option value="">Semua status</option>${(Object.keys(STATUS) as Status[]).map((s) => html`<option value="${s}"${raw(o.status === s ? ' selected' : '')}>${STATUS[s]}</option>`)}</select>`}
     <button class="tbl tbl-garis tbl-kecil" type="submit">Saring</button>
     ${o.def.id === 'pendaftar' ? html`<a class="tbl tbl-garis tbl-kecil" href="/portal/k/pendaftar/csv${o.unit ? `?unit=${o.unit}` : ''}">Unduh CSV</a>` : ''}
-    ${o.def.id === 'sdm' ? html`<a class="tbl tbl-emas tbl-kecil" href="/portal/guru/impor">⇪ Impor data guru (Excel + foto)</a><a class="tbl tbl-garis tbl-kecil" href="/portal/guru/templat.xlsx">Templat</a><a class="tbl-teks" href="/portal/guru/unduh.xlsx${o.unit ? `?unit=${o.unit}` : ''}">⬇ Unduh data guru (privat)</a>` : ''}
+    ${o.def.id === 'sdm' ? html`<a class="tbl tbl-emas tbl-kecil" href="/portal/guru/impor">⇪ Impor data guru (Excel + foto)</a><a class="tbl tbl-garis tbl-kecil" href="/portal/guru/login">Login guru</a><a class="tbl tbl-garis tbl-kecil" href="/portal/guru/templat.xlsx">Templat</a><a class="tbl-teks" href="/portal/guru/unduh.xlsx${o.unit ? `?unit=${o.unit}` : ''}">⬇ Unduh data guru (privat)</a>` : ''}
   </form>
   ${o.items.length ? html`<div class="p-tabel"><table>
     <thead><tr><th>${o.def.labelJudul.replace(/\s*\(.*\)$/, '')}</th><th>Lembaga</th>${o.def.tanpaTanggal ? '' : raw('<th>Tanggal</th>')}<th>${o.def.id === 'pendaftar' ? 'Tahap' : o.def.cetak ? 'Cetak' : o.def.privat ? '' : 'Status'}</th></tr></thead>

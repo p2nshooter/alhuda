@@ -709,3 +709,54 @@ a.bs-peta-jj.aktif{border-color:var(--z600);box-shadow:inset 0 0 0 1px var(--z60
 .p-lampiran-pilih>span{font-size:.8rem;font-weight:700}
 .p-lampiran-pilih input{max-width:100%;font:inherit;font-size:.82rem;color:var(--tinta)}
 .p-lampiran-pilih input::file-selector-button{margin-right:.6rem;padding:.5rem .9rem;border:1px solid var(--e500);border-radius:999px;background:var(--permukaan);color:var(--tinta);font:inherit;font-weight:700;cursor:pointer}
+
+/* ── lonceng pemberitahuan ── */
+.p-lonceng{position:relative}
+.p-lonceng summary{position:relative;list-style:none;cursor:pointer}
+.p-lonceng summary::-webkit-details-marker{display:none}
+.p-lonceng summary .p-lencana{position:absolute;top:-6px;right:-6px;line-height:1.4}
+.p-lonceng.ada summary{border-color:var(--e500);color:var(--e600)}
+.p-lonceng-isi{position:absolute;z-index:60;right:0;top:calc(100% + .5rem);width:min(330px,calc(100vw - 2rem));padding:1rem;border-radius:18px;border:1px solid var(--garis);background:var(--permukaan);box-shadow:var(--bayang-besar)}
+.p-lonceng-isi h2{margin:0 0 .5rem;font-size:1.1rem}
+.p-lonceng-isi ul{display:grid;gap:.35rem;margin:0 0 .6rem;padding:0;list-style:none}
+.p-lonceng-isi li a{display:flex;align-items:center;gap:.6rem;padding:.6rem .7rem;border-radius:12px;background:var(--gading);color:var(--tinta);font-size:.92rem;line-height:1.35;text-decoration:none}
+.p-lonceng-isi li a:hover{background:var(--e100);color:#3a2c02}
+.p-lonceng-isi .p-kecil{margin:0 0 .6rem}
+@media (max-width:640px){.p-lonceng{position:static}.p-kepala{position:relative}.p-lonceng-isi{left:0;right:0;width:auto}}
+/* ── meja PMBM ── */
+.pmp-judul{display:flex;flex-wrap:wrap;gap:.6rem;align-items:center;justify-content:space-between;margin-bottom:.8rem}
+.pmp-judul h2{margin:0}
+.pmp-daftar{display:grid;gap:.5rem;margin:0;padding:0;list-style:none}
+.pmp-daftar a{display:flex;align-items:center;gap:.8rem;padding:.6rem .7rem;border-radius:14px;border:1px solid var(--garis);color:var(--tinta);text-decoration:none}
+.pmp-daftar a:hover{border-color:var(--e500)}
+.pmp-daftar img{flex:none;width:52px;height:42px;border-radius:10px;object-fit:cover}
+.pmp-daftar a>span:not(.p-inisial){flex:1;min-width:0;display:grid;line-height:1.35}
+.pmp-daftar small{color:var(--redup)}
+.pmp-daftar .p-status{flex:none}
+/* ── email ── */
+.srl-atas{display:flex;flex-wrap:wrap;gap:1rem;align-items:center;justify-content:space-between}
+.srl-atas p,.srl-atas form{margin:0}
+.srl-alamat{margin:.1rem 0;font-size:clamp(1.1rem,3.4vw,1.45rem);overflow-wrap:anywhere}
+.srl-aksi{display:flex;flex-wrap:wrap;gap:.5rem}
+.srl-tab{display:flex;gap:.4rem;margin-bottom:.8rem;border-bottom:1px solid var(--garis)}
+.srl-tab a{padding:.6rem 1rem;color:var(--redup);font-weight:700;text-decoration:none;border-bottom:3px solid transparent}
+.srl-tab a[aria-current]{color:var(--z600);border-color:var(--e500)}
+.srl-daftar{display:grid;gap:.4rem;margin:0;padding:0;list-style:none}
+.srl-daftar a{display:flex;align-items:flex-start;gap:.8rem;padding:.8rem .9rem;border-radius:14px;border:1px solid var(--garis);background:var(--permukaan);color:var(--tinta);text-decoration:none}
+.srl-daftar a:hover{border-color:var(--e500)}
+.srl-daftar .p-inisial{border-radius:50%}
+.srl-isi{flex:1;min-width:0;display:grid;line-height:1.4}
+.srl-isi strong,.srl-isi b{font-weight:500}
+.srl-isi b,.srl-isi small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.srl-isi small,.srl-daftar time{color:var(--redup);font-size:.8rem}
+.srl-daftar time{flex:none;max-width:7.5rem;text-align:right;line-height:1.35}
+.srl-daftar .belum a{border-color:var(--e400);background:var(--gading)}
+.srl-daftar .belum strong,.srl-daftar .belum b{font-weight:800}
+.srl-baca h2{margin-top:0;overflow-wrap:anywhere}
+.srl-rinci{display:grid;grid-template-columns:auto 1fr;gap:.15rem .9rem;margin:0 0 1rem;font-size:.88rem}
+.srl-rinci dt{color:var(--redup)}
+.srl-rinci dd{margin:0;overflow-wrap:anywhere}
+.srl-teks{padding-top:1rem;border-top:1px solid var(--garis);white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.65}
+.srl-lampiran{display:grid;gap:.35rem;margin:1rem 0 0;padding:0;list-style:none}
+@media (max-width:640px){.srl-daftar a{flex-wrap:wrap}.srl-daftar time{flex-basis:100%;max-width:none;padding-left:calc(42px + .8rem);text-align:left}}
+.p-masuk-kartu .p-kecil a{color:#ecd990}

@@ -14,7 +14,7 @@ import { invTs } from '../lib/store.ts';
 import { b64url, fromB64url, hmac, newId, timingSafeEqual } from '../lib/crypto.ts';
 import { slugify } from '../lib/text.ts';
 
-export type Peran = 'super' | 'ketua' | 'yayasan' | 'kepala' | 'lembaga' | 'kontributor';
+export type Peran = 'super' | 'ketua' | 'yayasan' | 'kepala' | 'lembaga' | 'panitia' | 'kontributor';
 
 export const PERAN: Record<Peran, { nama: string; tingkat: number; lingkup: 'semua' | 'lembaga'; ket: string }> = {
   super: { nama: 'Super Admin', tingkat: 100, lingkup: 'semua', ket: 'Mengelola seluruh situs, semua lembaga, semua akun, dan pengaturan teknis.' },
@@ -22,9 +22,10 @@ export const PERAN: Record<Peran, { nama: string; tingkat: number; lingkup: 'sem
   yayasan: { nama: 'Admin Yayasan', tingkat: 70, lingkup: 'semua', ket: 'Isi tingkat yayasan dan semua lembaga, serta akun lembaga.' },
   kepala: { nama: 'Kepala Lembaga', tingkat: 50, lingkup: 'lembaga', ket: 'Profil, struktur, guru, dan semua isi lembaganya; akun kontributor lembaganya.' },
   lembaga: { nama: 'Admin Lembaga', tingkat: 40, lingkup: 'lembaga', ket: 'Mengisi dan menayangkan isi lembaganya.' },
+  panitia: { nama: 'Panitia PMBM', tingkat: 30, lingkup: 'lembaga', ket: 'Hanya penerimaan murid baru: pendaftar, gelombang, banner, petugas WhatsApp, dan email PMBM untuk lembaga yang dipilih.' },
   kontributor: { nama: 'Kontributor', tingkat: 20, lingkup: 'lembaga', ket: 'Guru atau ustadz: menulis draf yang ditinjau admin lembaga.' },
 };
-export const URUTAN_PERAN: Peran[] = ['super', 'ketua', 'yayasan', 'kepala', 'lembaga', 'kontributor'];
+export const URUTAN_PERAN: Peran[] = ['super', 'ketua', 'yayasan', 'kepala', 'lembaga', 'panitia', 'kontributor'];
 export const isPeran = (v: unknown): v is Peran => typeof v === 'string' && v in PERAN;
 
 export interface User {
@@ -44,6 +45,8 @@ export interface User {
   kunciKe: number;
   kunciSampai: number;
   masukTerakhir?: number;
+  /** Akun guru yang terbentuk dari datanya (src/data/gtk.ts): id dokumen `sdm`-nya. */
+  sdm?: string;
 }
 
 export const userKey = (id: string) => `c/users/${id}.json`;
@@ -60,7 +63,12 @@ export function bolehUnit(u: Pick<User, 'peran' | 'units'>, unit: string): boole
 }
 
 /** Boleh menayangkan (bukan hanya menulis draf)? */
-export const bolehTayang = (u: Pick<User, 'peran'>) => tingkat(u) >= PERAN.lembaga.tingkat;
+export const bolehTayang = (u: Pick<User, 'peran'>) => tingkat(u) >= PERAN.lembaga.tingkat || u.peran === 'panitia';
+
+/** Koleksi yang dikelola panitia PMBM — peran ini tidak membuka apa pun di luar daftar ini. */
+export const KOL_PANITIA = new Set(['ppdb', 'pendaftar', 'banner', 'petugas']);
+const JALUR_PANITIA = /^\/portal($|\/(pmbm|surel)($|\/)|\/k\/(ppdb|pendaftar|banner|petugas)($|\/)|\/lampiran\/pendaftar\/|\/notif($|\/)|\/unggah$|\/akun$|\/panduan$)/;
+export const jalurPanitia = (path: string) => JALUR_PANITIA.test(path);
 
 /** Boleh mengelola akun `target`? Hanya peran di bawahnya; kepala lembaga hanya kontributor lembaganya sendiri. */
 export function bolehKelolaAkun(aktor: Pick<User, 'peran' | 'units' | 'id'>, target: Pick<User, 'peran' | 'units' | 'id'>): boolean {
@@ -135,7 +143,7 @@ export interface UserItem { id: string; nama: string; peran: Peran; units: strin
 const ringkas = (u: User) => ({ n: u.nama, p: u.peran, u: u.units, a: u.aktif });
 const ixKey = (u: Pick<User, 'buat' | 'id'>) => `i/users/${invTs(u.buat)}~${u.id}`;
 
-export async function createUser(store: Store, input: { nama: string; peran: Peran; units?: string[]; pin: string; pepper: string; wajibGanti?: boolean; id?: string }): Promise<User> {
+export async function createUser(store: Store, input: { nama: string; peran: Peran; units?: string[]; pin: string; pepper: string; wajibGanti?: boolean; id?: string; sdm?: string }): Promise<User> {
   const nama = input.nama.replace(/\s+/g, ' ').trim().slice(0, 60);
   if (nama.length < 3) throw new Error('Nama akun minimal 3 huruf.');
   const id = input.id ?? newId('usr');
@@ -145,7 +153,7 @@ export async function createUser(store: Store, input: { nama: string; peran: Per
   }
   const user: User = {
     id, nama, peran: input.peran, units: PERAN[input.peran].lingkup === 'lembaga' ? [...new Set(input.units ?? [])] : [],
-    pin: await hashPin(input.pin, input.pepper), sv: 1, wajibGanti: input.wajibGanti ?? true, aktif: true, buat: Date.now(), gagal: 0, kunciKe: 0, kunciSampai: 0,
+    pin: await hashPin(input.pin, input.pepper), sv: 1, wajibGanti: input.wajibGanti ?? true, aktif: true, buat: Date.now(), gagal: 0, kunciKe: 0, kunciSampai: 0, ...(input.sdm ? { sdm: input.sdm } : {}),
   };
   await store.put(userKey(id), user);
   await store.put(ixKey(user), {}, ringkas(user));

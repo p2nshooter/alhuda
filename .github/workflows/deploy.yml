@@ -105,11 +105,29 @@ jobs:
               curl -s -X DELETE "${H[@]}" "$API/zones/$ZID/dns_records/$id" | jq -c '{hapus: .success}'
             done
           done
-          printf '%s\n' '"routes": [{ "pattern": "'"${DOMAIN}"'", "custom_domain": true }, { "pattern": "www.'"${DOMAIN}"'", "custom_domain": true }],' > /tmp/routes.txt
-          sed -i "/__CUSTOM_DOMAIN_ROUTES__/r /tmp/routes.txt" wrangler.jsonc
-          sed -i "/__CUSTOM_DOMAIN_ROUTES__/d" wrangler.jsonc
-          sed -i "s/\"CANONICAL_HOST\": \"\"/\"CANONICAL_HOST\": \"${DOMAIN}\"/" wrangler.jsonc
+          echo "ZONE_ID=$ZID" >> "$GITHUB_ENV"
           echo "PUBLIC_URL=https://${DOMAIN}" >> "$GITHUB_ENV"
+
+      # Pemilik, 31 Des 2026: „setiap programnya di bikin misal mi.yapida.sch.id ra.yapida.sch.id … tp central tetep di
+      # yapida.sch.id“. Wildcard DNS + rute Worker; catatan yang sudah ada tidak pernah diubah (scripts/alamat.mjs).
+      - name: Alamat tiap lembaga & domain media
+        if: env.ZONE_STATUS == 'active'
+        run: node scripts/alamat.mjs
+
+      - name: Alamat ditulis ke wrangler.jsonc
+        if: env.ZONE_STATUS == 'active'
+        run: |
+          set -eu
+          node - <<'JS'
+          const fs = require('fs'), { DOMAIN, POLA_LEMBAGA = '', MEDIA_URL = '' } = process.env;
+          const routes = [{ pattern: DOMAIN, custom_domain: true }, { pattern: `www.${DOMAIN}`, custom_domain: true }, ...POLA_LEMBAGA.split(' ').filter(Boolean).map((pattern) => ({ pattern, zone_name: DOMAIN }))];
+          let t = fs.readFileSync('wrangler.jsonc', 'utf8');
+          const ganti = (a, b) => { if (!t.includes(a)) throw new Error(`tidak ada: ${a}`); t = t.replace(a, () => b); };
+          ganti('// __CUSTOM_DOMAIN_ROUTES__', `"routes": ${JSON.stringify(routes)},`);
+          ganti('"CANONICAL_HOST": ""', `"CANONICAL_HOST": "${DOMAIN}"`);
+          if (MEDIA_URL) ganti('"MEDIA_BASE": ""', `"MEDIA_BASE": "${MEDIA_URL}"`);
+          fs.writeFileSync('wrangler.jsonc', t);
+          JS
 
       - name: Deploy Worker
         run: |
@@ -123,6 +141,15 @@ jobs:
           have=$(npx wrangler secret list --format json 2>/dev/null | jq -r '.[].name' || true)
           if echo "$have" | grep -qx SESSION_SECRET; then echo "SESSION_SECRET: sudah ada"; else
             openssl rand -base64 48 | tr -d '\n' | npx wrangler secret put SESSION_SECRET >/dev/null; echo "SESSION_SECRET: dibuat"; fi
+
+      # Kunci email (Resend) hanya disalin bila pemilik sudah mengisinya di secret GitHub repo ini.
+      - name: RESEND_API_KEY disalin ke Worker bila ada
+        env:
+          RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
+        run: |
+          set -eu
+          if [ -z "${RESEND_API_KEY:-}" ]; then echo "RESEND_API_KEY: belum diisi, email portal belum aktif"; exit 0; fi
+          printf '%s' "$RESEND_API_KEY" | npx wrangler secret put RESEND_API_KEY >/dev/null; echo "RESEND_API_KEY: disalin"
 
       - name: Uji asap
         run: |
@@ -139,6 +166,14 @@ jobs:
           for p in /profil /lembaga /quran /pustaka /sitemap.xml /manifest.webmanifest /sw.js; do
             curl -sf -o /dev/null "$URL$p" || { echo "::error::$p gagal"; exit 1; }
           done
+          # Alamat lembaga: DNS baru bisa butuh beberapa detik.
+          if [ "${ZONE_STATUS}" = active ]; then
+            for s in mi ra mts masjid mart; do
+              for i in $(seq 1 15); do curl -sf -o /dev/null "https://$s.${DOMAIN}/" && break; sleep 4; done
+              curl -sf "https://$s.${DOMAIN}/" | grep -q '<html lang="id"' || { echo "::error::$s.${DOMAIN} tidak tampil"; exit 1; }
+            done
+            [ "$(curl -s -o /dev/null -w '%{http_code}' "https://pmbm.${DOMAIN}/masuk")" = 200 ] || { echo "::error::pmbm.${DOMAIN}/masuk gagal"; exit 1; }
+          fi
           jumlah=$(curl -sf "$URL/assets/pustaka/katalog.json" | jq '.buku | length')
           {
             echo "## yapida.sch.id — akun Cloudflare yapida"

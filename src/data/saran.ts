@@ -25,7 +25,7 @@ import { daftar, ambil } from './koleksi.ts';
 export type KategoriSaran = 'saran' | 'pertanyaan' | 'apresiasi' | 'keluhan';
 export const KATEGORI: Record<KategoriSaran, { label: string; ikon: string; ajakan: string }> = {
   saran: { label: 'Saran', ikon: '💡', ajakan: 'Usul perbaikan atau gagasan baru' },
-  pertanyaan: { label: 'Pertanyaan', ikon: '❓', ajakan: 'PPDB, biaya, jadwal, kegiatan' },
+  pertanyaan: { label: 'Pertanyaan', ikon: '❓', ajakan: 'PMBM, biaya, jadwal, kegiatan' },
   apresiasi: { label: 'Kesan & terima kasih', ikon: '💚', ajakan: 'Pengalaman baik yang ingin dibagikan' },
   keluhan: { label: 'Keluhan', ikon: '📣', ajakan: 'Hal yang perlu segera diperbaiki' },
 };

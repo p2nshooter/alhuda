@@ -83,7 +83,7 @@ export const PANDUAN_PORTAL: BagianPanduan[] = [
   },
   {
     id: 'info', kat: 'isi', judul: 'Informasi akbar di kepala situs', ikon: '📣', menu: '/portal/k/info', tingkat: T.yayasan,
-    ringkas: 'Pengumuman besar (pengajian akbar, maulid, isra mi’raj, kenaikan kelas, wisuda, PPDB) yang tampil sebagai pita emas di atas setiap halaman, lengkap dengan tombol siaran langsung.',
+    ringkas: 'Pengumuman besar (pengajian akbar, maulid, isra mi’raj, kenaikan kelas, wisuda, PMBM) yang tampil sebagai pita emas di atas setiap halaman, lengkap dengan tombol siaran langsung.',
     langkah: [
       'Buka Informasi akbar, tekan Tambah, tulis judul, pilih jenis, lalu isi tanggal acara, jam, dan tempat.',
       'Tempel tautan siaran langsung YouTube, Facebook, TikTok, atau Instagram. Siaran YouTube langsung diputar di halaman Informasi.',
@@ -103,13 +103,27 @@ export const PANDUAN_PORTAL: BagianPanduan[] = [
     kiat: ['Kontributor menyimpan draf; admin lembaga memeriksa lalu menayangkannya.', 'Gunakan foto yang terang dan judul yang jelas agar mudah ditemukan di Google.'],
   },
   {
-    id: 'ppdb', kat: 'isi', tur: '/portal/k/ppdb', judul: 'PPDB: penerimaan murid baru', ikon: '📝', cocok: ['/portal/k/ppdb', '/portal/k/pendaftar'], tingkat: T.lembaga,
-    ringkas: 'Membuka gelombang pendaftaran, menerima formulir calon murid, dan mengelola daftar pendaftar.',
+    id: 'pmbm', kat: 'isi', tur: '/portal/pmbm', judul: 'PMBM: penerimaan murid baru', ikon: '📝', menu: '/portal/pmbm', cocok: ['/portal/pmbm', '/portal/k/ppdb', '/portal/k/pendaftar', '/portal/k/banner', '/portal/k/petugas'], tingkat: T.lembaga,
+    ringkas: 'Satu meja untuk jadwal pendaftaran, pendaftar, banner, petugas WhatsApp, dan tulisan PMBM di beranda.',
     langkah: [
-      'Buka Isi → Penerimaan murid baru, tambah gelombang (tanggal buka dan tutup, syarat, biaya).',
-      'Formulir pendaftaran di situs hanya menerima isian selama gelombang dibuka.',
-      'Lihat dan kelola calon murid di Isi → Pendaftar PPDB (data ini privat, hanya untuk pengelola).',
+      'Buka PMBM → Meja PMBM. Angka di atas menunjukkan jumlah pendaftar tiap lembaga dan berapa yang masih baru.',
+      'Jadwal dan syarat: isi tanggal buka, tanggal tutup, syarat, dan sasaran. Cara buka Otomatis mengikuti tanggal; Buka sekarang dan Tutup sekarang berlaku apa pun tanggalnya.',
+      'Banner: unggah gambar brosur, pilih tampil di beranda, di halaman lembaga, atau keduanya. Gambar selalu tampil utuh.',
+      'Petugas WhatsApp: tambah nama dan nomor sebanyak yang diperlukan. Aktif otomatis mengikuti tanggal mulai dan tanggal terakhir melayani; bisa juga dinyalakan atau dimatikan manual.',
+      'Pendaftar: periksa berkasnya, ubah tahapnya, dan hubungi orang tua dengan satu ketukan WhatsApp. Data ini privat.',
     ],
+    kiat: ['Panitia punya alamat sendiri, pmbm.yapida.sch.id, dan hanya melihat menu PMBM dan email panitia.', 'Lembaga tanpa petugas sendiri memakai petugas bersama dari yayasan.'],
+  },
+  {
+    id: 'surel', kat: 'isi', tur: '/portal/surel', judul: 'Email lembaga', ikon: '✉️', menu: '/portal/surel', cocok: ['/portal/surel'], tingkat: T.lembaga,
+    ringkas: 'Setiap lembaga punya alamat email sendiri. Email masuk dibaca dan dibalas dari portal.',
+    langkah: [
+      'Buka Email. Alamat lembaga Anda tertulis di atas; email baru masuk sendiri setiap beberapa menit.',
+      'Ketuk satu email untuk membacanya, lalu tulis jawaban di kotak Balas. Balasan terkirim dari alamat lembaga, bukan alamat pribadi.',
+      'Tulis email untuk mengirim yang baru, dengan lampiran sampai 5 MB.',
+      'Super Admin, Ketua Yayasan, dan Admin Yayasan bisa berpindah ke kotak semua lembaga.',
+    ],
+    kiat: ['Jangan membuka lampiran dari pengirim yang tidak dikenal.', 'Jangan pernah mengirim PIN lewat email.'],
   },
   {
     id: 'bank-soal', kat: 'belajar', judul: 'Bank Soal', ikon: '📚', menu: '/portal/bank-soal', cocok: ['/portal/bank-soal'], tingkat: T.kontributor,
@@ -149,6 +163,12 @@ export const PANDUAN_PORTAL: BagianPanduan[] = [
     id: 'guru', kat: 'siswa', judul: 'Impor data guru (GTK)', ikon: '👩‍🏫', menu: '/portal/guru/impor', tingkat: T.lembaga,
     ringkas: 'Memasukkan banyak data guru dan tenaga kependidikan sekaligus beserta fotonya.',
     langkah: ['Unduh templat, isi di Excel, lalu tempel atau unggah kembali.', 'Unggah banyak foto sekaligus; pembaca pintar mencocokkan foto dengan nama.', 'Guru tampil di halaman guru yayasan dan lembaga; data privat tetap tersembunyi.'],
+  },
+  {
+    id: 'login-guru', kat: 'siswa', judul: 'Login guru', ikon: '🔑', menu: '/portal/guru/login', tingkat: T.lembaga,
+    ringkas: 'Guru masuk sendiri dari datanya, baik yang diunggah dari Excel maupun diisi manual.',
+    langkah: ['Pastikan data guru berisi tanggal lahir dan salah satu nomor: NUPTK, NIP, PegID, atau NPK. Guru tanpa nomor memakai kode guru yang tampil di daftar ini.', 'Minta guru membuka alamat lembaga diakhiri /guru, menulis nomor dan tanggal lahir, lalu memilih PIN sendiri. Berikutnya cukup PIN.', 'Akun guru hanya menulis draf yang ditinjau admin lembaga. Lupa PIN diatur ulang di Akun & PIN.'],
+    kiat: ['Data guru yang diarsipkan atau dihapus otomatis menutup akunnya.'],
   },
   {
     id: 'dokumen', kat: 'dokumen', tur: '/portal/k/penghargaan', judul: 'Sertifikat, piagam, surat & kop', ikon: '🏅', cocok: ['/portal/k/penghargaan', '/portal/k/surat', '/portal/k/kop', '/portal/penghargaan'], tingkat: T.lembaga,

@@ -81,7 +81,8 @@ test('panduan portal: menurut peran, bisa lihat semua, tombol ? membuka bagian m
   const bs = await (await minta(e, '/portal/bank-soal', { headers: { cookie: kGuru } })).text();
   assert.match(bs, /href="\/portal\/panduan#bank-soal"/);
   assert.equal(jangkarPanduan('/portal/k/kabar'), 'isi');
-  assert.equal(jangkarPanduan('/portal/k/ppdb'), 'ppdb');
+  assert.equal(jangkarPanduan('/portal/k/ppdb'), 'pmbm');
+  assert.equal(jangkarPanduan('/portal/surel'), 'surel');
   assert.equal(jangkarPanduan('/portal/bank-soal/baru'), 'bank-soal');
   assert.ok(PANDUAN_PORTAL.every((b) => b.langkah.length > 0));
   // kartu interaktif: langkah satu per satu, tur langsung, kemajuan

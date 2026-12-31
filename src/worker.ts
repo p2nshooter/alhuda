@@ -7,6 +7,8 @@ import { WorkerEntrypoint } from 'cloudflare:workers';
 import situs from './index.ts';
 import type { Env } from './env.ts';
 import { detak } from './detak.ts';
+import { denganSinggahan, type Lemari } from './lib/singgah.ts';
+import { ASSET_V } from './pages/layout.ts';
 
 export class Jam extends WorkerEntrypoint<Env> {
   async menit(): Promise<Record<string, string>> {
@@ -15,6 +17,7 @@ export class Jam extends WorkerEntrypoint<Env> {
 }
 
 export default {
-  fetch: (req: Request, env: Env, ctx: ExecutionContext) => situs.fetch(req, env, ctx),
+  fetch: async (req: Request, env: Env, ctx: ExecutionContext): Promise<Response> =>
+    denganSinggahan(req, ASSET_V, env.CANONICAL_HOST ? ((caches as unknown as { default: Lemari }).default) : null, async () => situs.fetch(req, env, ctx), (p) => ctx.waitUntil(p)),
   scheduled: (_e: ScheduledController, env: Env, ctx: ExecutionContext) => { ctx.waitUntil(detak(env).then(() => undefined)); },
 } satisfies ExportedHandler<Env>;

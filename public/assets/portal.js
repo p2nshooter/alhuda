@@ -411,34 +411,69 @@
     });
   });
 
-  /* ── notifikasi pesan: lencana menu, judul tab, dan notifikasi perangkat bila diizinkan ── */
+  /* ── pilihan yang langsung dikirim (kotak email, lembaga) ── */
+  $$('[data-kirim-otomatis]').forEach(function (s) { s.addEventListener('change', function () { if (s.form) s.form.submit(); }); });
+
+  /* ── lonceng: semua yang belum dibaca (email, pendaftar, pesan, saran, tinjauan) dan notifikasi perangkat ── */
   (function () {
-    var lencana = $('[data-lencana-pesan]');
-    /* Tidak memeriksa pesan di halaman papan PIN (masuk / ganti PIN): jawaban server bisa merender ulang papan dan mengganti kuki tantangannya. */
-    if (!lencana || !window.fetch || d.querySelector('[data-pinpad]')) return;
-    var judulAsli = d.title, terakhir = -1, izin = $('[data-notif-izin]'), ket = $('[data-notif-ket]');
-    var bisaNotif = 'Notification' in window;
-    if (izin && bisaNotif && Notification.permission === 'default') { izin.hidden = false; izin.addEventListener('click', function () { Notification.requestPermission().then(function (p) { izin.hidden = p !== 'default'; if (ket) ket.textContent = p === 'granted' ? 'Notifikasi aktif di perangkat ini.' : 'Notifikasi tidak diizinkan.'; }); }); }
-    else if (ket && bisaNotif && Notification.permission === 'granted') ket.textContent = 'Notifikasi pesan aktif di perangkat ini.';
+    var lonceng = $('[data-lonceng]');
+    /* Tidak memeriksa di halaman papan PIN (masuk / ganti PIN): jawaban server bisa merender ulang papan dan mengganti kuki tantangannya. */
+    if (!lonceng || !window.fetch || d.querySelector('[data-pinpad]')) return;
+    var judulAsli = d.title, cap = 0, penuh = 0, daftar = $('[data-lonceng-daftar]', lonceng), angka = $('[data-lonceng-n]', lonceng);
+    var pas = function (el, n) { el.hidden = !n; el.textContent = n > 99 ? '99+' : String(n || ''); };
+    var tampil = function (j) {
+      cap = j.cap; penuh = Date.now();
+      pas(angka, j.total);
+      lonceng.classList.toggle('ada', j.total > 0);
+      $('summary', lonceng).setAttribute('aria-label', j.total ? 'Pemberitahuan: ' + j.total + ' belum dibaca' : 'Pemberitahuan: semua sudah dibaca');
+      d.title = (j.total ? '(' + j.total + ') ' : '') + judulAsli;
+      $$('[data-lencana]').forEach(function (el) { var k = el.getAttribute('data-lencana'); var b = j.butir.filter(function (x) { return x.jenis === k; })[0]; pas(el, b ? b.n : 0); });
+      daftar.textContent = '';
+      if (!j.butir.length) { var li = d.createElement('li'); li.className = 'p-kecil'; li.textContent = 'Semua sudah dibaca.'; daftar.appendChild(li); }
+      j.butir.forEach(function (x) { var li = d.createElement('li'), a = d.createElement('a'), b = d.createElement('b'), s = d.createElement('span'); a.href = x.href; b.className = 'p-lencana'; b.textContent = x.n > 99 ? '99+' : x.n; s.textContent = x.label.charAt(0).toUpperCase() + x.label.slice(1); a.appendChild(b); a.appendChild(s); li.appendChild(a); daftar.appendChild(li); });
+      try { if (navigator.setAppBadge) navigator.setAppBadge(j.total || 0).catch(function () {}); } catch (e) { /* tidak didukung */ }
+    };
     var periksa = function () {
-      fetch('/portal/pesan/hitung', { headers: { accept: 'application/json' }, credentials: 'same-origin', cache: 'no-store' })
-        .then(function (r) { return r.ok ? r.json() : null; })
-        .then(function (j) {
-          if (!j) return;
-          lencana.hidden = !j.total; lencana.textContent = j.total > 99 ? '99+' : String(j.total);
-          var ls = $('[data-lencana-saran]');
-          if (ls) { ls.hidden = !j.saran; ls.textContent = j.saran > 99 ? '99+' : String(j.saran || ''); }
-          d.title = (j.total ? '(' + j.total + ') ' : '') + judulAsli;
-          if (terakhir >= 0 && j.total > terakhir && j.terbaru && bisaNotif && Notification.permission === 'granted' && d.hidden) {
-            try { var n = new Notification('Pesan ' + j.terbaru.jenis + ' — ' + j.terbaru.dari, { body: j.terbaru.cuplikan, icon: '/assets/icon-192.png', tag: 'yapida-pesan' }); n.onclick = function () { window.focus(); location.href = j.terbaru.href; }; } catch (e) { /* abaikan */ }
-          }
-          terakhir = j.total;
-        })
+      /* Selama tidak ada yang baru server cukup membaca satu penanda kecil; hitungan penuh paling lama tiap 10 menit. */
+      fetch('/portal/notif' + (cap && Date.now() - penuh < 600000 ? '?cap=' + cap : ''), { headers: { accept: 'application/json' }, credentials: 'same-origin', cache: 'no-store' })
+        .then(function (r) { return r.ok && !r.redirected ? r.json() : null; })
+        .then(function (j) { if (j && !j.sama) tampil(j); })
         .catch(function () { /* coba lagi nanti */ });
     };
     periksa();
     setInterval(function () { if (!d.hidden) periksa(); }, 30000);
     d.addEventListener('visibilitychange', function () { if (!d.hidden) periksa(); });
+    d.addEventListener('click', function (e) { if (lonceng.open && !lonceng.contains(e.target)) lonceng.open = false; });
+
+    /* notifikasi walau portal tertutup */
+    var izin = $$('[data-notif-izin]'), ket = $$('[data-notif-ket]');
+    var kata = function (t) { ket.forEach(function (k) { k.textContent = t; }); };
+    var bisa = 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
+    if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(function () {});
+    if (!bisa) { kata(/iPhone|iPad/.test(navigator.userAgent) ? 'Di iPhone, pasang dulu aplikasinya: tekan Bagikan, lalu Tambah ke Layar Utama. Sesudah itu buka dari ikonnya dan nyalakan di sini.' : 'Peramban ini belum mendukung notifikasi.'); return; }
+    var kirim = function (isi, tetap) { return fetch('/portal/notif/langganan', { method: 'POST', credentials: 'same-origin', keepalive: Boolean(tetap), headers: { 'content-type': 'application/json' }, body: JSON.stringify(isi) }).then(function (r) { if (!r.ok) throw new Error('gagal'); }); };
+    var keByte = function (s) { var b = atob(s.replace(/-/g, '+').replace(/_/g, '/')), a = new Uint8Array(b.length); for (var i = 0; i < b.length; i++) a[i] = b.charCodeAt(i); return a; };
+    var pasang = function () {
+      return Promise.all([navigator.serviceWorker.ready, fetch('/portal/notif/kunci', { credentials: 'same-origin' }).then(function (r) { return r.json(); })])
+        .then(function (x) { return x[0].pushManager.getSubscription().then(function (s) { return s || x[0].pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: keByte(x[1].kunci) }); }); })
+        .then(function (s) { return kirim({ endpoint: s.endpoint }); });
+    };
+    var nyala = function () { izin.forEach(function (b) { b.hidden = true; }); kata('Notifikasi menyala di perangkat ini.'); };
+    if (Notification.permission === 'granted') pasang().then(nyala).catch(function () { kata('Notifikasi belum tersambung. Muat ulang halaman ini.'); });
+    else if (Notification.permission === 'denied') kata('Notifikasi diblokir. Izinkan dari setelan situs ini di peramban.');
+    else {
+      izin.forEach(function (b) { b.hidden = false; b.addEventListener('click', function () { Notification.requestPermission().then(function (p) { if (p !== 'granted') { kata('Notifikasi tidak diizinkan.'); return; } pasang().then(nyala).catch(function () { kata('Notifikasi belum tersambung. Coba lagi.'); }); }); }); });
+    }
+    /* keluar dari portal: perangkat ini berhenti menerima pemberitahuan akun tersebut */
+    $$('form[action="/keluar"]').forEach(function (f) {
+      f.addEventListener('submit', function (e) {
+        if (f.dataset.lepas || Notification.permission !== 'granted') return;
+        e.preventDefault(); f.dataset.lepas = '1';
+        var lanjut = function () { f.submit(); };
+        var batas = setTimeout(lanjut, 1500);
+        navigator.serviceWorker.ready.then(function (r) { return r.pushManager.getSubscription(); }).then(function (s) { return s ? kirim({ endpoint: s.endpoint, berhenti: true }, true) : null; }).catch(function () {}).then(function () { clearTimeout(batas); lanjut(); });
+      });
+    });
   })();
 
   /* ── alamat lembaga: pratinjau penulisan baku saat mengetik (server menulis versi finalnya) ── */

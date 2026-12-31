@@ -4,21 +4,19 @@ import type { IxItem } from '../data/koleksi.ts';
 import type { VideoKanal } from '../data/yt.ts';
 import type { Situs } from '../data/model.ts';
 import type { UnitItem } from '../data/site.ts';
-import { kartuAlbum, kartuKabar, kartuKarya, kartuPpdb, kartuVideo, kelompokOrang, kepalaBagian, ppdbBuka, butirAgenda, type Ctx } from './konten.ts';
+import { kartuAlbum, kartuKabar, kartuKarya, kartuVideo, kelompokOrang, kepalaBagian, butirAgenda, type Ctx } from './konten.ts';
 import { hariIni } from '../lib/text.ts';
 
-export interface IsiUnit { sdm: IxItem[]; kabar: IxItem[]; galeri: IxItem[]; video: IxItem[]; kanal: VideoKanal[]; ppdb: IxItem[]; dokumen: IxItem[]; karya: IxItem[]; agenda: IxItem[] }
+export interface IsiUnit { sdm: IxItem[]; kabar: IxItem[]; galeri: IxItem[]; video: IxItem[]; kanal: VideoKanal[]; dokumen: IxItem[]; karya: IxItem[]; agenda: IxItem[] }
 
 export function bagianUnit(x: Ctx, slug: string, nama: string, i: IsiUnit): Raw {
   const kini = hariIni();
-  const ppdbAktif = i.ppdb.filter((it) => String(it.x?.tutup ?? '') >= kini);
   const vid = [
     ...i.video.map((it) => ({ judul: it.j, url: String(it.x?.url ?? ''), tanggal: it.t, live: it.x?.jenis === 'live' })),
     ...i.kanal.map((v) => ({ judul: v.judul, url: `https://www.youtube.com/watch?v=${v.id}`, tanggal: v.terbit, live: false })),
   ].slice(0, 6);
   const agenda = i.agenda.filter((it) => it.t >= kini).sort((a, b) => (a.t < b.t ? -1 : 1)).slice(0, 5);
   return html`
-${ppdbAktif.length ? html`<section class="bagian bagian-ppdb"><div class="wadah">${kepalaBagian('Penerimaan murid baru', `PPDB ${nama}`, ppdbAktif.some((it) => ppdbBuka(it)) ? 'Pendaftaran sedang dibuka — bisa daftar langsung dari situs ini.' : undefined)}<div class="kisi-ppdb">${ppdbAktif.map((it) => kartuPpdb(x, it))}</div></div></section>` : ''}
 ${i.sdm.length ? html`<section class="bagian" id="struktur"><div class="wadah">${kepalaBagian('Struktur & guru', `Keluarga ${nama}`)}${kelompokOrang(x, i.sdm, ['pimpinan', 'guru', 'staf'])}</div></section>` : ''}
 ${i.kabar.length ? html`<section class="bagian bagian-gading"><div class="wadah">${kepalaBagian('Kabar', `Kabar terbaru ${nama}`)}<div class="kisi-isi">${i.kabar.map((it) => kartuKabar(x, it))}</div><p class="tengah"><a class="tbl tbl-garis tbl-kecil" href="/kabar?lembaga=${slug}">Semua kabar →</a></p></div></section>` : ''}
 ${i.galeri.length ? html`<section class="bagian"><div class="wadah">${kepalaBagian('Galeri', 'Foto kegiatan')}<div class="kisi-album">${i.galeri.map((it) => kartuAlbum(x, it))}</div><p class="tengah"><a class="tbl tbl-garis tbl-kecil" href="/galeri?lembaga=${slug}">Semua album →</a></p></div></section>` : ''}
@@ -38,11 +36,8 @@ export function organYayasan(x: Ctx, s: Situs, sdm: IxItem[]): Raw {
   return raw('');
 }
 
-export function beritaBeranda(x: Ctx, kabar: IxItem[], galeri: IxItem[], ppdb: IxItem[]): Raw {
-  const kini = hariIni();
-  const ppdbAktif = ppdb.filter((it) => String(it.x?.tutup ?? '') >= kini).slice(0, 3);
+export function beritaBeranda(x: Ctx, kabar: IxItem[], galeri: IxItem[]): Raw {
   return html`
-${ppdbAktif.length ? html`<section class="bagian bagian-ppdb"><div class="wadah">${kepalaBagian('PPDB', 'Penerimaan murid baru', 'Daftar langsung dari situs ini.')}<div class="kisi-ppdb">${ppdbAktif.map((it) => kartuPpdb(x, it))}</div><p class="tengah"><a class="tbl tbl-garis tbl-kecil" href="/ppdb">Semua PPDB →</a></p></div></section>` : ''}
 ${kabar.length ? html`<section class="bagian"><div class="wadah">${kepalaBagian('Kabar terbaru', 'Dari lembaga-lembaga kami')}<div class="kisi-isi">${kabar.map((it) => kartuKabar(x, it))}</div><p class="tengah"><a class="tbl tbl-garis tbl-kecil" href="/kabar">Semua kabar →</a></p></div></section>` : ''}
 ${galeri.length ? html`<section class="bagian bagian-gading"><div class="wadah">${kepalaBagian('Galeri', 'Foto kegiatan terbaru')}<div class="kisi-album">${galeri.map((it) => kartuAlbum(x, it))}</div></div></section>` : ''}`;
 }

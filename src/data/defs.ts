@@ -119,10 +119,12 @@ export const KARYA: Koleksi = {
 };
 
 export const PPDB: Koleksi = {
-  id: 'ppdb', nama: 'Penerimaan murid baru', satu: 'gelombang PPDB', labelJudul: 'Judul (mis. PPDB MI Al Huda 2027/2028)', urut: 'baru', sampul: 'sampul', ringkasDari: 'ringkasan',
+  id: 'ppdb', nama: 'Penerimaan murid baru', satu: 'jadwal PMBM', labelJudul: 'Judul (mis. PMBM MI Al Huda 2027/2028)', urut: 'baru', sampul: 'sampul', ringkasDari: 'ringkasan',
   tingkat: PERAN.lembaga.tingkat,
   bidang: [
     { k: 'tahun', label: 'Tahun ajaran', jenis: 'teks', wajib: true, maks: 20, indeks: true, bantuan: 'Mis. 2027/2028.' },
+    { k: 'mode', label: 'Buka dan tutup pendaftaran', jenis: 'pilih', indeks: true, pilihan: [['otomatis', 'Otomatis, mengikuti tanggal di bawah'], ['buka', 'Manual: buka sekarang'], ['tutup', 'Manual: tutup sementara']], bantuan: 'Pilih manual bila panitia ingin membuka atau menutup di luar tanggal.' },
+    { k: 'sasaran', label: 'Untuk siapa', jenis: 'teks', maks: 80, indeks: true, bantuan: 'Mis. Siswa baru kelas 1 dan pindahan kelas 2–6.' },
     { k: 'buka', label: 'Pendaftaran dibuka', jenis: 'tanggal', wajib: true, indeks: true },
     { k: 'tutup', label: 'Pendaftaran ditutup', jenis: 'tanggal', wajib: true, indeks: true },
     { k: 'kuota', label: 'Kuota', jenis: 'angka', indeks: true },
@@ -138,10 +140,38 @@ export const PPDB: Koleksi = {
   ],
 };
 
+/** Banner PMBM: gambar yang tampil di beranda, halaman PMBM, dan halaman lembaganya. */
+export const BANNER: Koleksi = {
+  id: 'banner', nama: 'Banner PMBM', satu: 'banner', labelJudul: 'Judul banner', urut: 'nomor', sampul: 'gambar', ringkasDari: 'ket', tanpaTanggal: true, tingkat: PERAN.lembaga.tingkat,
+  bidang: [
+    { k: 'gambar', label: 'Gambar banner', jenis: 'gambar', wajib: true, bantuan: 'Brosur tegak atau banner mendatar sama-sama bisa; gambar selalu tampil utuh.' },
+    { k: 'ket', label: 'Keterangan singkat', jenis: 'paragraf', maks: 200 },
+    { k: 'tempat', label: 'Tampil di', jenis: 'pilih', wajib: true, indeks: true, pilihan: [['semua', 'Beranda, halaman PMBM, dan halaman lembaga'], ['beranda', 'Beranda saja'], ['lembaga', 'Halaman PMBM dan lembaga saja']] },
+    { k: 'tautan', label: 'Tautan khusus (boleh kosong)', jenis: 'url', indeks: true, bantuan: 'Kosong berarti membuka halaman pendaftaran lembaganya.' },
+    { k: 'mulai', label: 'Mulai tampil', jenis: 'tanggal', indeks: true, bantuan: 'Kosong berarti langsung tampil.' },
+    { k: 'sampai', label: 'Terakhir tampil', jenis: 'tanggal', indeks: true, bantuan: 'Kosong berarti tampil terus.' },
+    { k: 'urut', label: 'Urutan', jenis: 'angka', bantuan: 'Angka kecil tampil lebih dulu.' },
+  ],
+};
+
+/** Petugas yang dihubungi orang tua lewat WhatsApp. Aktifnya otomatis (tanggal) atau manual. */
+export const PETUGAS: Koleksi = {
+  id: 'petugas', nama: 'Petugas WhatsApp', satu: 'petugas', labelJudul: 'Nama petugas', urut: 'nomor', tanpaTanggal: true, ringkasDari: 'tugas', tingkat: PERAN.lembaga.tingkat,
+  bidang: [
+    { k: 'wa', label: 'Nomor WhatsApp', jenis: 'teks', wajib: true, maks: 20, indeks: true, bantuan: 'Mis. 0856-8817-934. Tombol di situs langsung membuka obrolan ke nomor ini.' },
+    { k: 'tugas', label: 'Bagian atau tugas', jenis: 'teks', maks: 80, indeks: true, bantuan: 'Mis. Panitia PMBM MI.' },
+    { k: 'aktif', label: 'Aktif', jenis: 'pilih', wajib: true, indeks: true, pilihan: [['otomatis', 'Otomatis, mengikuti tanggal di bawah'], ['nyala', 'Manual: selalu aktif'], ['mati', 'Manual: matikan dulu']] },
+    { k: 'mulai', label: 'Mulai melayani', jenis: 'tanggal', indeks: true, bantuan: 'Dipakai bila pilihan Aktif otomatis. Kosong berarti sudah melayani.' },
+    { k: 'sampai', label: 'Terakhir melayani', jenis: 'tanggal', indeks: true, bantuan: 'Dipakai bila pilihan Aktif otomatis. Kosong berarti seterusnya.' },
+    { k: 'jam', label: 'Jam layanan', jenis: 'teks', maks: 60, indeks: true, bantuan: 'Mis. Senin–Sabtu, 08.00–15.00 WIB. Tampil di samping nama.' },
+    { k: 'urut', label: 'Urutan', jenis: 'angka', bantuan: 'Angka kecil tampil lebih dulu.' },
+  ],
+};
+
 export const TAHAP: [string, string][] = [['baru', 'Baru masuk'], ['diverifikasi', 'Berkas diverifikasi'], ['diterima', 'Diterima'], ['cadangan', 'Cadangan'], ['ditolak', 'Tidak diterima']];
 
 export const PENDAFTAR: Koleksi = {
-  id: 'pendaftar', nama: 'Pendaftar PPDB', satu: 'pendaftar', labelJudul: 'Nama lengkap calon murid', urut: 'baru', privat: true, tingkat: PERAN.lembaga.tingkat,
+  id: 'pendaftar', nama: 'Pendaftar PMBM', satu: 'pendaftar', labelJudul: 'Nama lengkap calon murid', urut: 'baru', privat: true, tingkat: PERAN.lembaga.tingkat,
   bidang: [
     { k: 'tahap', label: 'Tahap', jenis: 'pilih', pilihan: TAHAP, wajib: true, indeks: true },
     { k: 'ppdb', label: 'Gelombang', jenis: 'teks', maks: 160, indeks: true },
@@ -317,5 +347,5 @@ export const TAGIHAN: Koleksi = {
   ],
 };
 
-export const KOLEKSI: Record<string, Koleksi> = { info: INFO, sdm: SDM, kabar: KABAR, galeri: GALERI, video: VIDEO, agenda: AGENDA, dokumen: DOKUMEN, karya: KARYA, buku: BUKU, ppdb: PPDB, pendaftar: PENDAFTAR, pesan: PESAN, penghargaan: PENGHARGAAN, kwitansi: KWITANSI, surat: SURAT, kop: KOP, siswa: SISWA, tagihan: TAGIHAN };
+export const KOLEKSI: Record<string, Koleksi> = { info: INFO, sdm: SDM, kabar: KABAR, galeri: GALERI, video: VIDEO, agenda: AGENDA, dokumen: DOKUMEN, karya: KARYA, buku: BUKU, ppdb: PPDB, banner: BANNER, petugas: PETUGAS, pendaftar: PENDAFTAR, pesan: PESAN, penghargaan: PENGHARGAAN, kwitansi: KWITANSI, surat: SURAT, kop: KOP, siswa: SISWA, tagihan: TAGIHAN };
 export const koleksi = (id: string): Koleksi | null => KOLEKSI[id] ?? null;

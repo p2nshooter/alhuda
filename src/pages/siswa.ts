@@ -20,6 +20,7 @@ export function masukSiswaPage(o: { galat?: string; nomor?: string; pesan?: stri
       <label><span>Tanggal lahir</span><input name="sandi" type="password" autocomplete="current-password" maxlength="40" required placeholder="mis. 30/04/2015 atau 300415"><small>Boleh ditulis 30/04/2015, 30-04-2015, 300415, atau 30 April 2015.</small></label>
       <button class="tbl tbl-emas" type="submit">Masuk</button>
     </form>
+    <p class="sw-kecil">Guru? <a href="/guru">Masuk di sini</a>.</p>
     <p class="sw-kecil">Belum bisa masuk? Hubungi wali kelas atau admin madrasah — data siswa diisi oleh lembaga. Siswa yang sudah lulus, pindah, atau keluar tidak dapat masuk lagi.</p>
     <div class="sw-bantu"><button class="tbl-tur" type="button" data-tur-mulai aria-label="Mulai tur cara masuk"><span aria-hidden="true">▶</span> Tur cara masuk</button></div>
     <a class="sw-panduan-taut" href="/siswa/panduan">📘 Panduan siswa: simulasi masuk, soal contoh, dan cara mengerjakan latihan →</a>

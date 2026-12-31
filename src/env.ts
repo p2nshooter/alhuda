@@ -14,6 +14,11 @@ export interface Env {
   MEDIA_BASE?: string;
   /** Rahasia tanda tangan sesi (secret Worker). */
   SESSION_SECRET?: string;
+  /** Email lembaga lewat Resend (secret Worker) dan domain alamatnya. */
+  RESEND_API_KEY?: string;
+  MAIL_DOMAIN?: string;
+  /** Hanya uji lokal: pengganti alamat api.resend.com. */
+  RESEND_BASE?: string;
   /** E-mail & sandi awal super admin (secret Worker, opsional). */
   OWNER_BOOTSTRAP_EMAIL?: string;
   OWNER_BOOTSTRAP_PASSWORD?: string;

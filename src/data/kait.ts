@@ -7,6 +7,7 @@
  *                  tagihan (Lunas/Sebagian/Belum) dihitung ulang dari situ.
  * Semua jalur penyimpanan (portal, sertifikat massal, impor, tagihan massal) memakai `simpanTerkait`.
  */
+import { bentrokGtk, lepasSemuaGtk, pasangGtk } from './gtk.ts';
 import { hapusSemuaLampiran, BERLAMPIRAN } from './lampiran.ts';
 import type { Store } from '../lib/store.ts';
 import { newId, sha256Hex } from '../lib/crypto.ts';
@@ -43,6 +44,7 @@ export async function sebelumSimpan(store: Store, def: Koleksi, id: string, d: R
     Object.assign(galat, await periksaPenjaga(store, id, d));
   }
   if (KOL_BERNOMOR.includes(def.id) && typeof d.nisn === 'string') d.nisn = digit(d.nisn);
+  if (def.id === 'sdm') Object.assign(galat, await bentrokGtk(store, id, d));
   if (def.id === 'tagihan' && !(Number(d.jumlah) > 0)) galat.jumlah = 'Jumlah harus lebih dari 0.';
   return galat;
 }
@@ -102,6 +104,7 @@ export async function simpanTerkait(store: Store, def: Koleksi, m: Masukan & { l
   const dok = await simpan(store, def, { ...masukan, id: lama?.id, idBaru: lama ? undefined : id, d }, now);
   if (KOL_BERNOMOR.includes(def.id)) await indeksNomor(store, def.id, dok, lama);
   if (def.id === 'kwitansi') await bayarTagihan(store, koleksi.tagihan, dok, lama);
+  if (def.id === 'sdm') await pasangGtk(store, dok, lama);
   return { dok };
 }
 
@@ -109,6 +112,7 @@ export async function hapusTerkait(store: Store, def: Koleksi, id: string, kolek
   const d = await hapus(store, def, id);
   if (!d) return null;
   if (def.id === 'siswa') await lepasPenjaga(store, d.id, d.d);
+  if (def.id === 'sdm') await lepasSemuaGtk(store, d);
   if (BERLAMPIRAN.has(def.id)) await hapusSemuaLampiran(store, def.id, d.id);
   if (KOL_BERNOMOR.includes(def.id) && teks(d.d.nisn)) await store.del(kunciNomor(teks(d.d.nisn), def.id, d.id));
   if (def.id === 'kwitansi') await bayarTagihan(store, koleksi.tagihan, d, d, true);

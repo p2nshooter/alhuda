@@ -7,7 +7,7 @@ import { bolehLoginGuru } from '../data/gtk.ts';
 import { ONLINE_MS, prefiksLembaga, rekapHari, hariWib, ringkasan } from '../data/kunjungan.ts';
 import { adaBaru, alamatPushSah, bacaCap, berhenti, hitungNotif, kunciPush, langganan, pengelolaUnit, tandaTinjau } from '../data/notif.ts';
 import { SUB_PANITIA, subUntuk } from '../lib/host.ts';
-import { petaTerakhir } from '../lib/arah.ts';
+import { petaTerakhir, PEMELIHARAAN } from '../lib/arah.ts';
 import { ikonUntuk, origin } from '../lib/render.ts';
 import { HARAMAIN_BAWAAN, haramainSitus, tautanYoutube } from '../data/haramain.ts';
 import { Hono } from 'hono';
@@ -256,7 +256,7 @@ portal.get('/portal', async (c) => {
   const hitung = await hitungMasuk(c);
   // Direct link yang sedang menyala untuk alamat yang boleh dilihat pengelola ini (tombolnya di portal Media Bahari).
   const pusat = c.env.CANONICAL_HOST?.trim() ?? '';
-  const pindah = Object.entries(petaTerakhir()).filter(([h]) => (h === pusat ? lingkupSemua(u) : units.some((x) => `${subUntuk(x.slug)}.${pusat}` === h)));
+  const pindah = Object.entries(petaTerakhir()).filter(([h, t]) => t !== PEMELIHARAAN && (h === pusat ? lingkupSemua(u) : units.some((x) => `${subUntuk(x.slug)}.${pusat}` === h)));
   const nama = (s: string) => (s === 'yayasan' ? 'Yayasan' : units.find((x) => x.slug === s)?.singkat ?? s);
   const body = html`
   <section class="p-sambut p-kartu"><div><p class="kicker">Assalamu’alaikum</p><h2>${u.nama}</h2><p>${PERAN[u.peran].ket}</p></div>

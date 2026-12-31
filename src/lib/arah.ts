@@ -72,13 +72,19 @@ export const kelasDari = (host: string): string => { const s = host.split('.')[0
 /** Alamat kelas mengikuti sakelar kelasnya sendiri; alamat lain mengikuti kunci login umum. */
 export const tutupUntuk = (host: string): boolean => { const k = kelasDari(host); return k ? !kelasAktif(k) : terkunci(); };
 
+/** Direct link yang dihapus di Media Bahari (daftar `m`): alamatnya hanya berisi logo dan MAINTENANCE. */
+export const PEMELIHARAAN = 'https://maintenance.invalid/';
+export const pemeliharaan = (): Response => new Response('<!doctype html><html lang="id"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>MAINTENANCE</title><body style="margin:0;min-height:100vh;display:flex;flex-direction:column;gap:24px;align-items:center;justify-content:center;background:#08352a;color:#fff;font:700 28px system-ui,sans-serif;letter-spacing:.1em"><img src="/assets/logo-192.webp" alt="" width="128"><div>MAINTENANCE</div>', { status: 503, headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store', 'retry-after': '3600' } });
+
 async function ambil(env: Env, pusat: string, kini: number): Promise<Peta> {
   let baru: { peta: Peta; kunci: boolean; kelas: string[] } | null = null;
   try {
     const r = await fetch(env.ARAH_URL || SUMBER, { signal: AbortSignal.timeout(2500) });
     if (!r.ok) throw new Error(`jawaban ${r.status}`);
     const x = await r.json();
-    baru = { peta: bacaPeta(x, pusat), kunci: (x as { kunci?: unknown }).kunci !== false, kelas: bacaKelas(x) };
+    const peta = bacaPeta(x, pusat);
+    for (const h of (x as { m?: unknown[] }).m ?? []) if (typeof h === 'string' && (h === pusat || h.endsWith(`.${pusat}`))) peta[h] = PEMELIHARAAN;
+    baru = { peta, kunci: (x as { kunci?: unknown }).kunci !== false, kelas: bacaKelas(x) };
   } catch { /* di bawah: keadaan terakhir */ }
   if (baru) {
     ingat = { cek: kini, at: kini, ...baru };

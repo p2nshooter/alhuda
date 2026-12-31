@@ -245,3 +245,26 @@ html.js .kartu-isi.muncul.tampak,html.js .kartu-album.muncul.tampak,html.js .kar
 .terkirim .nomor{font-size:1.35rem;letter-spacing:.08em}
 .prosa .berkas-cek,.berkas-cek{display:grid;gap:.25rem;margin:.6rem 0;padding:0;list-style:none;font-size:.92rem}
 .berkas-cek li.ada{font-weight:700}
+
+/* SPMB beranda */
+.spmb{padding:2.5rem 0}
+.spmb .wadah{display:grid;gap:1rem}
+.spmb-spanduk{display:grid;justify-items:center;text-align:center;gap:.35rem;padding:2.2rem 1.2rem;border-radius:28px;border:2px solid var(--e500);background:radial-gradient(120% 140% at 50% 0,#17714b,#073b27);color:#fff8e1;box-shadow:inset 0 0 0 6px #073b27,inset 0 0 0 7px rgba(243,217,139,.55)}
+.spmb-spanduk img{border-radius:22px;background:#fffaf0;padding:6px}
+.spmb-spanduk p{margin:0}
+.spmb-arab{font-family:var(--f-arab);font-size:1.8rem;color:#f3d98b}
+.spmb-moto{font-weight:800;letter-spacing:.2em;text-transform:uppercase;font-size:.74rem;color:#f3d98b}
+.spmb-spanduk h2{margin:0;font-family:var(--f-judul);font-size:clamp(2rem,7vw,3.2rem);line-height:1.12;color:#fff}
+.spmb-tahun{padding:.4rem 1.1rem;border-radius:999px;background:#9b1c1f;border:1px solid #f3d98b;font-weight:700;font-size:.86rem}
+.spmb-kabar{padding:1.2rem 1.4rem;border-radius:20px;border:1px solid var(--e300);border-left:6px solid var(--e500);background:var(--permukaan);line-height:1.65}
+.spmb-kabar strong{font-family:var(--f-judul);font-size:1.3rem}
+.spmb-aksi{display:flex;flex-wrap:wrap;gap:.6rem;margin:0}
+.spmb-kisi{display:grid;gap:1rem;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));align-items:start}
+.spmb-kartu{display:flex;flex-direction:column;width:100%;max-width:420px;justify-self:center;overflow:hidden;border-radius:22px;border:1px solid var(--garis);background:var(--permukaan);color:var(--tinta);text-decoration:none;box-shadow:var(--bayang)}
+.spmb-kartu img,.spmb-poster{display:block;width:100%;aspect-ratio:3/4;object-fit:cover}
+.spmb-poster{display:flex;flex-direction:column;justify-content:center;gap:.8rem;padding:1.2rem;text-align:center;background:radial-gradient(120% 120% at 50% 0,#17714b,#073b27);color:#fff8e1}
+.spmb-poster i{font-style:normal;font-weight:800;letter-spacing:.14em;font-size:.8rem;color:#f3d98b}
+.spmb-poster b{font-family:var(--f-judul);font-size:2.1rem;line-height:1.15}
+.spmb-poster em{color:#f3d98b}
+.spmb-ket{display:grid;gap:.25rem;padding:.9rem 1.1rem}
+.spmb-ket u{text-decoration:none;font-weight:800;color:var(--z500)}

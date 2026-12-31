@@ -29,6 +29,7 @@ import { jenjangDariSlug, petaPelajaranSisip, pitaPustaka, rakSisipUnit, rakUntu
 import { daftar, type IxItem } from './data/koleksi.ts';
 import { videoKanal } from './data/yt.ts';
 import { bagianUnit, beritaBeranda, organYayasan } from './pages/sisipan.ts';
+import { spmbBeranda } from './pages/konten.ts';
 import { formSaran } from './pages/saran.ts';
 import { saran } from './routes/saran.ts';
 import { soal } from './routes/soal.ts';
@@ -124,7 +125,7 @@ app.get('/', async (c) => {
     path: '/', aktif: 'beranda',
     title: `${s.nama} — Pendidikan Islam Terpadu di Sukakarya, Bekasi`,
     desc: s.deskripsi,
-    body: berandaPage(s, units, raw(beritaBeranda(x, kabar.filter(aktif).slice(0, 3), galeri.filter(aktif).slice(0, 4), ppdb.filter(aktif)).s + etalaseSertifikat(x, prestasi.filter(aktif), CONTOH_SERTIFIKAT).s + pitaPustaka(pilihanPustaka, topBaca, x).s + pitaAplikasi(s).s)), css: [...IBADAH_CSS, 'pustaka.css'], js: [...IBADAH_JS, 'pustaka.js'],
+    body: berandaPage(spmbBeranda(x, ppdb.filter(aktif)), s, units, raw(beritaBeranda(x, kabar.filter(aktif).slice(0, 3), galeri.filter(aktif).slice(0, 4), []).s + etalaseSertifikat(x, prestasi.filter(aktif), CONTOH_SERTIFIKAT).s + pitaPustaka(pilihanPustaka, topBaca, x).s + pitaAplikasi(s).s)), css: [...IBADAH_CSS, 'pustaka.css'], js: [...IBADAH_JS, 'pustaka.js'],
     jsonLd: [{ '@context': 'https://schema.org', '@type': 'WebSite', name: s.nama, alternateName: s.singkatan, url: `${origin(c)}/`, inLanguage: 'id' }],
   });
 });

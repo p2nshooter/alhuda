@@ -33,8 +33,9 @@ import { videoKanal } from './data/yt.ts';
 import { bagianUnit, beritaBeranda, organYayasan } from './pages/sisipan.ts';
 import { pmbmBeranda, pmbmLembaga } from './pages/pmbm.ts';
 import { isiPmbm } from './data/pmbm.ts';
-import { alamatLembaga, dilayani, slugDariSub, subDari, SUB_PANITIA } from './lib/host.ts';
+import { alamatLembaga, dilayani, slugDariSub, subDari, KELAS, SUB_PANITIA } from './lib/host.ts';
 import { pintuLogin, pusatPindah, terkunci } from './lib/arah.ts';
+import { halamanKelas } from './routes/kelas.ts';
 import { ikonUntuk, loginTutup } from './lib/render.ts';
 import { formSaran } from './pages/saran.ts';
 import { saran } from './routes/saran.ts';
@@ -69,7 +70,7 @@ app.use('*', async (c, next) => {
     if (sub === 'spmb') return c.redirect(`https://${SUB_PANITIA}.${canonical}${url.pathname}${url.search}`, 302);
     if (sub === SUB_PANITIA) c.set('sub', sub);
     else {
-      const slug = slugDariSub(sub, (await listUnits(c.get('store'))).map((u) => u.slug));
+      const slug = KELAS.test(sub) ? `${sub.slice(1)}-al-huda` : slugDariSub(sub, (await listUnits(c.get('store'))).map((u) => u.slug));
       if (!slug) return c.redirect(`https://${canonical}/`, 302);
       c.set('sub', sub); c.set('lembaga', slug);
     }
@@ -81,8 +82,9 @@ app.use('*', async (c, next) => {
     } else if (!dilayani(url.pathname, sub)) return c.redirect(`https://${canonical}${url.pathname}${url.search}`, 302);
   }
   // Login ditutup dari Media Bahari: tidak ada halaman masuk, dan yang sudah masuk pun berhenti.
-  if (terkunci() && pintuLogin(url.pathname, sub) && !BERKAS_APLIKASI.test(url.pathname)) return loginTutup(c);
-  await next();
+  const kelas = KELAS.test(sub) && url.pathname === '/' ? sub : '';
+  if (terkunci() && (kelas || pintuLogin(url.pathname, sub)) && !BERKAS_APLIKASI.test(url.pathname)) return loginTutup(c);
+  if (kelas) c.res = await halamanKelas(c, kelas); else await next();
   const hd = c.res.headers;
   hd.set('X-Content-Type-Options', 'nosniff');
   hd.set('Referrer-Policy', 'strict-origin-when-cross-origin');

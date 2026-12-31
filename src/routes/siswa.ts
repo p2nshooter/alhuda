@@ -45,7 +45,7 @@ function rahasia(c: Ctx): string {
 /** Sidik data masuk: berubah bila admin mengganti NISN/NIS/tanggal lahir → sesi lama gugur. */
 const sidik = async (d: Dok) => (await sha256Hex(`${d.d.nisn ?? ''}|${d.d.nis ?? ''}|${d.d.tanggalLahir ?? ''}`)).slice(0, 16);
 
-async function mulaiSesi(c: Ctx, d: Dok): Promise<void> {
+export async function mulaiSesi(c: Ctx, d: Dok): Promise<void> {
   const body = b64url(new TextEncoder().encode(JSON.stringify({ s: d.id, h: await sidik(d), x: Date.now() + JAM * 3_600_000 } satisfies Muatan)));
   setCookie(c, KUE, `${body}.${await hmac(rahasia(c), body)}`, { path: '/', secure: true, httpOnly: true, sameSite: 'Lax', maxAge: JAM * 3600 });
 }

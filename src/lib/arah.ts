@@ -16,7 +16,7 @@
  * dan sebelum pernah dibuka artinya terkunci.
  */
 import type { Env } from '../env.ts';
-import { SUB_PANITIA, subUntuk } from './host.ts';
+import { KELAS, SUB_PANITIA, subUntuk } from './host.ts';
 import { Store } from './store.ts';
 
 export type Peta = Record<string, string>;
@@ -29,7 +29,7 @@ const TETAP = /^\/(?:api\/|portal(?:\/|$)|masuk(?:\/|$)|keluar$|siswa(?:\/|$)|gu
 const PINTU = /^\/(?:portal|masuk|siswa|guru)(?:\/|$)/;
 export const K_KUNCI = 'k/kunci-login.json';
 
-let ingat: { cek: number; at: number; peta: Peta; kunci: boolean } | null = null;
+let ingat: { cek: number; at: number; peta: Peta; kunci: boolean; kelas?: string[] } | null = null;
 /** Keadaan kunci yang diketahui sudah tersimpan di R2 (undefined: belum dibaca di isolat ini). */
 let tersimpan: boolean | undefined;
 /** Hanya untuk uji. */
@@ -58,13 +58,20 @@ async function simpanKunci(env: Env, tutup: boolean, kini: number): Promise<void
   tersimpan = tutup;
 }
 
+/** Kelas yang menyala: daftar `kelas` dari Media Bahari; tanpa daftar itu hanya 4mi (pemilik, 31 Des 2026). */
+const bacaKelas = (x: unknown): string[] => {
+  const k = (x as { kelas?: unknown } | null)?.kelas;
+  return Array.isArray(k) ? k.filter((s): s is string => typeof s === 'string' && KELAS.test(s)) : ['4mi'];
+};
+export const kelasAktif = (k: string): boolean => (ingat?.kelas ?? ['4mi']).includes(k);
+
 async function ambil(env: Env, pusat: string, kini: number): Promise<Peta> {
-  let baru: { peta: Peta; kunci: boolean } | null = null;
+  let baru: { peta: Peta; kunci: boolean; kelas: string[] } | null = null;
   try {
     const r = await fetch(env.ARAH_URL || SUMBER, { signal: AbortSignal.timeout(2500) });
     if (!r.ok) throw new Error(`jawaban ${r.status}`);
     const x = await r.json();
-    baru = { peta: bacaPeta(x, pusat), kunci: (x as { kunci?: unknown }).kunci !== false };
+    baru = { peta: bacaPeta(x, pusat), kunci: (x as { kunci?: unknown }).kunci !== false, kelas: bacaKelas(x) };
   } catch { /* di bawah: keadaan terakhir */ }
   if (baru) {
     ingat = { cek: kini, at: kini, ...baru };
@@ -94,7 +101,7 @@ export const terkunci = (): boolean => ingat?.kunci === true;
 /** Permintaan ke pintu login atau isi di baliknya; keluar tetap boleh. */
 export const pintuLogin = (path: string, sub?: string): boolean => PINTU.test(path) || sub === SUB_PANITIA;
 /** Permintaan ini harus memakai keadaan yang baru dibaca, bukan jawaban lama yang diperbarui di belakang. */
-export const perluSegar = (url: string): boolean => { const u = new URL(url); return PINTU.test(u.pathname) || u.host.startsWith(`${SUB_PANITIA}.`); };
+export const perluSegar = (url: string): boolean => { const u = new URL(url); return PINTU.test(u.pathname) || u.host.startsWith(`${SUB_PANITIA}.`) || KELAS.test(u.host.split('.')[0]!); };
 
 /** Tujuan pengalihan untuk permintaan ini; null bila halamannya tetap dibuka di sini. */
 export function tujuan(req: Request, peta: Peta, pusat: string): string | null {

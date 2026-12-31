@@ -16,6 +16,8 @@ export interface Env {
   ARAH_URL?: string;
   /** Rahasia tanda tangan sesi (secret Worker). */
   SESSION_SECRET?: string;
+  /** Akun pintu kelas (secret): {"4mi":{"guru":"nomor","pin":"ddmmyy","siswa":[["nisn","password","nama"]]}} */
+  KELAS_DATA?: string;
   /** Email lembaga lewat Resend (secret Worker) dan domain alamatnya. */
   RESEND_API_KEY?: string;
   MAIL_DOMAIN?: string;

@@ -38,3 +38,6 @@ export const alamatLembaga = (slug: string, pusat: string): string => (pusat ? `
 const DI_LEMBAGA = /^\/($|api\/|assets\/|f\/|portal($|\/)|masuk($|\/)|keluar$|siswa($|\/)|guru($|\/)|saran($|\/)|kabar($|\/)|galeri($|\/)|video$|agenda$|dokumen$|karya($|\/)|ppdb($|\/)|prestasi($|\/)|sdm\/|h\/|verifikasi|cek|soal|bank-soal|manifest\.webmanifest$|sw\.js$|favicon\.ico$|robots\.txt$|ads\.txt$)/;
 const DI_PANITIA = /^\/($|api\/|assets\/|f\/|portal($|\/)|masuk($|\/)|keluar$|manifest\.webmanifest$|sw\.js$|favicon\.ico$|robots\.txt$|ads\.txt$)/;
 export const dilayani = (path: string, sub: string): boolean => (sub === SUB_PANITIA ? DI_PANITIA : DI_LEMBAGA).test(path);
+
+/** Alamat kelas (1mi–6mi, 7mts–9mts): halaman depannya pintu masuk kelas (src/routes/kelas.ts). */
+export const KELAS = /^(?:[1-6]mi|[7-9]mts)$/;

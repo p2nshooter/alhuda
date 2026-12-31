@@ -206,3 +206,31 @@
 @media (max-width:520px){.sw-maju-isi{justify-content:center}}
 .gm-pin{margin:1.2rem auto 0;max-width:320px;color:#123;background:#fffdf5;border-radius:24px;padding:1rem}
 .sw-masuk-kartu .sw-kecil a{color:#ecd990}
+/* Pintu kelas: pilihan Siswa/Guru dan halaman akun siswa untuk guru (tanpa JavaScript). */
+.sw-tab{display:grid;grid-template-columns:1fr 1fr;gap:.3rem;margin:.7rem 0 1.3rem;padding:.3rem;border-radius:999px;background:rgba(2,22,15,.5);border:1px solid rgba(236,217,144,.25)}
+.sw-tab a{padding:.55rem .8rem;border-radius:999px;font-size:.92rem;font-weight:700;color:#c6dccd;text-decoration:none}
+.sw-tab a[aria-current]{background:var(--emas-grad);color:#241a00}
+.sw-masuk-kartu.sw-guru{width:min(100%,600px);padding-inline:1.2rem}
+.sw-beres{background:rgba(22,163,74,.2);border:1px solid rgba(134,239,172,.45);color:#d9fbe4}
+.sw-ringkas{margin:1.4rem 0 0;padding-bottom:.7rem;text-align:left;border-bottom:1px solid rgba(236,217,144,.45)}
+.sw-ringkas h2{margin:0;font-size:1.35rem;color:#fff9e3}
+.sw-ringkas p{margin:.15rem 0 0;font-size:.84rem;color:#a9c4b3}
+.sw-daftar{list-style:none;margin:0 0 1.2rem;padding:0;text-align:left}
+.sw-daftar>li{border-bottom:1px solid rgba(236,217,144,.16)}
+.sw-daftar summary{list-style:none;cursor:pointer}
+.sw-daftar summary::-webkit-details-marker{display:none}
+.sw-daftar>li>details>summary{display:grid;grid-template-columns:1fr auto;gap:.15rem .8rem;align-items:center;padding:.8rem .1rem}
+.sw-daftar b{font-size:.98rem;line-height:1.35;color:#fff9e3}
+.sw-akun{grid-column:1;font-size:.82rem;color:#a9c4b3;font-variant-numeric:tabular-nums}
+.sw-akun strong{color:#ecd990;letter-spacing:.05em}
+.sw-tanda{grid-column:2;grid-row:1/3;padding:.35rem .85rem;border-radius:999px;border:1px solid rgba(236,217,144,.35);font-size:.8rem;font-weight:700;color:#ecd990}
+.sw-daftar details[open]>summary .sw-tanda{background:rgba(236,217,144,.16)}
+.sw-daftar .sw-form{padding:.2rem .1rem 1.1rem}
+.sw-dua{display:grid;grid-template-columns:1fr 1fr;gap:.6rem}
+.sw-dua input{width:100%;min-width:0}
+.sw-hapus summary{padding:.3rem 0;font-size:.84rem;font-weight:700;color:#ffb4b8;text-align:center}
+.sw-bahaya{width:100%;margin-top:.4rem;padding:.7rem 1rem;border-radius:999px;border:1px solid rgba(241,169,173,.55);background:rgba(200,32,43,.22);color:#ffe3e4;font:700 .9rem var(--f-isi);cursor:pointer}
+.sw-lipat{margin:.6rem 0;padding:0 1rem;text-align:left;border-radius:18px;border:1px solid rgba(236,217,144,.25);background:rgba(2,22,15,.3)}
+.sw-lipat>summary{padding:.9rem 0;font-weight:700;color:#ecd990;cursor:pointer}
+.sw-lipat .sw-form{padding-bottom:1.1rem}
+.sw-kaki{display:flex;flex-wrap:wrap;justify-content:center;gap:.6rem;margin-top:1.3rem}

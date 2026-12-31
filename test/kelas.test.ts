@@ -19,12 +19,52 @@ test('pintu kelas: sakelar per kelas, terpisah dari kunci umum dan direct link',
   assert.match((await minta('1mi')).teks, /belum dibuka/);
   assert.equal((await minta('4mi', { sebagai: 'siswa', nisn: '1234567890', sandi: 'salah' })).status, 400);
   assert.match((await minta('4mi', { sebagai: 'siswa', nisn: '1234567890', sandi: 'abc123' })).teks, /CONTOH/);
-  assert.match((await minta('4mi', { sebagai: 'guru', pin: '010203' })).teks, /CONTOH/);
+  assert.equal((await minta('4mi', { sebagai: 'guru', pin: '010203' })).status, 303);
   const umum = await app.fetch(new Request('https://4mi.yapida.sch.id/siswa/masuk', { method: 'POST' }), env);
   assert.equal(umum.status, 303);
   aturIngatan({}, Date.now(), false, []); // kelas dimatikan, kunci umum terbuka
   assert.match((await minta('4mi', { sebagai: 'siswa', nisn: '1234567890', sandi: 'abc123' })).teks, /belum dibuka/);
   assert.equal((await app.fetch(new Request('https://4mi.yapida.sch.id/siswa'), env)).status, 503);
   assert.equal(tujuan(new Request('https://4mi.yapida.sch.id/'), { '4mi.yapida.sch.id': 'https://mediabahari.id/' }, 'yapida.sch.id'), null);
+  aturIngatan(null);
+});
+
+test('guru kelas: lihat, tambah, ubah, hapus akun siswa, dan ganti PIN', async () => {
+  aturIngatan({}, Date.now(), false, ['4mi']);
+  const e = { ...env, DATA: new FakeR2(), KELAS_PIN: JSON.stringify({ '4mi': '040506' }) } as unknown as Env;
+  const asal = 'https://4mi.yapida.sch.id';
+  const kirim = (isi?: Record<string, string>, kuki = '', q = '', origin = asal) =>
+    app.fetch(new Request(`${asal}/${q}`, isi ? { method: 'POST', body: new URLSearchParams(isi), headers: { origin, cookie: kuki } } : { headers: { cookie: kuki } }), e);
+  const tiket = (r: Response) => r.headers.get('set-cookie')!.split(';')[0]!;
+  const guru = async (isi: Record<string, string>, kuki: string) => (await kirim({ sebagai: 'guru', ...isi }, kuki)).status;
+  const siswa = async (nisn: string, sandi: string) => (await kirim({ sebagai: 'siswa', nisn, sandi })).status;
+
+  assert.equal((await kirim({ sebagai: 'guru', pin: '010203' })).status, 400); // KELAS_PIN mengalahkan PIN di KELAS_DATA
+  const masuk = await kirim({ sebagai: 'guru', pin: '040506' });
+  assert.equal(masuk.status, 303);
+  const kuki = tiket(masuk);
+  const lihat = async (k = kuki) => (await kirim(undefined, k, '?sebagai=guru')).text();
+  assert.match(await lihat(), /ABC123/);
+  assert.doesNotMatch(await lihat(''), /ABC123/); // tanpa tiket hanya formulir PIN
+
+  assert.equal(await guru({ aksi: 'tambah', nama: 'DUA', nisn: '0099', sandi: 'rahasia' }, kuki), 303);
+  assert.equal(await siswa('99', 'RAHASIA'), 200); // nol di depan dan huruf besar/kecil tidak dibedakan
+  assert.equal(await guru({ aksi: 'tambah', nama: 'KEMBAR', nisn: '99', sandi: 'lain1' }, kuki), 400);
+  const id = /name="id" value="(m[^"]+)"/.exec(await lihat())![1]!;
+  assert.equal(await guru({ aksi: 'ubah', id, nama: 'DUA', nisn: '0099', sandi: 'BARU99' }, kuki), 303);
+  assert.equal(await siswa('99', 'rahasia'), 400);
+  assert.equal(await siswa('99', 'baru99'), 200);
+  assert.equal(await guru({ aksi: 'hapus', id }, ''), 400); // tanpa tiket tidak bisa
+  assert.equal((await kirim({ sebagai: 'guru', aksi: 'hapus', id }, kuki, '', 'https://lain.example')).status, 403);
+  assert.equal(await siswa('99', 'baru99'), 200);
+  assert.equal(await guru({ aksi: 'hapus', id }, kuki), 303);
+  assert.equal(await siswa('99', 'baru99'), 400);
+
+  const ganti = await kirim({ sebagai: 'guru', aksi: 'pin', pin: '778899' }, kuki);
+  assert.equal(ganti.status, 303);
+  assert.doesNotMatch(await lihat(), /ABC123/); // tiket lama mati
+  assert.match(await lihat(tiket(ganti)), /ABC123/);
+  assert.equal((await kirim({ sebagai: 'guru', pin: '040506' })).status, 400);
+  assert.equal((await kirim({ sebagai: 'guru', pin: '778899' })).status, 303);
   aturIngatan(null);
 });

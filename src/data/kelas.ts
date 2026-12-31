@@ -1,0 +1,44 @@
+/**
+ * Akun pintu kelas. Benihnya secret Worker KELAS_DATA; sesudah guru mengubah sesuatu, yang berlaku salinan di R2 privat
+ * (k/kelas-<kelas>.json). Password disimpan apa adanya (keputusan pemilik) supaya guru bisa melihat dan mengubahnya.
+ * Akun dan PIN tidak pernah ditulis di repo publik ini.
+ */
+import type { Env } from '../env.ts';
+import type { Store } from '../lib/store.ts';
+import { cariGuru } from './gtk.ts';
+
+export interface Murid { id: string; n: string; s: string; nama: string }
+export interface AkunKelas { siswa: Murid[]; pin?: string }
+type Benih = { guru?: string; pin?: string; siswa?: [nisn: string, sandi: string, nama: string][] };
+
+const kunci = (k: string) => `k/kelas-${k}.json`;
+const peta = <T>(json: string | undefined): Record<string, T> => { try { return JSON.parse(json || '{}') as Record<string, T>; } catch { return {}; } };
+const benih = (env: Env, k: string): Benih => peta<Benih>(env.KELAS_DATA)[k] ?? {};
+const dariBenih = (b: Benih): AkunKelas => ({ siswa: (b.siswa ?? []).map(([n, s, nama], i) => ({ id: `a${i + 1}`, n: String(n ?? ''), s: String(s ?? ''), nama: String(nama ?? '') })) });
+
+/** NISN dibandingkan tanpa tanda baca dan tanpa nol di depan (daftar dari tabel sering kehilangan nol itu). */
+export const nomor = (v: string) => v.replace(/\D/g, '').replace(/^0+/, '');
+/** Password tidak membedakan huruf besar dan kecil. */
+export const rata = (v: string) => v.trim().toUpperCase();
+
+export const akunKelas = async (env: Env, store: Store, k: string): Promise<AkunKelas> =>
+  (await store.get<AkunKelas>(kunci(k))) ?? dariBenih(benih(env, k));
+
+/** Ubah akun satu kelas; `ubah` mengembalikan pesan galat, atau '' bila perubahan boleh disimpan. */
+export async function ubahKelas(env: Env, store: Store, k: string, ubah: (a: AkunKelas) => string): Promise<string> {
+  let galat = '';
+  await store.cas<AkunKelas>(kunci(k), (lama) => {
+    const a = lama ?? dariBenih(benih(env, k));
+    galat = ubah(a);
+    return galat ? null : a;
+  }, 'Akun kelas');
+  return galat;
+}
+
+/** PIN guru: yang diganti guru di halaman kelas, lalu secret KELAS_PIN, lalu KELAS_DATA, terakhir tanggal lahir DDMMYY. */
+export async function pinGuru(env: Env, store: Store, k: string, a: AkunKelas): Promise<{ pin: string; nama: string }> {
+  const b = benih(env, k);
+  const g = b.guru ? await cariGuru(store, b.guru, async () => undefined) : null;
+  const t = /^\d\d(\d\d)-(\d\d)-(\d\d)$/.exec(String(g?.d.tanggalLahir ?? ''));
+  return { pin: a.pin || peta<string>(env.KELAS_PIN)[k] || b.pin || (t ? `${t[3]}${t[2]}${t[1]}` : ''), nama: g?.judul ?? '' };
+}

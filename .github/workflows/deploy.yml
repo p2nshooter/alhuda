@@ -149,6 +149,12 @@ jobs:
         run: |
           if [ -n "$KELAS_DATA" ]; then printf '%s' "$KELAS_DATA" | npx wrangler secret put KELAS_DATA >/dev/null; echo "KELAS_DATA: dipasang"; fi
 
+      - name: KELAS_PIN disalin ke Worker bila ada
+        env:
+          KELAS_PIN: ${{ secrets.KELAS_PIN }}
+        run: |
+          if [ -n "$KELAS_PIN" ]; then printf '%s' "$KELAS_PIN" | npx wrangler secret put KELAS_PIN >/dev/null; echo "KELAS_PIN: dipasang"; fi
+
       # Kunci email (Resend) hanya disalin bila pemilik sudah mengisinya di secret GitHub repo ini.
       - name: RESEND_API_KEY disalin ke Worker bila ada
         env:

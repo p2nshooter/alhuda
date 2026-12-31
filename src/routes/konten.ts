@@ -2,7 +2,8 @@
 import { infoPage } from '../pages/info.ts';
 import { rentangInfo } from '../data/site.ts';
 import { Hono } from 'hono';
-import type { Ctx, HonoEnv } from '../lib/session.ts';
+import { nanti, type Ctx, type HonoEnv } from '../lib/session.ts';
+import { adaBaru, pemeriksaPendaftar, pengelolaUnit } from '../data/notif.ts';
 import { asalSama } from '../lib/session.ts';
 import { bersihTeks, kirimSaran, MAKS_ISI, URUT_KATEGORI, type KategoriSaran } from '../data/saran.ts';
 import { crumbs } from '../pages/layout.ts';
@@ -14,6 +15,7 @@ import { BERKAS_RE, VIDEO_RE } from '../data/koleksi.ts';
 import { newId } from '../lib/crypto.ts';
 import { KUOTA_PUBLIK, periksaSemua, petaLampiran, simpanLampiran, terpakai, untukOrangTua, type BerkasSiap, type PetaLampiran } from '../data/lampiran.ts';
 import { videoKanal } from '../data/yt.ts';
+import { bannerTampil, isiPmbm, petugasAktif, statusPpdb } from '../data/pmbm.ts';
 import { limit } from '../lib/ratelimit.ts';
 import { polos, ringkas } from '../lib/text.ts';
 import {
@@ -33,6 +35,7 @@ export function publikDok(kol: string, slug: string): string {
     case 'agenda': return `/agenda#${slug}`;
     case 'info': return `/informasi#${slug}`;
     case 'dokumen': return `/dokumen#${slug}`;
+    case 'banner': case 'petugas': return '/ppdb';
     default: return '/';
   }
 }
@@ -41,7 +44,8 @@ async function vctx(c: Ctx): Promise<VCtx> {
   return { media: media(c), kecil, units: await listUnits(c.get('store')) };
 }
 const pilihLembaga = (c: Ctx, x: VCtx) => {
-  const q = c.req.query('lembaga') ?? '';
+  // Di alamat lembaga (mi.yapida.sch.id) daftar isi otomatis milik lembaga itu.
+  const q = c.req.query('lembaga') ?? c.get('lembaga') ?? '';
   return q === 'yayasan' || x.units.some((u) => u.slug === q) ? q : '';
 };
 const unitAda = (items: IxItem[]) => new Set(items.map((it) => it.u));
@@ -129,7 +133,7 @@ konten.get('/informasi', async (c) => {
 konten.get('/agenda', async (c) => {
   const x = await vctx(c);
   const { semua, pilih, items } = await daftarPublik(c, 'agenda', x, 300);
-  return render(c, { path: pilih ? `/agenda?lembaga=${pilih}` : '/agenda', aktif: 'kabar', title: 'Agenda Kegiatan — Yayasan Al-Huda Yapida', desc: 'Jadwal pengajian, ujian, wisuda, PPDB, dan kegiatan lain di lingkungan Yayasan Al-Huda Yapida, Sukakarya, Bekasi.', body: agendaPage(x, items, pilih, unitAda(semua)), jsonLd: [crumbs(origin(c), [['Agenda', '/agenda']])] });
+  return render(c, { path: pilih ? `/agenda?lembaga=${pilih}` : '/agenda', aktif: 'kabar', title: 'Agenda Kegiatan — Yayasan Al-Huda Yapida', desc: 'Jadwal pengajian, ujian, wisuda, PMBM, dan kegiatan lain di lingkungan Yayasan Al-Huda Yapida, Sukakarya, Bekasi.', body: agendaPage(x, items, pilih, unitAda(semua)), jsonLd: [crumbs(origin(c), [['Agenda', '/agenda']])] });
 });
 
 konten.get('/dokumen', async (c) => {
@@ -159,17 +163,21 @@ konten.get('/karya/:slug', async (c) => {
 
 konten.get('/ppdb', async (c) => {
   const x = await vctx(c);
-  const items = aktifSaja(x, await daftar(c.get('store'), 'ppdb', { tayang: true, limit: 200 }));
-  return render(c, { path: '/ppdb', aktif: 'ppdb', title: 'PPDB 2027/2028 RA, MI, MTs & Pesantren Al Huda Sukakarya', desc: 'Penerimaan murid baru RA, MI, MTs, pondok pesantren, dan TPQ Al Huda di bawah Yayasan Al-Huda Yapida, Sukakarya, Bekasi: jadwal, syarat, biaya, dan formulir daring.', body: ppdbIndex(x, items), jsonLd: [crumbs(origin(c), [['PPDB', '/ppdb']])] });
+  const semua = await isiPmbm(c.get('store'));
+  const milik = (items: IxItem[], bersama = false) => aktifSaja(x, items).filter((it) => !c.get('lembaga') || it.u === c.get('lembaga') || (bersama && it.u === 'yayasan'));
+  const isi = { ...semua, ppdb: milik(semua.ppdb), banner: milik(semua.banner), petugas: milik(semua.petugas, true) };
+  const tahun = String(isi.ppdb[0]?.x?.tahun ?? '');
+  return render(c, { path: '/ppdb', aktif: 'ppdb', title: `PMBM ${tahun} RA, MI, MTs Al Huda Sukakarya`.replace(/ {2,}/g, ' '), desc: 'Penerimaan murid baru RA, MI, MTs, dan lembaga lain di bawah Yayasan Al-Huda Yapida, Sukakarya, Bekasi: jadwal, persyaratan, pendaftaran online, dan WhatsApp petugas.', body: ppdbIndex(x, isi), jsonLd: [crumbs(origin(c), [['PMBM', '/ppdb']])] });
 });
 
-const ppdbHal = async (c: Ctx, d: Dok, o: Parameters<typeof ppdbDetail>[2], status: 200 | 201 | 400 = 200) => {
+const ppdbHal = async (c: Ctx, d: Dok, o: Omit<Parameters<typeof ppdbDetail>[2], 'atur'>, status: 200 | 201 | 400 = 200) => {
   const x = await vctx(c);
+  const isi = await isiPmbm(c.get('store'));
   const kelas = d.unit === 'yayasan' ? [] : (await getUnit(c.get('store'), d.unit))?.kelas;
-  return render(c, { path: `/ppdb/${d.slug}`, aktif: 'ppdb', title: `${d.judul} — Pendaftaran Murid Baru`.slice(0, 90), desc: ringkas(String(d.d.ringkasan ?? ''), 200), body: ppdbDetail(x, d, { ...o, kelas }), noStore: status !== 200, noAds: d.d.formulir === true, js: ['lampiran.js'], jsonLd: [crumbs(origin(c), [['PPDB', '/ppdb'], [d.judul, `/ppdb/${d.slug}`]])] }, status);
+  return render(c, { path: `/ppdb/${d.slug}`, aktif: 'ppdb', title: `${d.judul} — Pendaftaran Murid Baru`.slice(0, 90), desc: ringkas(String(d.d.ringkasan ?? ''), 200), body: ppdbDetail(x, d, { ...o, kelas, atur: isi.atur, petugas: petugasAktif(isi.petugas, d.unit), banner: bannerTampil(isi.banner, 'lembaga', d.unit) }), noStore: status !== 200, noAds: d.d.formulir === true, js: ['lampiran.js'], jsonLd: [crumbs(origin(c), [['PMBM', '/ppdb'], [d.judul, `/ppdb/${d.slug}`]])] }, status);
 };
 
-const cekHal = (c: Ctx, o: Parameters<typeof ppdbCek>[0], status: 200 | 400 = 200) => render(c, { path: '/ppdb/cek', aktif: 'ppdb', title: 'Cek Status Pendaftaran PPDB — Yapida', desc: 'Cek status pendaftaran murid baru RA, MI, dan MTs Al Huda.', body: ppdbCek(o), noStore: true, noindex: true, noAds: true, js: ['lampiran.js'] }, status);
+const cekHal = (c: Ctx, o: Parameters<typeof ppdbCek>[0], status: 200 | 400 = 200) => render(c, { path: '/ppdb/cek', aktif: 'ppdb', title: 'Cek Status Pendaftaran PMBM — Yapida', desc: 'Cek status pendaftaran murid baru RA, MI, dan MTs Al Huda.', body: ppdbCek(o), noStore: true, noindex: true, noAds: true, js: ['lampiran.js'] }, status);
 konten.get('/ppdb/cek', (c) => cekHal(c, {}));
 
 /** Menyimpan lampiran dari formulir publik; null bila kuota gratis hampir penuh (berkas diserahkan langsung). */
@@ -223,8 +231,7 @@ konten.get('/ppdb/:slug', async (c) => {
 konten.post('/ppdb/:slug', async (c) => {
   const d = await dokPublik(c, 'ppdb');
   if (!d) return tidakAda(c);
-  const kini = new Date(Date.now() + 7 * 3600_000).toISOString().slice(0, 10);
-  if (d.d.formulir !== true || !(String(d.d.buka ?? '') <= kini && kini <= String(d.d.tutup ?? ''))) return ppdbHal(c, d, {}, 400);
+  if (d.d.formulir !== true || statusPpdb(d.d) !== 'buka') return ppdbHal(c, d, {}, 400);
   if (terlaluBesar(c)) return ppdbHal(c, d, { galat: { nama: 'Berkas terlalu besar. Kirim formulir tanpa berkas, lalu susulkan lewat Cek status.' } }, 400);
   const f = await c.req.parseBody();
   const isian: Record<string, unknown> = { nama: String(f.nama ?? '') };
@@ -242,7 +249,8 @@ konten.post('/ppdb/:slug', async (c) => {
   if (Object.keys(galat).length) return ppdbHal(c, d, { isian, galat }, 400);
   const id = newId('pend');
   const lampiran = await simpanDariPublik(c, id, periksaan.siap);
-  const dok = await simpan(c.get('store'), PENDAFTAR, { idBaru: id, unit: d.unit, status: 'tinjau', judul: nama, d: { ...data, lampiran: lampiran ?? {} }, penulis: 'publik', penulisNama: 'Formulir PPDB' });
+  const dok = await simpan(c.get('store'), PENDAFTAR, { idBaru: id, unit: d.unit, status: 'tinjau', judul: nama, d: { ...data, lampiran: lampiran ?? {} }, penulis: 'publik', penulisNama: 'Formulir PMBM' });
+  nanti(c, adaBaru(c.env, c.get('store'), pemeriksaPendaftar(dok.unit)));
   const ada = petaLampiran(dok.d);
   return ppdbHal(c, d, { terkirim: dok.id.slice(-8), nama, ada: untukOrangTua(d.unit).filter((j) => ada[j]), kurang: untukOrangTua(d.unit).filter((j) => !ada[j]) }, 201);
 });
@@ -287,6 +295,7 @@ konten.post('/kontak', async (c) => {
   if (!(await limit(c.env, `saran:${c.req.header('cf-connecting-ip') ?? 'lokal'}`, 5, 3600))) return kembali('batas');
   const kat = String(f.kategori ?? 'pertanyaan');
   const s = await kirimSaran(c.get('store'), { unit, kategori: (URUT_KATEGORI as string[]).includes(kat) ? (kat as KategoriSaran) : 'pertanyaan', nama, anonim: f.anonim === '1', kontak: bersihTeks(f.kontak, 120), sebagai: 'lainnya', isi });
+  nanti(c, adaBaru(c.env, c.get('store'), pengelolaUnit(unit)));
   return c.redirect(`/saran/lacak/${s.id}/${s.kode}?baru=1`, 303);
 });
 

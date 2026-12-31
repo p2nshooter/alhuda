@@ -7,7 +7,7 @@ import { KELOMPOK, URUTAN_KELOMPOK, type Situs } from '../data/model.ts';
 import type { UnitItem } from '../data/site.ts';
 
 /** Versi aset — naikkan setiap CSS/JS berubah agar cache peramban dan CDN ikut berganti. */
-export const ASSET_V = '1f47340c70';
+export const ASSET_V = 'fb04dbea93';
 
 const ICON: Record<string, string> = {
   kubah: '<path d="M12 2v2.2M12 4.2c-3.6 2-5.6 4.6-5.6 7.5V13h11.2v-1.3c0-2.9-2-5.5-5.6-7.5ZM4 13h16v8H4zM9.5 21v-3.5a2.5 2.5 0 0 1 5 0V21"/>',
@@ -18,6 +18,9 @@ const ICON: Record<string, string> = {
   bintang: '<path d="M12 2.5l2.3 4.2 4.7-1.200-1.200 4.700 4.200 2.300-4.200 2.300 1.200 4.700-4.700-1.200L12 22.500l-2.300-4.200-4.700 1.200 1.200-4.700L2 12.500l4.200-2.300L5 5.500l4.700 1.200Z"/>',
   menu: '<path d="M4 7h16M4 12h16M4 17h16"/>',
   tutup: '<path d="M6 6l12 12M18 6 6 18"/>',
+  lonceng: '<path d="M6 16.500V11a6 6 0 0 1 12 0v5.500l1.500 2h-15l1.500-2ZM10 20.500a2.200 2.200 0 0 0 4 0M12 3v2"/>',
+  grafik: '<path d="M4 20h16M6.500 17v-5M11 17V6M15.500 17v-8M20 17v-3"/>',
+  gambar: '<path d="M4 5h16v14H4zM4 16l4.500-4.500 3.500 3.500 3-3 5 5"/><circle cx="15.500" cy="9" r="1.300"/>',
   bulan: '<path d="M20 14.500A8.500 8.500 0 0 1 9.500 4 8.500 8.500 0 1 0 20 14.500Z"/>',
   surya: '<circle cx="12" cy="12" r="4"/><path d="M12 2.500v2.500M12 19v2.500M2.500 12H5M19 12h2.500M5.300 5.300l1.800 1.800M16.900 16.900l1.800 1.800M5.300 18.700l1.800-1.800M16.900 7.100l1.800-1.800"/>',
   panah: '<path d="M5 12h14M13 6l6 6-6 6"/>',
@@ -48,6 +51,8 @@ export interface PageOpts {
   /** Informasi akbar yang sedang tayang (pita di kepala situs). */
   info?: import('../data/site.ts').InfoAkbar[];
   body: Raw;
+  /** Alamat sendiri lembaga ini (mi.yapida.sch.id): kepala, menu, dan ikon aplikasi memakai lembaganya; canonical tetap di pusat. */
+  lembaga?: { slug: string; nama: string; singkat: string; ikon: string };
   /** Menu yang sedang aktif. */
   aktif?: string;
   /** Tanpa loader AdSense (portal, halaman anak). Tag meta akun tetap ada. */
@@ -103,10 +108,16 @@ export const MENU: ButirMenu[] = [
   { id: 'profil', label: 'Profil', href: '/profil', anak: [['Profil & sejarah', '/profil', 'buku'], ['Struktur & guru', '/struktur', 'tangan'], ['Para pendiri', '/profil/pendiri', 'bintang'], ['Donasi', '/donasi', 'tangan']] },
   { id: 'lembaga', label: 'Lembaga', href: '/lembaga' },
   { id: 'kabar', label: 'Kabar', href: '/kabar', anak: [['Kabar & kegiatan', '/kabar', 'pena'], ['Galeri foto', '/galeri', 'bintang'], ['Video & siaran langsung', '/video', 'surya'], ['Agenda', '/agenda', 'bulan'], ['Prestasi & penghargaan', '/prestasi', 'bintang'], ['Dokumen publik', '/dokumen', 'buku']] },
-  { id: 'ppdb', label: 'PPDB', href: '/ppdb' },
+  { id: 'ppdb', label: 'PMBM', href: '/ppdb' },
   { id: 'belajar', label: 'Belajar', href: '/pustaka', anak: [['Portal Siswa', '/siswa', 'masuk'], ['Pelajaran madrasah (RA · MI · MTs)', '/pustaka/pelajaran/mi', 'bintang'], ['Perpustakaan digital', '/pustaka', 'buku'], ['Rak TK / RA', '/pustaka/rak/ra', 'bintang'], ['Rak MI kelas 1–6', '/pustaka/rak/mi', 'buku'], ['Rak MTs kelas 7–9', '/pustaka/rak/mts', 'buku'], ['Kitab pesantren', '/pustaka/rak/kitab', 'pena'], ['Kitab hadits & penjelasan', '/pustaka/rak/hadits', 'pena'], ['Bacaan guru & ustadz', '/pustaka/rak/guru', 'tangan'], ['Katalog dunia', '/pustaka/dunia', 'surya'], ['Karya tulis', '/karya', 'pena']] },
   { id: 'ibadah', label: 'Ibadah', href: '/ibadah', anak: [['Al-Qur’an mushaf Utsmani', '/quran', 'buku'], ['Jadwal sholat', '/jadwal-sholat', 'surya'], ['Arah kiblat', '/kiblat', 'pin'], ['Kalender hijriah', '/kalender-hijriah', 'bulan'], ['Live Makkah & Madinah 24 jam', '/live-haramain', 'surya'], ['Radio Qur’an', '/radio-quran', 'buku']] },
   { id: 'kontak', label: 'Kontak', href: '/kontak' },
+];
+
+/** Menu pendek di alamat lembaga; „Yayasan“ kembali ke pusat. */
+const menuLembaga = (pusat: string): ButirMenu[] => [
+  { id: 'lembaga', label: 'Beranda', href: '/' }, { id: 'ppdb', label: 'PMBM', href: '/ppdb' }, { id: 'kabar', label: 'Kabar', href: '/kabar' }, { id: 'galeri', label: 'Galeri', href: '/galeri' },
+  { id: 'agenda', label: 'Agenda', href: '/agenda' }, { id: 'pesan', label: 'Pesan', href: '/saran' }, { id: 'pusat', label: 'Yayasan', href: `${pusat}/` },
 ];
 
 function menuTurun(m: ButirMenu, aktif: boolean): string {
@@ -126,6 +137,9 @@ export function page(o: PageOpts): string {
   const url = `${o.origin}${o.path}`;
   const og = o.ogImage ?? `${o.origin}/assets/og.png`;
   const v = ASSET_V;
+  const L = o.lembaga;
+  const p = L ? o.origin : '';
+  const menuUtama = L ? menuLembaga(o.origin) : MENU;
   const kaki = o.kakiHalaman ? o.kakiHalaman.map((h) => [h.judul, `/h/${h.slug}`]) : [['Kebijakan Privasi', '/h/kebijakan-privasi'], ['Syarat Penggunaan', '/h/syarat-penggunaan']];
   return `<!doctype html>
 <html lang="id" data-tema="siang">
@@ -137,6 +151,7 @@ export function page(o: PageOpts): string {
 <link rel="canonical" href="${esc(url)}">
 ${o.noindex ? '<meta name="robots" content="noindex">' : '<meta name="robots" content="index, follow, max-image-preview:large">'}
 <meta name="theme-color" content="#053727">
+<meta name="application-name" content="${esc(L ? L.singkat : 'Yapida')}">
 <meta property="og:type" content="${esc(o.ogType ?? 'website')}">
 <meta property="og:site_name" content="${esc(s.nama)}">
 <meta property="og:locale" content="id_ID">
@@ -148,7 +163,7 @@ ${o.noindex ? '<meta name="robots" content="noindex">' : '<meta name="robots" co
 ${ADSENSE_METAS}
 <link rel="icon" href="/favicon.ico" sizes="32x32">
 <link rel="icon" type="image/png" href="/assets/favicon-64.png" sizes="64x64">
-<link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
+<link rel="apple-touch-icon" href="${L && L.ikon !== '/assets/icon' ? `${L.ikon}-192.png` : '/assets/apple-touch-icon.png'}">
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="preload" href="/assets/fonts/jakarta.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/assets/fonts/fraunces.woff2" as="font" type="font/woff2" crossorigin>
@@ -171,12 +186,12 @@ ${s.live?.aktif && s.live.url ? `<a class="pita-live" href="/video#live"><b clas
 ${pitaInfo(o.info ?? [])}
 <header class="kepala" data-kepala>
   <div class="wadah kepala-isi">
-    <a class="merek" href="/" aria-label="${esc(s.nama)} — beranda" data-logo-ketuk>
+    <a class="merek" href="/" aria-label="${esc(L ? L.nama : s.nama)} — beranda" data-logo-ketuk>
       <img src="/assets/logo-192.webp" width="44" height="56" alt="">
-      <span class="merek-teks"><b>${esc(s.singkatan)}</b><small>Yayasan Al-Huda</small></span>
+      <span class="merek-teks${L ? ' merek-lembaga' : ''}"><b>${esc(L ? L.singkat : s.singkatan)}</b><small>${L ? 'Yayasan Al-Huda Yapida' : 'Yayasan Al-Huda'}</small></span>
     </a>
     <nav class="menu" aria-label="Menu utama" data-menu>
-      ${MENU.map((m) => (m.id === 'lembaga'
+      ${menuUtama.map((m) => (m.id === 'lembaga' && !L
         ? `<div class="menu-induk"><a href="${m.href}"${o.aktif === m.id ? ' aria-current="page"' : ''} data-mega-buka aria-haspopup="true">${m.label}${PANAH}</a>${megaLembaga(o.units).s}</div>`
         : m.anak ? menuTurun(m, o.aktif === m.id)
         : `<a href="${m.href}"${o.aktif === m.id ? ' aria-current="page"' : ''}>${m.label}</a>`)).join('\n      ')}
@@ -200,11 +215,11 @@ ${o.body.s}
       <p class="kaki-alamat">${icon('pin').s}<span>${esc(alamatLengkap(s))}</span></p>
       ${s.kontak.email ? `<p class="kaki-alamat kaki-surel">${icon('surat').s}<a href="mailto:${esc(s.kontak.email)}">${esc(s.kontak.email)}</a></p>` : ''}
     </div>
-    ${URUTAN_KELOMPOK.map((k) => `<nav class="kaki-kol" aria-label="${esc(KELOMPOK[k].nama)}"><p>${esc(KELOMPOK[k].nama)}</p>${o.units.filter((u) => u.kelompok === k).map((u) => `<a href="/lembaga/${esc(u.slug)}">${esc(u.singkat)}</a>`).join('')}</nav>`).join('\n    ')}
+    ${URUTAN_KELOMPOK.map((k) => `<nav class="kaki-kol" aria-label="${esc(KELOMPOK[k].nama)}"><p>${esc(KELOMPOK[k].nama)}</p>${o.units.filter((u) => u.kelompok === k).map((u) => `<a href="${p}/lembaga/${esc(u.slug)}">${esc(u.singkat)}</a>`).join('')}</nav>`).join('\n    ')}
   </div>
   <div class="wadah kaki-bawah">
     <p>© <span data-tahun>2026</span> ${esc(s.nama)} · Akta No. ${esc(s.legal.akta.nomor)}, SK Menkumham ${esc(s.legal.sk.nomor)}</p>
-    <p class="kaki-taut">${MENU.slice(1).map((m) => `<a href="${m.href}">${m.label}</a>`).join('')}${s.donasi.tampil ? '<a href="/donasi">Donasi</a>' : ''}<a href="/saran">Pesan &amp; Saran</a><a href="/siswa">Portal Siswa</a>${kaki.map(([l, h]) => `<a href="${h}">${l}</a>`).join('')}</p>
+    <p class="kaki-taut">${menuUtama.slice(1).map((m) => `<a href="${m.href}">${m.label}</a>`).join('')}${s.donasi.tampil ? `<a href="${p}/donasi">Donasi</a>` : ''}<a href="/saran">Pesan &amp; Saran</a><a href="/siswa">Portal Siswa</a>${kaki.map(([l, h]) => `<a href="${h}">${l}</a>`).join('')}</p>
   </div>
 </footer>
 <button class="tasbih-tombol" type="button" data-tasbih-buka aria-label="Buka tasbih digital">${icon('tasbih').s}<span>Tasbih</span></button>

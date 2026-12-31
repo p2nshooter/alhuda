@@ -4,7 +4,8 @@
  * hapus). Halaman pribadi & portal tidak pernah di-cache dan tidak diindeks.
  */
 import { Hono } from 'hono';
-import type { Ctx, HonoEnv } from '../lib/session.ts';
+import { nanti, type Ctx, type HonoEnv } from '../lib/session.ts';
+import { adaBaru, pengelolaUnit } from '../data/notif.ts';
 import { asalSama } from '../lib/session.ts';
 import { limit } from '../lib/ratelimit.ts';
 import { origin, render, tidakAda } from '../lib/render.ts';
@@ -65,6 +66,7 @@ saran.post('/saran', async (c) => {
   if (!(await limit(c.env, `saran:${ip(c)}`, 5, 3600))) return kembali('batas', unit);
   const sebagai = SEBAGAI.some(([v]) => v === f.sebagai) ? String(f.sebagai) : 'lainnya';
   const s = await kirimSaran(store, { unit, kategori, nama, anonim: f.anonim === '1', kontak: bersihTeks(f.kontak, 120).replace(/\s+/g, ' '), sebagai, isi });
+  nanti(c, adaBaru(c.env, store, pengelolaUnit(unit)));
   return c.redirect(`/saran/lacak/${s.id}/${s.kode}?baru=1`, 303);
 });
 
@@ -91,6 +93,7 @@ saran.post('/saran/lacak/:id/:kode', async (c) => {
   if (isi.length < 2) return c.redirect(kembali, 303);
   if (!(await limit(c.env, `saran-t:${ip(c)}`, 10, 3600))) return c.redirect(kembali, 303);
   await tanggapi(store, s.id, isi);
+  nanti(c, adaBaru(c.env, store, pengelolaUnit(s.unit)));
   return c.redirect(`${kembali}?ok=1`, 303);
 });
 

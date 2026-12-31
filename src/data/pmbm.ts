@@ -1,17 +1,88 @@
 /**
+ * PMBM: aturan buka/tutup, petugas yang sedang melayani, banner yang sedang tampil, tulisan bagian PMBM (k/pmbm.json),
+ * dan isi awal 2027/2028. Semua bisa diubah di portal; kode hanya memegang nilai awal.
+ *
  * Isi awal PMBM 2027/2028 untuk RA, MI, MTs — ditulis SEKALI; sesudahnya milik portal (ubah/hapus tidak ditimpa).
  * Sumber: pamflet PMBM MI Al Huda 2027/2028. Jadwal & narahubung RA/MTs disamakan dengan MI, bisa diubah di portal.
  */
 import type { Store } from '../lib/store.ts';
-import { PPDB } from './defs.ts';
-import { ambil, daftar, simpan } from './koleksi.ts';
+import { BANNER, PETUGAS, PPDB } from './defs.ts';
+import { ambil, daftar, simpan, type IxItem } from './koleksi.ts';
+import { hariIni } from '../lib/text.ts';
+
+export type StatusPpdb = 'buka' | 'segera' | 'tutup';
+type NilaiPpdb = { mode?: unknown; buka?: unknown; tutup?: unknown };
+const s = (v: unknown) => (typeof v === 'string' ? v : '');
+
+/** Manual menang atas tanggal; tanpa pilihan manual, tanggal WIB yang menentukan. */
+export function statusPpdb(x: NilaiPpdb | undefined, kini = hariIni()): StatusPpdb {
+  const mode = s(x?.mode), buka = s(x?.buka), tutup = s(x?.tutup);
+  if (mode === 'buka') return 'buka';
+  if (mode === 'tutup') return 'tutup';
+  return buka > kini ? 'segera' : tutup >= kini ? 'buka' : 'tutup';
+}
+/** Gelombang yang masih perlu ditampilkan: sedang atau akan dibuka, atau ditutup sementara sebelum tanggal tutupnya. */
+export const masihPpdb = (x: NilaiPpdb | undefined, kini = hariIni()) => s(x?.mode) === 'buka' || s(x?.tutup) >= kini;
+
+const dalamTanggal = (x: Record<string, unknown> | undefined, kini: string) => (!s(x?.mulai) || s(x?.mulai) <= kini) && (!s(x?.sampai) || s(x?.sampai) >= kini);
+
+/** Nomor WhatsApp dalam bentuk wa.me (62…); kosong bila bukan nomor. */
+export const nomorWa = (t: string) => (t.replace(/[\s.()-]/g, '').match(/(?:\+?62|0)8\d{7,12}/)?.[0] ?? '').replace(/^\+/, '').replace(/^0/, '62');
+
+export interface Petugas { id: string; nama: string; unit: string; wa: string; nomor: string; tugas: string; jam: string }
+export const petugasMelayani = (x: Record<string, unknown> | undefined, kini = hariIni()) => (s(x?.aktif) === 'nyala' ? true : s(x?.aktif) === 'mati' ? false : dalamTanggal(x, kini));
+
+/** Petugas yang sedang melayani: milik lembaga itu dulu, lalu petugas yayasan (untuk semua lembaga). */
+export function petugasAktif(items: IxItem[], unit?: string, kini = hariIni()): Petugas[] {
+  const a = items.filter((it) => petugasMelayani(it.x, kini) && nomorWa(s(it.x?.wa))).map((it) => ({ id: it.id, nama: it.j, unit: it.u, wa: nomorWa(s(it.x?.wa)), nomor: s(it.x?.wa), tugas: s(it.x?.tugas), jam: s(it.x?.jam) }));
+  if (!unit) return a;
+  const milik = a.filter((p) => p.unit === unit);
+  return milik.length ? milik : a.filter((p) => p.unit === 'yayasan');
+}
+
+export interface Banner { id: string; judul: string; unit: string; gambar: string; ket: string; tautan: string }
+export const bannerTampil = (items: IxItem[], tempat: 'beranda' | 'lembaga', unit?: string, kini = hariIni()): Banner[] => items
+  .filter((it) => it.g && dalamTanggal(it.x, kini) && [tempat, 'semua'].includes(s(it.x?.tempat) || 'semua') && (!unit || it.u === unit))
+  .map((it) => ({ id: it.id, judul: it.j, unit: it.u, gambar: it.g!, ket: it.r ?? '', tautan: s(it.x?.tautan) }));
+
+/* ── tulisan bagian PMBM ─────────────────────────────────────────────────── */
+
+export const LATAR: [string, string][] = [['gading', 'Gading keemasan (terang)'], ['zamrud', 'Zamrud tua (gelap)'], ['langit', 'Biru langit (terang)']];
+export interface AturPmbm { tampil: boolean; latar: string; judul: string; arab: string; moto: string; sapaBelum: string; sapaBuka: string; sapaTutup: string; langkah: string[]; pesanWa: string }
+export const ATUR_BAWAAN: AturPmbm = {
+  tampil: true, latar: 'gading', judul: 'Penerimaan Murid Baru Madrasah', arab: 'أَهْلًا وَسَهْلًا', moto: 'Mandiri • Berkualitas',
+  sapaBelum: 'Assalamu’alaikum warahmatullahi wabarakatuh. Pendaftaran insya Allah dibuka mulai {tanggal}. Sambil menanti, Ayah dan Bunda bisa menyiapkan akta kelahiran, Kartu Keluarga, KTP orang tua, dan pas foto ananda.',
+  sapaBuka: 'Assalamu’alaikum warahmatullahi wabarakatuh. Pendaftaran sudah dibuka. Ayah dan Bunda bisa mendaftarkan ananda langsung dari halaman ini, dari rumah.',
+  sapaTutup: 'Pendaftaran sedang ditutup. Hubungi petugas kami untuk keterangan lebih lanjut.',
+  langkah: ['Pilih madrasah dan isi formulir', 'Unggah foto berkas, boleh menyusul', 'Simpan nomor pendaftaran', 'Pantau hasilnya di Cek status'],
+  pesanWa: 'Assalamu’alaikum, saya ingin bertanya tentang pendaftaran murid baru {lembaga} tahun pelajaran {tahun}.',
+};
+const K_ATUR = 'k/pmbm.json';
+export async function aturPmbm(store: Store): Promise<AturPmbm> {
+  return { ...ATUR_BAWAAN, ...((await store.get<Partial<AturPmbm>>(K_ATUR)) ?? {}) };
+}
+export const simpanAturPmbm = (store: Store, a: AturPmbm) => store.put(K_ATUR, a);
+export const isiPola = (t: string, v: Record<string, string>) => t.replace(/\{(\w+)\}/g, (m, k: string) => v[k] ?? m);
+export const tautWa = (wa: string, a: Pick<AturPmbm, 'pesanWa'>, lembaga: string, tahun: string) => `https://wa.me/${wa}?text=${encodeURIComponent(isiPola(a.pesanWa, { lembaga, tahun }))}`;
+
+/** Semua yang dibutuhkan tampilan PMBM publik (yang tayang saja). */
+export async function isiPmbm(store: Store) {
+  const [atur, ppdb, banner, petugas] = await Promise.all([aturPmbm(store), daftar(store, 'ppdb', { tayang: true, limit: 200 }), daftar(store, 'banner', { tayang: true, limit: 60 }), daftar(store, 'petugas', { tayang: true, limit: 60 })]);
+  return { atur, ppdb, banner, petugas };
+}
+
+/* ── isi awal ────────────────────────────────────────────────────────────── */
 
 const TANDA = 'k/seed-pmbm2027.json';
+const TANDA2 = 'k/seed-pmbm2027-b.json';
 const BERKAS = ['Fotokopi akta kelahiran', 'Fotokopi Kartu Keluarga (KK)', 'Fotokopi KTP orang tua', 'Pas foto calon peserta didik', 'Usia sesuai ketentuan'];
 const ALUR = ['Isi formulir pendaftaran online di halaman ini.', 'Simpan nomor pendaftaran yang muncul.', 'Konfirmasi ke panitia lewat WhatsApp.', 'Serahkan berkas persyaratan ke madrasah.', 'Pantau hasilnya di menu Cek status pendaftaran.'];
 const JADWAL = `## Jadwal gelombang\n\n- **Gelombang I:** 4 Januari – 31 Maret 2027\n- **Gelombang II:** 1 April – 31 Mei 2027\n- **Gelombang III:** 1 – 30 Juni 2027`;
 const LOKASI = 'Untuk ketentuan jumlah berkas, ukuran dan latar pas foto, serta KTP orang tua, silakan konfirmasi kepada panitia.\n\n**Lokasi pendaftaran:** Jl. Yapida No. 3, Kp. Kuda-kuda RT 003 RW 002, Desa Sukakarya, Kecamatan Sukakarya, Kabupaten Bekasi.';
 const PROGRAM_MI = `Mencetak generasi Qur’ani, berprestasi, dan berakhlak mulia.\n\n## Keunggulan dan program\n\n- Pembelajaran Al-Qur’an, tahsin, dan tahfiz\n- Pembiasaan ibadah dan akhlak mulia\n- Penguatan akademik dan literasi\n- Pembiasaan bahasa Arab dan Inggris lewat kosakata dan percakapan sederhana\n- Pendampingan tumbuh kembang peserta didik\n- Pengembangan minat, bakat, dan prestasi\n- Pramuka dan kegiatan olahraga`;
+
+/** Pamflet MI yang sudah diunggah panitia lewat portal (31 Des 2026). */
+const PAMFLET_MI = '2026/12/edv4j1phpxge0smfjz38.jpg';
 
 const GELOMBANG = [
   { id: 'ppdb_000000000000PMBMMI27', unit: 'mi-al-huda', nama: 'MI Al Huda', sasaran: 'siswa baru kelas 1 dan siswa pindahan kelas 2–6', syarat: BERKAS, info: `${PROGRAM_MI}\n\n${JADWAL}\n\n${LOKASI}` },
@@ -20,7 +91,29 @@ const GELOMBANG = [
 ];
 
 export async function seedPmbm(store: Store, now = Date.now()): Promise<void> {
-  if (await store.get(TANDA)) return;
+  if (await store.get(TANDA2)) return;
+  if (!(await store.get(TANDA))) await seedGelombang(store, now);
+  await seedTampilan(store, now);
+  await store.put(TANDA2, { at: now });
+}
+
+/** Petugas dan banner awal, serta kolom baru „Untuk siapa“ pada gelombang yang belum mengisinya. */
+async function seedTampilan(store: Store, now: number): Promise<void> {
+  const awal = { penulis: 'sistem', penulisNama: 'Isi awal' };
+  if (!(await daftar(store, 'petugas', { limit: 1 })).length) {
+    await simpan(store, PETUGAS, { idBaru: 'petu_000000000000PMBMWA27', unit: 'yayasan', status: 'tayang', judul: 'Panitia PMBM Al-Huda', d: { wa: '0856-8817-934', tugas: 'Informasi dan pendaftaran RA, MI, MTs', aktif: 'nyala', urut: 1 }, ...awal }, now);
+  }
+  if (!(await daftar(store, 'banner', { limit: 1 })).length) {
+    await simpan(store, BANNER, { idBaru: 'bann_000000000000PMBMMI27', unit: 'mi-al-huda', status: 'tayang', judul: 'PMBM MI Al Huda 2027/2028', d: { gambar: PAMFLET_MI, ket: 'Siswa baru kelas 1 dan siswa pindahan kelas 2–6.', tempat: 'semua', urut: 2 }, ...awal }, now);
+  }
+  for (const g of GELOMBANG) {
+    const d = await ambil(store, 'ppdb', g.id);
+    if (!d || d.d.sasaran) continue;
+    await simpan(store, PPDB, { id: d.id, unit: d.unit, status: d.status, judul: d.judul, tanggal: d.tanggal, d: { ...d.d, mode: d.d.mode ?? 'otomatis', sasaran: g.sasaran.charAt(0).toUpperCase() + g.sasaran.slice(1) }, penulis: d.penulis, penulisNama: d.penulisNama }, now);
+  }
+}
+
+async function seedGelombang(store: Store, now: number): Promise<void> {
   for (const g of GELOMBANG) {
     if (await ambil(store, 'ppdb', g.id)) continue;
     // Panitia sudah membuat sendiri gelombang tahun ini → jangan digandakan.

@@ -6,6 +6,8 @@ import { NAMA_GOLONGAN, KABAR, DOKUMEN, KARYA, PENDAFTAR, TAHAP } from '../data/
 import { kenaliVideo, NAMA_LAYANAN } from '../lib/video.ts';
 import { acceptLampiran, labelLampiran, untukOrangTua, type JenisLampiran } from '../data/lampiran.ts';
 import type { VideoKanal } from '../data/yt.ts';
+import { masihPpdb, petugasAktif, statusPpdb, type AturPmbm, type Petugas } from '../data/pmbm.ts';
+import { daftarPetugas, geserBanner, kartuMadrasah, tombolWa, type IsiPmbm } from './pmbm.ts';
 import { hariIni, tanggal } from '../lib/text.ts';
 import { hiasan, icon } from './layout.ts';
 import { kepalaHalaman } from './public.ts';
@@ -138,7 +140,7 @@ export function agendaPage(x: Ctx, items: IxItem[], pilih: string, ada: Set<stri
   const kini = hariIni();
   const datang = items.filter((it) => it.t >= kini).sort((a, b) => (a.t < b.t ? -1 : 1));
   const lalu = items.filter((it) => it.t < kini);
-  return html`${kepalaHalaman('Agenda Kegiatan', 'Jadwal pengajian, ujian, wisuda, PPDB, dan kegiatan lain di lingkungan Yayasan Al-Huda Yapida.', [['Agenda', '/agenda']], 'Agenda')}
+  return html`${kepalaHalaman('Agenda Kegiatan', 'Jadwal pengajian, ujian, wisuda, PMBM, dan kegiatan lain di lingkungan Yayasan Al-Huda Yapida.', [['Agenda', '/agenda']], 'Agenda')}
 <section class="bagian"><div class="wadah sempit">${saringUnit(x, '/agenda', pilih, ada)}
   <h2 class="judul-kecil">Akan datang</h2>
   ${datang.length ? html`<ol class="agenda">${datang.map((it) => butirAgenda(x, it))}</ol>` : html`<p class="kosong-teks">Belum ada agenda yang akan datang.</p>`}
@@ -191,32 +193,23 @@ export function karyaDetail(x: Ctx, d: Dok, suara: string): Raw {
 
 /* ── PPDB ──────────────────────────────────────────────────────────────── */
 
-export const ppdbBuka = (it: Pick<IxItem, 'x'>, kini = hariIni()) => String(it.x?.buka ?? '') <= kini && kini <= String(it.x?.tutup ?? '');
+export const ppdbBuka = (it: Pick<IxItem, 'x'>, kini = hariIni()) => statusPpdb(it.x, kini) === 'buka';
 
-export function kartuPpdb(x: Ctx, it: IxItem): Raw {
+export function ppdbIndex(x: Ctx, i: IsiPmbm): Raw {
   const kini = hariIni();
-  const status = ppdbBuka(it, kini) ? html`<b class="ppdb-status ppdb-buka">Pendaftaran dibuka</b>` : String(it.x?.buka ?? '') > kini ? html`<b class="ppdb-status ppdb-segera">Dibuka ${tanggal(String(it.x?.buka))}</b>` : html`<b class="ppdb-status ppdb-tutup">Ditutup</b>`;
-  return html`<a class="kartu-ppdb muncul" href="/ppdb/${it.sl}" data-miring>
-    ${it.g ? html`<span class="kartu-ppdb-gbr"><img src="${x.media(x.kecil(it.g))}" alt="" loading="lazy"></span>` : ''}
-    <span class="kartu-ppdb-teks">${status}<strong>${it.j}</strong><span>${namaUnit(x, it.u)} · Tahun ajaran ${String(it.x?.tahun ?? '')}</span>
-    <span class="kartu-meta">${tanggal(String(it.x?.buka ?? ''))} – ${tanggal(String(it.x?.tutup ?? ''))}${it.x?.kuota ? ` · kuota ${String(it.x.kuota)}` : ''}</span>${it.r ? html`<span class="kartu-isi-ringkas">${it.r}</span>` : ''}</span>
-  </a>`;
-}
-
-export function ppdbIndex(x: Ctx, items: IxItem[]): Raw {
-  const kini = hariIni();
-  const aktif = items.filter((it) => String(it.x?.tutup ?? '') >= kini);
-  const lalu = items.filter((it) => String(it.x?.tutup ?? '') < kini);
-  return html`${kepalaHalaman('Penerimaan Murid Baru', 'PPDB RA, MI, MTs, pondok pesantren, TPQ, dan lembaga lain di bawah Yayasan Al-Huda Yapida — tahun ajaran 2027/2028 dan seterusnya.', [['PPDB', '/ppdb']], 'PPDB')}
-<section class="bagian"><div class="wadah">
-  ${aktif.length ? html`<div class="kisi-ppdb">${aktif.map((it) => kartuPpdb(x, it))}</div>` : html`<div class="kosong-teks muncul"><p>Belum ada gelombang pendaftaran yang dibuka. Jadwal PPDB tiap lembaga diumumkan di sini begitu panitia menetapkannya.</p><p><a class="tbl tbl-garis" href="/lembaga">Lihat lembaga</a></p></div>`}
-  <p class="tengah">Sudah mendaftar? <a class="tbl tbl-garis tbl-kecil" href="/ppdb/cek">Cek status pendaftaran</a></p>
-  ${lalu.length ? html`<h2 class="judul-kecil">Gelombang sebelumnya</h2><div class="kisi-ppdb">${lalu.map((it) => kartuPpdb(x, it))}</div>` : ''}
+  const aktif = i.ppdb.filter((it) => masihPpdb(it.x, kini));
+  const lalu = i.ppdb.filter((it) => !masihPpdb(it.x, kini));
+  const petugas = petugasAktif(i.petugas, undefined, kini);
+  const tahun = String(aktif[0]?.x?.tahun ?? '');
+  return html`${kepalaHalaman('Penerimaan Murid Baru', `Pendaftaran murid baru RA, MI, MTs, dan lembaga lain di bawah Yayasan Al-Huda Yapida${tahun ? `, tahun pelajaran ${tahun}` : ''}.`, [['PMBM', '/ppdb']], 'PMBM')}
+<section class="pm pm-latar-${i.atur.latar}"><div class="pm-pola" aria-hidden="true"></div><div class="wadah pm-isi">
+  ${aktif.length ? html`<div class="pm-kisi">${aktif.map((it) => kartuMadrasah(x, it, i, kini))}</div>` : html`<div class="kosong-teks muncul"><p>Belum ada pendaftaran yang dibuka. Jadwal tiap lembaga diumumkan di sini begitu panitia menetapkannya.</p><p><a class="tbl tbl-garis" href="/lembaga">Lihat lembaga</a></p></div>`}
+  ${i.atur.langkah.length ? html`<ol class="pm-langkah">${i.atur.langkah.map((t) => html`<li>${t}</li>`)}</ol>` : ''}
+  <p class="pm-aksi pm-tengah"><a class="tbl tbl-garis" href="/ppdb/cek">Cek status pendaftaran</a></p>
+  ${petugas.length ? html`<div class="pm-hubungi"><h2>Tanya petugas kami</h2>${daftarPetugas(x, petugas, i.atur, 'Al-Huda', tahun)}</div>` : ''}
+  ${lalu.length ? html`<h2 class="judul-kecil">Pendaftaran sebelumnya</h2><div class="pm-kisi">${lalu.map((it) => kartuMadrasah(x, it, i, kini))}</div>` : ''}
 </div></section>`;
 }
-
-/** Nomor WhatsApp panitia dari kolom narahubung → bentuk wa.me (62…). */
-export const nomorWa = (s: string) => (s.replace(/[\s.-]/g, '').match(/(?:\+?62|0)8\d{7,12}/)?.[0] ?? '').replace(/^\+/, '').replace(/^0/, '62');
 
 /** Kotak unggah per berkas: foto dikecilkan di perangkat oleh public/assets/lampiran.js. */
 function kotakLampiran(jenis: JenisLampiran[], galat: Record<string, string>): Raw {
@@ -231,8 +224,7 @@ function kotakLampiran(jenis: JenisLampiran[], galat: Record<string, string>): R
 
 const daftarBerkas = (ada: JenisLampiran[], kurang: JenisLampiran[]): Raw => html`<ul class="berkas-cek">${ada.map((j) => html`<li class="ada">✓ ${labelLampiran(j)}</li>`)}${kurang.map((j) => html`<li>○ ${labelLampiran(j)} — belum ada</li>`)}</ul>`;
 
-function buktiDaftar(d: Dok, nomor: string, nama: string, ada: JenisLampiran[], kurang: JenisLampiran[]): Raw {
-  const wa = nomorWa(String(d.d.kontak ?? ''));
+function buktiDaftar(d: Dok, wa: string, nomor: string, nama: string, ada: JenisLampiran[], kurang: JenisLampiran[]): Raw {
   const pesan = `Assalamu’alaikum, saya sudah mendaftar online.\nNomor: ${nomor}\nCalon murid: ${nama}\n${d.judul}`;
   return html`<div class="terkirim" role="status"><h2>Pendaftaran terkirim ✓</h2>
     <p>${d.judul}<br>Nama calon murid: <strong>${nama}</strong><br>Nomor pendaftaran: <strong class="nomor">${nomor}</strong></p>
@@ -245,7 +237,7 @@ export interface HasilCek { nama: string; gelombang: string; tahap: string; ada:
 
 export function ppdbCek(o: { nomor?: string; lahir?: string; hasil?: HasilCek | null; pesan?: string; galat?: Record<string, string> }): Raw {
   const h = o.hasil;
-  return html`${kepalaHalaman('Cek Status Pendaftaran', 'Masukkan nomor pendaftaran dan tanggal lahir calon murid. Berkas yang belum lengkap bisa disusulkan di sini.', [['PPDB', '/ppdb'], ['Cek status', '/ppdb/cek']], 'PPDB')}
+  return html`${kepalaHalaman('Cek Status Pendaftaran', 'Masukkan nomor pendaftaran dan tanggal lahir calon murid. Berkas yang belum lengkap bisa disusulkan di sini.', [['PMBM', '/ppdb'], ['Cek status', '/ppdb/cek']], 'PMBM')}
 <section class="bagian"><div class="wadah prosa">
   ${o.pesan ? html`<p class="p-kilat" role="status">${o.pesan}</p>` : ''}
   ${h ? html`<div class="terkirim" role="status"><h2>${TAHAP.find(([k]) => k === h.tahap)?.[1] ?? h.tahap}</h2><p><strong>${h.nama}</strong><br>${h.gelombang}</p>${daftarBerkas(h.ada, h.kurang)}</div>` : h === null ? html`<p class="p-kilat p-kilat-galat" role="alert">Data tidak ditemukan. Periksa nomor pendaftaran dan tanggal lahir.</p>` : ''}
@@ -264,9 +256,12 @@ export function ppdbCek(o: { nomor?: string; lahir?: string; hasil?: HasilCek | 
 </div></section>`;
 }
 
-export function ppdbDetail(x: Ctx, d: Dok, o: { galat?: Record<string, string>; isian?: Record<string, unknown>; terkirim?: string; nama?: string; kelas?: string[]; ada?: JenisLampiran[]; kurang?: JenisLampiran[] }): Raw {
+export function ppdbDetail(x: Ctx, d: Dok, o: { galat?: Record<string, string>; isian?: Record<string, unknown>; terkirim?: string; nama?: string; kelas?: string[]; ada?: JenisLampiran[]; kurang?: JenisLampiran[]; petugas?: Petugas[]; banner?: import('../data/pmbm.ts').Banner[]; atur: AturPmbm }): Raw {
   const kini = hariIni();
-  const buka = String(d.d.buka ?? '') <= kini && kini <= String(d.d.tutup ?? '');
+  const status = statusPpdb(d.d, kini);
+  const buka = status === 'buka';
+  const petugas = o.petugas ?? [];
+  const tahun = String(d.d.tahun ?? '');
   const sampul = typeof d.d.sampul === 'string' ? d.d.sampul : '';
   const v = (k: string) => String(o.isian?.[k] ?? '');
   const g = o.galat ?? {};
@@ -291,22 +286,24 @@ export function ppdbDetail(x: Ctx, d: Dok, o: { galat?: Record<string, string>; 
     <p class="p-kecil">Data dan berkas hanya dibaca panitia ${namaUnit(x, d.unit)} dan pengurus yayasan untuk keperluan pendaftaran.</p>
     <button class="tbl tbl-emas" type="submit">Kirim pendaftaran</button>
   </form>`;
-  return html`${kepalaHalaman(d.judul, String(d.d.ringkasan ?? ''), [['PPDB', '/ppdb'], [d.judul.slice(0, 40), `/ppdb/${d.slug}`]], `${namaUnit(x, d.unit)} · Tahun ajaran ${String(d.d.tahun ?? '')}`)}
+  return html`${kepalaHalaman(d.judul, String(d.d.ringkasan ?? ''), [['PMBM', '/ppdb'], [d.judul.slice(0, 40), `/ppdb/${d.slug}`]], `${namaUnit(x, d.unit)} · Tahun pelajaran ${tahun}`)}
+${!o.terkirim && o.banner?.length ? html`<section class="pm pm-latar-${o.atur.latar} pm-rapat"><div class="pm-pola" aria-hidden="true"></div><div class="wadah pm-isi">${geserBanner(x, o.banner, () => (buka && d.d.formulir === true ? '#daftar' : '#syarat'))}</div></section>` : ''}
 <section class="bagian"><div class="wadah dua-kolom">
   <article class="prosa muncul">
-    ${o.terkirim ? buktiDaftar(d, o.terkirim, o.nama ?? '', o.ada ?? [], o.kurang ?? []) : ''}
+    ${o.terkirim ? buktiDaftar(d, petugas[0]?.wa ?? '', o.terkirim, o.nama ?? '', o.ada ?? [], o.kurang ?? []) : ''}
     ${sampul ? html`<figure><img src="${x.media(sampul)}" alt="" decoding="async"></figure>` : ''}
-    ${Array.isArray(d.d.syarat) && d.d.syarat.length ? html`<h2>Persyaratan</h2><ul>${(d.d.syarat as string[]).map((s) => html`<li>${s}</li>`)}</ul>` : ''}
+    ${Array.isArray(d.d.syarat) && d.d.syarat.length ? html`<h2 id="syarat">Persyaratan</h2><ul>${(d.d.syarat as string[]).map((s) => html`<li>${s}</li>`)}</ul>` : ''}
     ${Array.isArray(d.d.alur) && d.d.alur.length ? html`<h2>Alur pendaftaran</h2><ol class="alur">${(d.d.alur as string[]).map((s) => html`<li>${s}</li>`)}</ol>` : ''}
     ${d.html.biaya ? html`<h2>Biaya</h2>${raw(d.html.biaya)}` : ''}
     ${d.html.info ? html`<h2>Informasi lain</h2>${raw(d.html.info)}` : ''}
     ${buka && d.d.formulir === true && !o.terkirim ? formulir : ''}
   </article>
   <aside class="samping">
-    <div class="panel muncul"><h2>Sekilas</h2><dl class="rinci"><dt>Lembaga</dt><dd>${tautUnit(x, d.unit)}</dd><dt>Tahun ajaran</dt><dd>${String(d.d.tahun ?? '')}</dd><dt>Pendaftaran</dt><dd>${tanggal(String(d.d.buka))} – ${tanggal(String(d.d.tutup))}</dd>${d.d.kuota ? html`<dt>Kuota</dt><dd>${String(d.d.kuota)} murid</dd>` : ''}${d.d.kontak ? html`<dt>Narahubung</dt><dd>${String(d.d.kontak)}</dd>` : ''}</dl>
-      ${buka && d.d.formulir === true && !o.terkirim ? html`<a class="tbl tbl-emas" href="#daftar">Daftar sekarang</a>` : html`<p class="${String(d.d.buka ?? '') > kini ? 'spmb-kabar' : 'p-kecil'}">${buka ? 'Pendaftaran dilakukan langsung di sekretariat.' : String(d.d.buka ?? '') > kini ? `Pendaftaran belum dibuka. Insya Allah formulir daring tersedia mulai ${tanggal(String(d.d.buka))}. Silakan siapkan berkas ananda terlebih dahulu.` : 'Pendaftaran gelombang ini sudah ditutup.'}</p>`}
+    <div class="panel muncul"><h2>Sekilas</h2><dl class="rinci"><dt>Lembaga</dt><dd>${tautUnit(x, d.unit)}</dd><dt>Tahun ajaran</dt><dd>${String(d.d.tahun ?? '')}</dd>${d.d.sasaran ? html`<dt>Untuk</dt><dd>${String(d.d.sasaran)}</dd>` : ''}<dt>Pendaftaran</dt><dd>${tanggal(String(d.d.buka))} – ${tanggal(String(d.d.tutup))}</dd>${d.d.kuota ? html`<dt>Kuota</dt><dd>${String(d.d.kuota)} murid</dd>` : ''}${d.d.kontak && !petugas.length ? html`<dt>Narahubung</dt><dd>${String(d.d.kontak)}</dd>` : ''}</dl>
+      ${buka && d.d.formulir === true && !o.terkirim ? html`<a class="tbl tbl-emas" href="#daftar">Daftar sekarang</a>` : html`<p class="${status === 'segera' ? 'pm-kabar' : 'p-kecil'}">${buka ? 'Pendaftaran dilakukan langsung di sekretariat.' : status === 'segera' ? `Pendaftaran belum dibuka. Insya Allah formulir daring tersedia mulai ${tanggal(String(d.d.buka))}. Silakan siapkan berkas ananda terlebih dahulu.` : String(d.d.tutup ?? '') >= kini ? 'Pendaftaran sedang ditutup sementara. Hubungi petugas untuk keterangan.' : 'Pendaftaran ini sudah ditutup.'}</p>`}
       ${typeof d.d.brosur === 'string' && d.d.brosur ? html`<p><a class="tbl tbl-garis tbl-kecil" href="${x.media(d.d.brosur)}" target="_blank" rel="noopener">Unduh brosur (PDF)</a></p>` : ''}
-      ${buka ? html`<div class="mundur-mini" data-mundur-sampai="${String(d.d.tutup)}T23:59:59+07:00"><span>Ditutup dalam</span><b data-mundur-teks>—</b></div>` : ''}
+      ${petugas.length ? html`<div class="pm-petugas-sisi"><h3>Tanya petugas</h3>${petugas.map((p) => html`<p><strong>${p.nama}</strong><br><small>${[p.nomor, p.jam].filter(Boolean).join(' · ')}</small><br>${tombolWa(p, o.atur, namaUnit(x, d.unit), tahun, true)}</p>`)}</div>` : ''}
+      ${buka && String(d.d.tutup ?? '') >= kini ? html`<div class="mundur-mini" data-mundur-sampai="${String(d.d.tutup)}T23:59:59+07:00"><span>Ditutup dalam</span><b data-mundur-teks>—</b></div>` : ''}
     </div>
   </aside>
 </div></section>`;
@@ -360,32 +357,4 @@ export function pendiriPage(x: Ctx, items: IxItem[], sejarahHtml: string): Raw {
   return html`${kepalaHalaman('Para Pendiri', 'Mereka yang merintis pengajian sore tahun 1967 dan menegakkan Yayasan Al-Huda Yapida.', [['Profil', '/profil'], ['Pendiri', '/profil/pendiri']], 'Jejak para perintis')}
 <section class="bagian"><div class="wadah">${items.length ? html`<div class="kisi-orang kisi-orang-besar">${items.map((it) => kartuOrang(x, it))}</div>` : ''}</div></section>
 <section class="bagian bagian-gading"><div class="wadah sempit"><article class="prosa muncul"><h2>Riwayat singkat</h2>${raw(sejarahHtml)}</article></div></section>`;
-}
-
-/* SPMB di beranda: spanduk, pemberitahuan sesuai tanggal (WIB), dan kartu tiap madrasah. */
-const WA_SPMB = '628568817934';
-/** Pamflet yang sudah diunggah panitia; pamflet yang dipasang lewat portal selalu diutamakan. */
-const PAMFLET_AWAL: Record<string, string> = { 'mi-al-huda': '2026/12/edv4j1phpxge0smfjz38.jpg' };
-export function spmbBeranda(x: Ctx, list: IxItem[], kini = hariIni()): Raw {
-  const urut = ['ra-al-huda', 'mi-al-huda', 'mts-al-huda'];
-  const g = list.filter((it) => String(it.x?.tutup ?? '') >= kini).sort((a, b) => urut.indexOf(a.u) - urut.indexOf(b.u));
-  if (!g.length) return raw('');
-  const buka = g.some((it) => ppdbBuka(it, kini));
-  const mulai = tanggal(g.map((it) => String(it.x?.buka ?? '')).sort()[0]!);
-  const tahun = String(g[0]!.x?.tahun ?? '');
-  const wa = `https://wa.me/${WA_SPMB}?text=${encodeURIComponent(`Assalamu’alaikum Bapak/Ibu Panitia. Mohon informasi SPMB Al-Huda ${tahun}. Terima kasih.`)}`;
-  return html`<section class="spmb" id="spmb"><div class="wadah">
-  <div class="spmb-spanduk"><img src="/assets/logo-192.webp" alt="Logo Al-Huda" width="92" height="92">
-    <p class="spmb-arab" lang="ar" dir="rtl">أَهْلًا وَسَهْلًا</p><p class="spmb-moto">Mandiri ✦ Berkualitas</p>
-    <h2>SPMB Al-Huda Sukakarya</h2><p class="spmb-tahun">Tahun Pelajaran ${tahun}</p></div>
-  <div class="spmb-kabar" role="status">
-    <strong>${buka ? 'Pendaftaran telah dibuka' : `Segera dibuka, Insya Allah ${mulai}`}</strong>
-    <p>${buka ? 'Dengan penuh syukur, kami mengundang Ayah dan Bunda mendaftarkan putra-putri tercinta melalui formulir daring.' : `Assalamu’alaikum warahmatullahi wabarakatuh. Dengan hormat kami sampaikan bahwa pendaftaran belum dibuka. Formulir daring tersedia mulai ${mulai}. Sambil menanti, Ayah dan Bunda kami persilakan menyiapkan akta kelahiran, Kartu Keluarga, KTP orang tua, dan pas foto ananda.`}</p>
-    <p class="spmb-aksi"><a class="tbl tbl-emas" href="/ppdb">${buka ? 'Daftar sekarang' : 'Lihat info SPMB'}</a> <a class="tbl tbl-garis" href="${wa}" target="_blank" rel="noopener">Hubungi narasambung</a></p></div>
-  <div class="spmb-kisi">${g.map((it) => {
-    const gbr = it.g || PAMFLET_AWAL[it.u];
-    return html`<a class="spmb-kartu" href="/ppdb/${it.sl}">${gbr ? html`<img src="${x.media(x.kecil(gbr))}" alt="Pamflet ${it.j}" loading="lazy">` : html`<span class="spmb-poster"><i>SPMB ${tahun}</i><b>${namaUnit(x, it.u)}</b><em>Mandiri · Berkualitas</em></span>`}
-      <span class="spmb-ket"><strong>${namaUnit(x, it.u)}</strong><small>${tanggal(String(it.x?.buka ?? ''))} – ${tanggal(String(it.x?.tutup ?? ''))}</small><u>Lihat info lengkap →</u></span></a>`;
-  })}</div>
-</div></section>`;
 }

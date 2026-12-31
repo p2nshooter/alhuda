@@ -3,19 +3,23 @@
  * dasbor, profil lembaga, pengaturan situs, halaman, isi (koleksi), akun & PIN, log, unggah berkas.
  * Super admin mengelola semuanya; peran lembaga hanya lembaganya (src/data/users.ts).
  */
-import { ONLINE_MS, ringkasan } from '../data/kunjungan.ts';
+import { ONLINE_MS, prefiksLembaga, rekapHari, hariWib, ringkasan } from '../data/kunjungan.ts';
+import { adaBaru, alamatPushSah, bacaCap, berhenti, hitungNotif, kunciPush, langganan, pengelolaUnit, tandaTinjau } from '../data/notif.ts';
+import { SUB_PANITIA } from '../lib/host.ts';
+import { ikonUntuk, origin } from '../lib/render.ts';
 import { HARAMAIN_BAWAAN, haramainSitus, tautanYoutube } from '../data/haramain.ts';
 import { Hono } from 'hono';
 import { hitungSaranBaru } from '../data/saran.ts';
+import { surelBelum } from '../data/surel.ts';
 import { html, raw, type Raw } from '../lib/html.ts';
 import { hmac, newId, verifyPassword } from '../lib/crypto.ts';
 import { limit } from '../lib/ratelimit.ts';
 import { renderMarkdown } from '../lib/markdown.ts';
 import { hariIni, jamWib, slugify, tahunPelajaran, tanggal } from '../lib/text.ts';
-import { asalSama, endSession, readSession, startSession, type Ctx, type HonoEnv } from '../lib/session.ts';
+import { asalSama, endSession, nanti, readSession, startSession, type Ctx, type HonoEnv } from '../lib/session.ts';
 import { bacaTantangan, dariPosisi, papanPin, pasangTantangan } from '../lib/pinpad.ts';
 import {
-  PERAN, URUTAN_PERAN, bolehKelolaAkun, bolehTayang, bolehUnit, createUser, getUser, isPeran, lingkupSemua, listUsers, masuk, NamaTerpakai,
+  jalurPanitia, KOL_PANITIA, PERAN, URUTAN_PERAN, bolehKelolaAkun, bolehTayang, bolehUnit, createUser, getUser, isPeran, lingkupSemua, listUsers, masuk, NamaTerpakai,
   peranYangBolehDiberi, pinAcak, pinLemah, tingkat, updateUser, hashPin, type Peran, type User, type UserItem,
 } from '../data/users.ts';
 import { getHalaman, getSitus, getUnit, hapusHalaman, listHalaman, listUnits, lupakan, putHalaman, putSitus, putUnit, unitKey, type UnitItem } from '../data/site.ts';
@@ -66,9 +70,28 @@ const kilatDari = (c: Ctx): Kilat => {
 };
 
 export function tampil(c: Ctx, o: { judul: string; aktif: string; body: Raw; kilat?: Kilat; aksi?: Raw; status?: 200 | 400 | 403 | 404 | 429 }, hitung?: Record<string, number>) {
-  return c.html(portalPage({ user: c.get('user')!, judul: o.judul, aktif: o.aktif, body: o.body, kilat: o.kilat ?? kilatDari(c), aksi: o.aksi, hitung, path: c.req.path }), o.status ?? 200, tanpaCache);
+  return c.html(portalPage({ user: c.get('user')!, judul: o.judul, aktif: o.aktif, body: o.body, kilat: o.kilat ?? kilatDari(c), aksi: o.aksi, hitung, path: c.req.path, situs: c.get('sub') === SUB_PANITIA ? `${origin(c)}/ppdb` : '/', ikon: ikonUntuk(c.get('sub')), tempat: c.get('lembaga') ? 'Portal lembaga' : c.get('sub') === SUB_PANITIA ? 'Panitia PMBM' : 'Portal pengelola' }), o.status ?? 200, tanpaCache);
 }
 export const tolak = (c: Ctx, pesan = 'Anda tidak berhak membuka halaman ini.') => tampil(c, { judul: 'Tidak diizinkan', aktif: '', body: html`<div class="p-kartu"><p>${pesan}</p><a class="tbl tbl-garis" href="/portal">Ke dasbor</a></div>`, status: 403 });
+
+/** Di alamat lembaga hanya akun lembaga itu dan akun yayasan yang bisa masuk; di pmbm. hanya panitia dan akun yayasan. */
+function bolehDiSini(c: Ctx, a: Pick<UserItem, 'peran' | 'units'>): boolean {
+  if (lingkupSemua(a)) return true;
+  if (c.get('sub') === SUB_PANITIA) return a.peran === 'panitia';
+  return !c.get('lembaga') || a.units.includes(c.get('lembaga')!);
+}
+
+/** Akun „Panitia PMBM“ dibuat sekali dengan PIN acak yang tidak diketahui siapa pun; PIN-nya dipilih pimpinan di Akun & PIN. */
+const AKUN_PANITIA = 'u/akun-panitia';
+async function pastikanPanitia(c: Ctx): Promise<void> {
+  const store = c.get('store');
+  if ((await store.get(AKUN_PANITIA)) || !(await store.createOnce(AKUN_PANITIA, { at: Date.now() }))) return;
+  try {
+    await createUser(store, { nama: 'Panitia PMBM', peran: 'panitia', units: ['ra-al-huda', 'mi-al-huda', 'mts-al-huda'], pin: pinAcak(), pepper: await pepper(c), wajibGanti: false });
+  } catch (err) {
+    if (!(err instanceof NamaTerpakai)) { await store.del(AKUN_PANITIA); throw err; }
+  }
+}
 
 /* ── masuk & pemasangan pertama ─────────────────────────────────────────── */
 
@@ -78,9 +101,14 @@ async function halamanMasuk(c: Ctx, o: { galat?: string; pesan?: string; pilih?:
     const perm = await pasangTantangan(c, rahasia(c));
     return c.html(pasangPage({ papan: papanPin(perm, { mode: 'buat', judul: 'Buat PIN Super Admin', ket: 'Ketuk 5 angka, lalu ulangi.' }), galat: o.galat }), o.status ?? 200, tanpaCache);
   }
-  const [akun, units] = await Promise.all([listUsers(store), listUnits(store, true)]);
+  if (c.get('sub') === SUB_PANITIA) await pastikanPanitia(c);
+  const [semuaAkun, units] = await Promise.all([listUsers(store), listUnits(store, true)]);
+  const akun = semuaAkun.filter((a) => a.aktif && bolehDiSini(c, a));
   const perm = await pasangTantangan(c, rahasia(c));
-  return c.html(masukPage({ akun: akun.filter((a) => a.aktif), units, papan: papanPin(perm, { mode: 'masuk', judul: 'Ketuk PIN', ket: 'Pilih akun dulu, lalu ketuk 5 angka.' }), pilih: o.pilih, galat: o.galat, pesan: o.pesan }), o.status ?? 200, tanpaCache);
+  const u = units.find((x) => x.slug === c.get('lembaga'));
+  const milik = akun.filter((a) => !lingkupSemua(a));
+  if (!o.pilih && c.get('sub') && milik.length === 1) o.pilih = milik[0]!.id;
+  return c.html(masukPage({ akun, units, judul: u ? `Portal ${u.singkat}` : c.get('sub') === SUB_PANITIA ? 'Portal Panitia PMBM' : undefined, ikon: ikonUntuk(c.get('sub')), siswa: c.get('sub') !== SUB_PANITIA, papan: papanPin(perm, { mode: 'masuk', judul: 'Ketuk PIN', ket: 'Pilih akun dulu, lalu ketuk 5 angka.' }), pilih: o.pilih, galat: o.galat, pesan: o.pesan }), o.status ?? 200, tanpaCache);
 }
 
 portal.get('/masuk', async (c) => {
@@ -94,6 +122,8 @@ portal.post('/masuk', async (c) => {
   const f = await c.req.parseBody();
   const id = String(f.u ?? '');
   if (!(await limit(c.env, `masuk:${ipDari(c)}`, 30, 900))) return halamanMasuk(c, { galat: 'Terlalu banyak percobaan dari jaringan ini. Coba lagi 15 menit lagi.', pilih: id, status: 429 });
+  const calon = c.get('sub') && id ? await getUser(store, id) : null;
+  if (calon && !bolehDiSini(c, calon)) return halamanMasuk(c, { galat: 'Akun ini tidak memegang alamat ini. Masuk lewat alamat lembaganya sendiri.', status: 403 });
   const perm = await bacaTantangan(c, rahasia(c));
   const pin = perm ? dariPosisi(perm, String(f.k ?? '')) : null;
   if (!pin) return halamanMasuk(c, { galat: 'Papan angka sudah kedaluwarsa. Ketuk PIN sekali lagi.', pilih: id, status: 401 });
@@ -106,7 +136,7 @@ portal.post('/masuk', async (c) => {
   await startSession(c, h.user);
   c.set('user', h.user);
   await catat(c, 'masuk', h.user.nama);
-  return c.redirect(h.user.wajibGanti ? '/portal/akun' : '/portal');
+  return c.redirect(h.user.wajibGanti ? '/portal/akun' : h.user.peran === 'panitia' || c.get('sub') === SUB_PANITIA ? '/portal/pmbm' : '/portal');
 });
 
 portal.post('/masuk/pasang', async (c) => {
@@ -172,6 +202,12 @@ export const jaga = async (c: Ctx, next: () => Promise<void>) => {
     if ((c.req.header('accept') ?? '').includes('application/json') || c.req.header('x-requested-with')) return c.json({ error: 'ganti-pin' }, 403, tanpaCache);
     return c.redirect('/portal/akun');
   }
+  if (!bolehDiSini(c, user)) { endSession(c); return c.redirect('/masuk'); }
+  // Panitia PMBM hanya membuka meja penerimaan murid baru; semua alamat portal lain tertutup baginya.
+  if (user.peran === 'panitia') {
+    if (c.req.path === '/portal') return c.redirect('/portal/pmbm');
+    if (!jalurPanitia(c.req.path)) return tolak(c);
+  }
   await next();
 };
 portal.use('/portal', jaga);
@@ -182,20 +218,24 @@ export const unitsBoleh = async (c: Ctx): Promise<UnitItem[]> => {
   const semua = await listUnits(c.get('store'), true);
   return lingkupSemua(u) ? semua : semua.filter((x) => u.units.includes(x.slug));
 };
-const bolehDef = (u: User, def: Koleksi) => tingkat(u) >= (def.tingkat ?? 0);
+const bolehDef = (u: User, def: Koleksi) => (u.peran === 'panitia' ? KOL_PANITIA.has(def.id) : tingkat(u) >= (def.tingkat ?? 0));
+/** Banner dan petugas bersama (milik yayasan, untuk semua madrasah) ikut dikelola panitia. */
+const bersamaPanitia = (u: User, def: Koleksi) => u.peran === 'panitia' && (def.id === 'banner' || def.id === 'petugas');
+const bolehUnitDef = (u: User, def: Koleksi, unit: string) => bolehUnit(u, unit) || (unit === 'yayasan' && bersamaPanitia(u, def));
 
 /* ── dasbor ─────────────────────────────────────────────────────────────── */
 
 async function hitungMasuk(c: Ctx): Promise<Record<string, number>> {
   const u = c.get('user')!;
-  if (tingkat(u) < PERAN.lembaga.tingkat) return {};
+  if (tingkat(u) < PERAN.lembaga.tingkat && u.peran !== 'panitia') return {};
   const store = c.get('store');
   const scope = lingkupSemua(u) ? undefined : u.units;
-  const [daf, pesan] = await Promise.all([
+  const [daf, pesan, surel] = await Promise.all([
     daftar(store, 'pendaftar', { unit: scope, limit: 999, saring: (it) => (it.x?.tahap ?? 'baru') === 'baru' }),
-    hitungSaranBaru(store, u),
+    u.peran === 'panitia' ? 0 : hitungSaranBaru(store, u),
+    surelBelum(store, u),
   ]);
-  return { pendaftar: daf.length, pesan };
+  return { pendaftar: daf.length, pesan, surel };
 }
 
 portal.get('/portal', async (c) => {
@@ -212,12 +252,31 @@ portal.get('/portal', async (c) => {
   const body = html`
   <section class="p-sambut p-kartu"><div><p class="kicker">Assalamu’alaikum</p><h2>${u.nama}</h2><p>${PERAN[u.peran].ket}</p></div>
     <div class="p-sambut-aksi"><a class="tbl tbl-emas" href="/portal/k/kabar/baru">Tulis kabar</a><a class="tbl tbl-garis" href="/portal/k/galeri/baru">Unggah foto kegiatan</a>${tingkat(u) >= PERAN.lembaga.tingkat ? html`<a class="tbl tbl-garis" href="/portal/k/penghargaan/baru">Buat sertifikat</a><a class="tbl tbl-garis" href="/portal/k/kwitansi/baru">Buat kwitansi</a>` : ''}</div></section>
-  ${hitung.pendaftar ? html`<a class="p-sorot" href="/portal/k/pendaftar">${hitung.pendaftar} pendaftar PPDB baru menunggu diperiksa →</a>` : ''}
+  ${hitung.pendaftar ? html`<a class="p-sorot" href="/portal/k/pendaftar">${hitung.pendaftar} pendaftar PMBM baru menunggu diperiksa →</a>` : ''}
+  ${hitung.surel ? html`<a class="p-sorot" href="/portal/surel">${hitung.surel} email belum dibaca →</a>` : ''}
   ${hitung.pesan ? html`<a class="p-sorot" href="/portal/saran?status=baru">${hitung.pesan} pesan &amp; saran pengunjung belum dibaca →</a>` : ''}
   ${tinjau.length && bolehTayang(u) ? html`<div class="p-kartu"><h2>Menunggu tinjauan</h2><ul class="p-daftar">${tinjau.slice(0, 12).map(({ d, it }) => html`<li><a href="/portal/k/${d.id}/${it.id}"><strong>${it.j}</strong><span>${d.satu} · ${nama(it.u)}</span></a></li>`)}</ul></div>` : ''}
   <div class="p-kisi-angka">${isi.map(({ d, items }) => html`<a class="p-angka" href="/portal/k/${d.id}"><strong>${items.length}</strong><span>${d.nama}</span></a>`)}</div>
   ${tingkat(u) >= PERAN.lembaga.tingkat ? html`<div class="p-kartu"><h2>Lembaga ${lingkupSemua(u) ? 'di bawah yayasan' : 'Anda'}</h2><div class="p-lembaga">${units.map((x) => html`<a href="/portal/lembaga/${x.slug}"><strong>${x.singkat}</strong><span>${KELOMPOK[x.kelompok].nama}${x.aktif ? '' : ' · nonaktif'}</span></a>`)}</div></div>` : ''}`;
   return tampil(c, { judul: 'Dasbor', aktif: '/portal', body }, hitung);
+});
+
+/* ── lonceng pemberitahuan ──────────────────────────────────────────────── */
+
+portal.get('/portal/notif', async (c) => {
+  const u = c.get('user')!, store = c.get('store');
+  // Portal yang terbuka bertanya tiap 30 detik: selama stempel belum berganti cukup satu pembacaan objek.
+  const cap = Number(c.req.query('cap'));
+  if (cap && (await bacaCap(store)) === cap) return c.json({ sama: true, cap }, 200, tanpaCache);
+  return c.json({ ...(await hitungNotif(store, u)), ikon: `${ikonUntuk(c.get('sub'))}-192.png` }, 200, tanpaCache);
+});
+portal.get('/portal/notif/kunci', async (c) => c.json({ kunci: await kunciPush(c.get('store')) }, 200, tanpaCache));
+portal.post('/portal/notif/langganan', async (c) => {
+  const j = (await c.req.json().catch(() => ({}))) as { endpoint?: unknown; berhenti?: unknown };
+  if (!alamatPushSah(j.endpoint)) return c.json({ error: 'Perangkat ini belum didukung.' }, 400, tanpaCache);
+  if (j.berhenti === true) await berhenti(c.get('store'), c.get('user')!, j.endpoint);
+  else await langganan(c.get('store'), c.get('user')!, j.endpoint);
+  return c.json({ ok: true }, 200, tanpaCache);
 });
 
 /* ── profil lembaga ─────────────────────────────────────────────────────── */
@@ -552,7 +611,7 @@ const statusBoleh = (u: User): Status[] => (bolehTayang(u) ? ['tayang', 'draf', 
 
 async function bolehDok(c: Ctx, def: Koleksi, d: Pick<Dok, 'unit' | 'penulis' | 'status'>): Promise<boolean> {
   const u = c.get('user')!;
-  if (!bolehDef(u, def) || !bolehUnit(u, d.unit)) return false;
+  if (!bolehDef(u, def) || !bolehUnitDef(u, def, d.unit)) return false;
   if (bolehTayang(u)) return true;
   return d.penulis === u.id && d.status !== 'tayang';
 }
@@ -566,12 +625,12 @@ portal.get('/portal/k/:kol', async (c) => {
   const units = await unitsBoleh(c);
   const pilihUnit = c.req.query('unit') ?? '';
   const st = c.req.query('status') ?? '';
-  const scope = pilihUnit ? (bolehUnit(u, pilihUnit) ? [pilihUnit] : ['-']) : lingkupSemua(u) ? undefined : u.units;
+  const scope = pilihUnit ? (bolehUnitDef(u, def, pilihUnit) ? [pilihUnit] : ['-']) : lingkupSemua(u) ? undefined : bersamaPanitia(u, def) ? [...u.units, 'yayasan'] : u.units;
   const items = await daftar(c.get('store'), def.id, { unit: scope, status: (Object.keys(STATUS) as string[]).includes(st) ? (st as Status) : undefined, limit: 500 });
   return tampil(c, {
     judul: def.nama, aktif: `/portal/k/${def.id}`,
     aksi: def.privat && def.id !== 'pendaftar' ? undefined : html`<a class="tbl tbl-emas tbl-kecil" href="/portal/k/${def.id}/baru${pilihUnit ? `?unit=${pilihUnit}` : ''}">Tambah ${def.satu}</a>`,
-    body: daftarDok({ def, items, units, unit: pilihUnit, status: st, mediaUrl: mediaUrl(c), bolehYayasan: lingkupSemua(u), boleh: () => true }),
+    body: daftarDok({ def, items, units, unit: pilihUnit, status: st, mediaUrl: mediaUrl(c), bolehYayasan: lingkupSemua(u) || bersamaPanitia(u, def), boleh: () => true }),
   }, await hitungMasuk(c));
 });
 
@@ -598,7 +657,7 @@ function halamanForm(c: Ctx, def: Koleksi, dok: Partial<Dok> & { d: Record<strin
   return tampil(c, {
     judul: dok.id ? dok.judul ?? def.satu : `Tambah ${def.satu}`, aktif: `/portal/k/${def.id}`, status,
     kilat: Object.keys(galat).length ? { galat: 'Periksa kembali isian yang ditandai.' } : undefined,
-    body: formDok({ def, dok, galat, units, bolehYayasan: lingkupSemua(u), statusBoleh: statusBoleh(u), mediaUrl: mediaUrl(c), kelasUnit: [], tautPublik: dok.id && dok.status === 'tayang' && !def.privat ? publikDok(def.id, dok.slug ?? '') : undefined }),
+    body: formDok({ def, dok, galat, units, bolehYayasan: lingkupSemua(u) || bersamaPanitia(u, def), statusBoleh: statusBoleh(u), mediaUrl: mediaUrl(c), kelasUnit: [], tautPublik: dok.id && dok.status === 'tayang' && !def.privat ? publikDok(def.id, dok.slug ?? '') : undefined }),
   });
 }
 
@@ -625,7 +684,7 @@ portal.get('/portal/k/:kol/baru', async (c) => {
   const minta = c.req.query('unit') ?? '';
   const unit = minta && bolehUnit(u, minta) ? minta : lingkupSemua(u) ? 'yayasan' : units[0]?.slug ?? '';
   let unitPakai = unit;
-  const d: Record<string, unknown> = def.id === 'video' ? { jenis: 'video' } : def.id === 'kabar' ? { kategori: 'kegiatan' } : def.id === 'ppdb' ? { formulir: true } : await awalDokumen(c, def.id, unit);
+  const d: Record<string, unknown> = def.id === 'video' ? { jenis: 'video' } : def.id === 'kabar' ? { kategori: 'kegiatan' } : def.id === 'ppdb' ? { formulir: true, mode: 'otomatis' } : def.id === 'banner' ? { tempat: 'semua', urut: 1 } : def.id === 'petugas' ? { aktif: 'otomatis', urut: 1 } : await awalDokumen(c, def.id, unit);
   if (def.id === 'pendaftar') {
     if (unit === 'yayasan') unitPakai = 'mi-al-huda';
     Object.assign(d, { tahap: 'baru', ppdb: (await daftar(c.get('store'), 'ppdb', { unit: unitPakai, limit: 1 }))[0]?.j ?? '' });
@@ -718,7 +777,7 @@ async function simpanDok(c: Ctx) {
     Object.assign(galat, periksaan.galat);
   }
   if (!judul) galat.judul = 'Wajib diisi.';
-  if ((!def.privat || !lama) && !bolehUnit(u, unit)) galat.unit = 'Anda tidak mengelola lembaga ini.';
+  if ((!def.privat || !lama) && !bolehUnitDef(u, def, unit)) galat.unit = 'Anda tidak mengelola lembaga ini.';
   if (unit !== 'yayasan' && !units.some((x) => x.slug === unit) && (!def.privat || !lama)) galat.unit = 'Lembaga tidak dikenal.';
   if (Object.keys(galat).length) return halamanForm(c, def, { id: lama?.id, slug: lama?.slug, unit, status, judul, tanggal: String(f.tanggal ?? ''), d: { ...form, ...d, lampiran: lama?.d.lampiran } }, units, galat, 400);
   const idBaru = lama || !BERLAMPIRAN.has(def.id) ? undefined : newId(def.id === 'siswa' ? 'sisw' : 'pend');
@@ -750,6 +809,13 @@ async function simpanDok(c: Ctx) {
   }
   if (usang.length) await store.del(usang);
   const dok = hasil.dok!;
+  // Penanda „menunggu tinjauan“ untuk lonceng pemberitahuan admin lembaga (src/data/notif.ts).
+  if (!def.privat && !def.tanpaPublik) {
+    const t = tandaTinjau(dok.unit, def.id, dok.id);
+    if (lama && lama.unit !== dok.unit) await store.del(tandaTinjau(lama.unit, def.id, dok.id));
+    if (dok.status === 'tinjau') { await store.put(t, {}); nanti(c, adaBaru(c.env, store, pengelolaUnit(dok.unit))); }
+    else if (lama?.status === 'tinjau') await store.del(t);
+  }
   await catat(c, `${def.id}.${lama ? 'ubah' : 'buat'}`, `${dok.judul} (${dok.unit}${def.tanpaPublik ? '' : `, ${STATUS[dok.status]}`})`);
   return c.redirect(`/portal/k/${def.id}/${dok.id}?ok=simpan`);
 }
@@ -764,6 +830,7 @@ portal.post('/portal/k/:kol/:id/hapus', async (c) => {
   if (!d) return c.notFound();
   if (!(await bolehDok(c, def, d))) return tolak(c);
   await hapusTerkait(store, def, d.id, KOLEKSI);
+  if (d.status === 'tinjau' && !def.privat) await store.del(tandaTinjau(d.unit, def.id, d.id));
   await catat(c, `${def.id}.hapus`, d.judul);
   return c.redirect(`/portal/k/${def.id}?ok=hapus`);
 });
@@ -910,6 +977,7 @@ portal.get('/portal/pengguna', async (c) => {
   const u = c.get('user')!;
   if (tingkat(u) < PERAN.kepala.tingkat) return tolak(c);
   const store = c.get('store');
+  if (lingkupSemua(u)) await pastikanPanitia(c);
   const [akun, units] = await Promise.all([listUsers(store), listUnits(store, true)]);
   const terlihat = lingkupSemua(u) ? akun : akun.filter((a) => a.units.some((x) => u.units.includes(x)));
   const aksi = html`<a class="tbl tbl-emas tbl-kecil" href="/portal/pengguna/baru">Akun baru</a>${lingkupSemua(u) ? html`<form method="post" action="/portal/pengguna/semua" class="p-sebaris" data-yakin="Buat satu akun admin untuk setiap lembaga yang belum punya, dengan PIN acak?"><button class="tbl tbl-garis tbl-kecil" type="submit">Buat akun semua lembaga</button></form>` : ''}`;
@@ -981,6 +1049,7 @@ portal.get('/portal/pengguna/:id', async (c) => {
   const body = html`${formAkun(c, a, await listUnits(c.get('store'), true), [...new Set([a.peran, ...peranYangBolehDiberi(u)])].filter((p) => URUTAN_PERAN.includes(p)))}
     <div class="p-kartu p-akun-aksi">
       <form method="post" action="/portal/pengguna/${a.id}/pin" data-yakin="Buat PIN acak baru untuk ${a.nama}? PIN lama langsung tidak berlaku."><button class="tbl tbl-garis" type="submit">Atur ulang PIN</button></form>
+      ${lingkupSemua(u) ? html`<a class="tbl tbl-emas" href="/portal/pengguna/${a.id}/pilih-pin">Pilih PIN sendiri</a>` : ''}
       ${terkunci ? html`<form method="post" action="/portal/pengguna/${a.id}/buka"><button class="tbl tbl-garis" type="submit">Buka kunci (terkunci sampai ${jamWib(a.kunciSampai)} WIB)</button></form>` : ''}
       <p class="p-kecil">Dibuat ${tanggal(a.buat)}${a.masukTerakhir ? ` · terakhir masuk ${tanggal(a.masukTerakhir)} ${jamWib(a.masukTerakhir)} WIB` : ' · belum pernah masuk'}</p>
     </div>`;
@@ -1020,6 +1089,37 @@ portal.post('/portal/pengguna/:id/pin', async (c) => {
   return tampil(c, { judul: a.nama, aktif: '/portal/pengguna', body: html`${kartuPin([{ nama: a.nama, peran: PERAN[a.peran].nama, pin }])}<p><a class="tbl tbl-garis" href="/portal/pengguna/${a.id}">Kembali ke akun</a></p>` });
 });
 
+/** Pimpinan memilih sendiri PIN sebuah akun (mis. PIN bersama panitia PMBM) lewat papan angka; tidak pernah tampil atau tercatat. */
+portal.get('/portal/pengguna/:id/pilih-pin', async (c) => {
+  const u = c.get('user')!;
+  const a = await getUser(c.get('store'), c.req.param('id'));
+  if (!a) return c.notFound();
+  if (!lingkupSemua(u) || !bolehKelolaAkun(u, a)) return tolak(c);
+  const perm = await pasangTantangan(c, rahasia(c));
+  const g = c.req.query('g');
+  return tampil(c, { judul: `PIN ${a.nama}`, aktif: '/portal/pengguna', kilat: g === 'sama' ? { galat: 'Kedua PIN tidak sama, atau papan angka sudah kedaluwarsa. Ulangi.' } : g === 'lemah' ? { galat: 'PIN terlalu mudah ditebak (angka sama atau berurutan). Pilih PIN lain.' } : undefined, body: html`<div class="p-kartu p-akun">
+    <p><strong>${a.nama}</strong> · ${PERAN[a.peran].nama}</p>
+    <form method="post" action="/portal/pengguna/${a.id}/pilih-pin" data-pin-form>${papanPin(perm, { mode: 'buat', judul: 'PIN baru', ket: 'Ketuk 5 angka, lalu ulangi.' })}</form>
+    <p class="p-kecil">PIN lama langsung tidak berlaku dan akun ini keluar dari semua perangkat. Sampaikan PIN baru langsung kepada pemegangnya.</p>
+    <p><a class="tbl tbl-garis" href="/portal/pengguna/${a.id}">Kembali</a></p></div>` });
+});
+
+portal.post('/portal/pengguna/:id/pilih-pin', async (c) => {
+  const u = c.get('user')!, store = c.get('store');
+  const a = await getUser(store, c.req.param('id'));
+  if (!a) return c.notFound();
+  if (!lingkupSemua(u) || !bolehKelolaAkun(u, a)) return tolak(c);
+  const f = await c.req.parseBody();
+  const perm = await bacaTantangan(c, rahasia(c));
+  const pin = perm ? dariPosisi(perm, String(f.k ?? '')) : null, pin2 = perm ? dariPosisi(perm, String(f.k2 ?? '')) : null;
+  if (!pin || pin !== pin2) return c.redirect(`/portal/pengguna/${a.id}/pilih-pin?g=sama`);
+  if (pinLemah(pin)) return c.redirect(`/portal/pengguna/${a.id}/pilih-pin?g=lemah`);
+  const hash = await hashPin(pin, await pepper(c));
+  await updateUser(store, a.id, (cur) => ({ ...cur, pin: hash, sv: cur.sv + 1, wajibGanti: false, gagal: 0, kunciSampai: 0 }));
+  await catat(c, 'akun.pin', `${a.nama} (dipilih sendiri)`);
+  return c.redirect(`/portal/pengguna/${a.id}?ok=pin`);
+});
+
 portal.post('/portal/pengguna/:id/buka', async (c) => {
   const u = c.get('user')!;
   const store = c.get('store');
@@ -1050,6 +1150,8 @@ portal.get('/portal/log', async (c) => {
 /* ── statistik pengunjung & perangkat (super admin & ketua yayasan saja) ──────── */
 
 const hanyaPimpinan = (c: Ctx) => { const u = c.get('user')!; return u.peran === 'super' || u.peran === 'ketua'; };
+/** Seluruh situs hanya super admin & ketua; satu lembaga juga oleh kepala dan admin lembaga itu sendiri. */
+const bolehStatistik = (c: Ctx, unit: string) => hanyaPimpinan(c) || (tingkat(c.get('user')!) >= PERAN.lembaga.tingkat && !lingkupSemua(c.get('user')!) && c.get('user')!.units.includes(unit));
 const angkaId = (n: number) => n.toLocaleString('id-ID');
 const urutPeta = (m: Record<string, number>) => Object.entries(m).sort((a, b) => b[1] - a[1]);
 const NAMA_BULAN = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
@@ -1061,11 +1163,18 @@ function batang(judul: string, rows: [string, number][], ket = '') {
 }
 
 portal.get('/portal/statistik', async (c) => {
-  if (!hanyaPimpinan(c)) return tolak(c, 'Statistik pengunjung hanya untuk Super Admin dan Ketua Yayasan.');
-  const r = await ringkasan(c.get('store'));
+  const store = c.get('store');
+  const units = await unitsBoleh(c);
+  const minta = c.req.query('lembaga') ?? (hanyaPimpinan(c) ? c.get('lembaga') ?? '' : units[0]?.slug ?? '');
+  if (!bolehStatistik(c, minta)) return tolak(c, 'Statistik seluruh situs hanya untuk Super Admin dan Ketua Yayasan.');
+  const lembaga = units.find((x) => x.slug === minta);
+  const r = await ringkasan(store, Date.now(), lembaga ? prefiksLembaga(lembaga.slug) : undefined);
+  // Super Admin dan Ketua Yayasan melihat semuanya: perbandingan pengunjung hari ini antar lembaga.
+  const banding: [string, number][] = hanyaPimpinan(c) && !lembaga ? (await Promise.all(units.map(async (x): Promise<[string, number]> => [x.singkat, (await rekapHari(store, hariWib(Date.now()), prefiksLembaga(x.slug))).n]))).sort((a, b) => b[1] - a[1]) : [];
   const maksHari = Math.max(1, ...r.harian.map((x) => x.n));
   const maksBulan = Math.max(1, ...r.bulanan.map((x) => x.n));
-  const body = html`
+  const pilihLembaga = units.length > 1 || hanyaPimpinan(c) ? html`<form method="get" class="p-saring"><select name="lembaga" aria-label="Lembaga" data-kirim-otomatis>${hanyaPimpinan(c) ? html`<option value="">Seluruh situs</option>` : ''}${units.map((x) => html`<option value="${x.slug}"${raw(x.slug === minta ? ' selected' : '')}>${x.singkat}</option>`)}</select><button class="tbl tbl-garis tbl-kecil" type="submit">Lihat</button></form>` : '';
+  const body = html`${pilihLembaga}
   <div class="p-kisi-angka st-angka">
     <div class="p-angka st-online"><strong data-st-online>${angkaId(r.online)}</strong><span>Sedang online <small>(5 menit terakhir)</small></span></div>
     <div class="p-angka"><strong>${angkaId(r.hari)}</strong><span>Pengunjung hari ini</span></div>
@@ -1078,6 +1187,7 @@ portal.get('/portal/statistik', async (c) => {
     <div class="st-kolom">${r.harian.map((x) => html`<div class="st-hari" title="${tanggal(Date.parse(`${x.hari}T00:00:00+07:00`))}: ${angkaId(x.n)} pengunjung"><i style="height:${Math.max(2, Math.round((x.n / maksHari) * 100))}%"></i><span>${x.hari.slice(8)}</span></div>`)}</div></div>
   <div class="p-kartu st-kartu"><h2>Pengunjung per bulan — 12 bulan terakhir</h2>
     <div class="st-kolom st-kolom-bulan">${r.bulanan.map((x) => html`<div class="st-hari" title="${NAMA_BULAN[+x.bulan.slice(5) - 1]} ${x.bulan.slice(0, 4)}: ${angkaId(x.n)} pengunjung"><i style="height:${Math.max(2, Math.round((x.n / maksBulan) * 100))}%"></i><span>${NAMA_BULAN[+x.bulan.slice(5) - 1]}</span></div>`)}</div></div>
+  ${banding.length ? batang('Pengunjung tiap lembaga hari ini', banding, 'Dihitung dari halaman lembaga dan alamat lembaganya sendiri.') : ''}
   <div class="st-dua">
     ${batang('Perangkat yang memasang aplikasi', urutPeta(r.terpasangPerangkat), 'Dihitung sekali per perangkat saat aplikasi dipasang atau dibuka dari layar utama.')}
     ${batang('Sistem operasi perangkat terpasang', urutPeta(r.terpasangOs))}
@@ -1086,17 +1196,19 @@ portal.get('/portal/statistik', async (c) => {
     ${batang('Peramban pengunjung hari ini', urutPeta(r.hariIni.peramban))}
   </div>
   <p class="st-ket">Satu pengunjung = satu perangkat/peramban (cookie acak, tanpa alamat IP), dihitung sekali per hari WIB. Angka mingguan, bulanan dan tahunan menghitung pengunjung berbeda, bukan jumlah kunjungan. Data tersimpan di R2 yayasan.</p>
-  <script>(function(){var el=document.querySelector('[data-st-online]');if(!el)return;setInterval(function(){if(document.hidden)return;fetch('/portal/statistik/online',{credentials:'same-origin'}).then(function(r){return r.ok?r.json():null}).then(function(j){if(j&&typeof j.online==='number')el.textContent=j.online.toLocaleString('id-ID')}).catch(function(){})},30000)})();</script>`;
-  return tampil(c, { judul: 'Statistik pengunjung', aktif: '/portal/statistik', body });
+  <script>(function(){var el=document.querySelector('[data-st-online]');if(!el)return;setInterval(function(){if(document.hidden)return;fetch('/portal/statistik/online?lembaga=${raw(encodeURIComponent(lembaga?.slug ?? ''))}',{credentials:'same-origin'}).then(function(r){return r.ok?r.json():null}).then(function(j){if(j&&typeof j.online==='number')el.textContent=j.online.toLocaleString('id-ID')}).catch(function(){})},30000)})();</script>`;
+  return tampil(c, { judul: lembaga ? `Statistik ${lembaga.singkat}` : 'Statistik pengunjung', aktif: '/portal/statistik', body });
 });
 
 portal.get('/portal/statistik/online', async (c) => {
-  if (!hanyaPimpinan(c)) return c.json({ error: 'tidak berhak' }, 403);
+  const minta = c.req.query('lembaga') ?? '';
+  if (!bolehStatistik(c, minta)) return c.json({ error: 'tidak berhak' }, 403);
+  const awalan = minta ? prefiksLembaga(minta) : 'st/';
   const now = Date.now();
   let n = 0;
   let cursor: string | undefined;
   do {
-    const r = await c.get('store').list('st/o/', { limit: 1000, cursor });
+    const r = await c.get('store').list(`${awalan}o/`, { limit: 1000, cursor });
     n += r.items.filter((x) => now - x.uploaded.getTime() <= ONLINE_MS).length;
     cursor = r.cursor;
   } while (cursor);

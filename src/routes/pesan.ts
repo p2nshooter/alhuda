@@ -4,7 +4,8 @@
  * tidak ada isi pesan di cache peramban, CDN, atau service worker (/portal tidak pernah di-cache sw.js).
  */
 import { Hono } from 'hono';
-import type { Ctx, HonoEnv } from '../lib/session.ts';
+import { nanti, type Ctx, type HonoEnv } from '../lib/session.ts';
+import { adaBaru } from '../data/notif.ts';
 import { limit } from '../lib/ratelimit.ts';
 import { hariIni, tanggal } from '../lib/text.ts';
 import { getUser, listUsers, tingkat, PERAN } from '../data/users.ts';
@@ -102,6 +103,7 @@ pesan.post('/portal/pesan/api/grup', async (c) => {
   if (!teks) return mauJson(c) ? json(c, { galat: 'Pesan kosong.' }, 400) : c.redirect('/portal/pesan/grup');
   const p = await kirimGrup(c.get('store'), ringkas, teks);
   await tandaiDibaca(c.get('store'), u.id, 'grup', '', p.t);
+  nanti(c, adaBaru(c.env, c.get('store'), (o) => o.id !== u.id && o.peran !== 'panitia'));
   return mauJson(c) ? json(c, { pesan: p }, 201) : c.redirect('/portal/pesan/grup');
 });
 
@@ -146,6 +148,7 @@ pesan.post('/portal/pesan/api/japri/:akun', async (c) => {
   const store = c.get('store');
   const p = await kirimDm(store, ringkas, { id: l.id, nama: l.nama }, teks);
   await tandaiDibaca(store, u.id, 'dm', await percakapanDm(u.id, l.id), p.t);
+  nanti(c, adaBaru(c.env, store, (o) => o.id === l.id));
   return mauJson(c) ? json(c, { pesan: p }, 201) : c.redirect(`/portal/pesan/japri/${l.id}`);
 });
 
@@ -166,6 +169,7 @@ pesan.post('/portal/pesan/tiket', async (c) => {
   if (perihal.length < 3 || !teks) return ulang('Isi perihal dan isi permintaan.');
   if (!(await limit(c.env, `tiket:${u.id}`, 20, 3600))) return ulang('Terlalu banyak tiket dalam satu jam.');
   const t = await buatTiket(c.get('store'), ringkas, tujuan, perihal, teks);
+  nanti(c, adaBaru(c.env, c.get('store'), (o) => o.id !== u.id && anggotaTujuan(o, tujuan)));
   return c.redirect(`/portal/pesan/tiket/${t.id}`);
 });
 
@@ -201,6 +205,7 @@ pesan.post('/portal/pesan/api/tiket/:id', async (c) => {
   if (!teks) return mauJson(c) ? json(c, { galat: 'Pesan kosong.' }, 400) : c.redirect(`/portal/pesan/tiket/${t.id}`);
   const p = await balasTiket(c.get('store'), t, ringkas, teks);
   await tandaiDibaca(c.get('store'), u.id, 'tiket', t.id, p.t);
+  nanti(c, adaBaru(c.env, c.get('store'), (o) => o.id !== u.id && bolehTiket(o, t)));
   return mauJson(c) ? json(c, { pesan: p }, 201) : c.redirect(`/portal/pesan/tiket/${t.id}`);
 });
 

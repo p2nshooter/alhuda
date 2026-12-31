@@ -9,6 +9,8 @@ import type { Env } from './env.ts';
 import { Store } from './lib/store.ts';
 import type { Ctx, HonoEnv } from './lib/session.ts';
 import { kecil, media, origin, render, tidakAda } from './lib/render.ts';
+import { surel } from './routes/surel.ts';
+import { pmbm } from './routes/pmbm.ts';
 import { konten, publikDok } from './routes/konten.ts';
 import { portal } from './routes/portal.ts';
 import { quran } from './routes/quran.ts';
@@ -29,7 +31,10 @@ import { jenjangDariSlug, petaPelajaranSisip, pitaPustaka, rakSisipUnit, rakUntu
 import { daftar, type IxItem } from './data/koleksi.ts';
 import { videoKanal } from './data/yt.ts';
 import { bagianUnit, beritaBeranda, organYayasan } from './pages/sisipan.ts';
-import { spmbBeranda } from './pages/konten.ts';
+import { pmbmBeranda, pmbmLembaga } from './pages/pmbm.ts';
+import { isiPmbm } from './data/pmbm.ts';
+import { alamatLembaga, dilayani, slugDariSub, subDari, SUB_PANITIA } from './lib/host.ts';
+import { ikonUntuk } from './lib/render.ts';
 import { formSaran } from './pages/saran.ts';
 import { saran } from './routes/saran.ts';
 import { soal } from './routes/soal.ts';
@@ -52,6 +57,18 @@ app.use('*', async (c, next) => {
   }
   c.set('store', new Store(c.env.DATA));
   c.set('user', null);
+  // Alamat sendiri tiap lembaga (mi., ra., mts., masjid., …) dan panitia (pmbm.): src/lib/host.ts.
+  const sub = canonical ? subDari(url.host, canonical) : '';
+  if (sub && url.pathname !== '/api/health') {
+    if (sub === 'spmb') return c.redirect(`https://${SUB_PANITIA}.${canonical}${url.pathname}${url.search}`, 302);
+    if (sub === SUB_PANITIA) c.set('sub', sub);
+    else {
+      const slug = slugDariSub(sub, (await listUnits(c.get('store'))).map((u) => u.slug));
+      if (!slug) return c.redirect(`https://${canonical}/`, 302);
+      c.set('sub', sub); c.set('lembaga', slug);
+    }
+    if (!dilayani(url.pathname, sub)) return c.redirect(`https://${canonical}${url.pathname}${url.search}`, 302);
+  }
   await next();
   const hd = c.res.headers;
   hd.set('X-Content-Type-Options', 'nosniff');
@@ -91,6 +108,18 @@ app.get('/sitemap.xml', async (c) => {
 
 app.get('/manifest.webmanifest', async (c) => {
   const s = await getSitus(c.get('store'));
+  const sub = c.get('sub');
+  if (sub) {
+    // Aplikasi (PWA) sendiri untuk tiap lembaga dan untuk panitia: nama, ikon, dan pintasannya sendiri.
+    const u = c.get('lembaga') ? await getUnit(c.get('store'), c.get('lembaga')!) : null;
+    const ik = ikonUntuk(sub);
+    return c.json({
+      id: '/', name: u ? u.nama : `Panitia PMBM ${s.nama}`, short_name: (u ? u.singkat : 'Panitia PMBM').slice(0, 24), lang: 'id', dir: 'ltr', start_url: u ? '/?pwa=1' : '/portal/pmbm?pwa=1', scope: '/', display: 'standalone', orientation: 'portrait',
+      background_color: '#03241a', theme_color: '#053727', description: u ? u.ringkas : 'Meja panitia penerimaan murid baru.', categories: ['education'],
+      icons: [{ src: `${ik}-192.png`, sizes: '192x192', type: 'image/png' }, { src: `${ik}-512.png`, sizes: '512x512', type: 'image/png' }, { src: `${ik}-512.png`, sizes: '512x512', type: 'image/png', purpose: 'maskable' }],
+      shortcuts: u ? [{ name: 'Pendaftaran murid baru', url: '/ppdb' }, { name: 'Kabar', url: '/kabar' }, { name: 'Portal pengelola', url: '/portal' }] : [{ name: 'Pendaftar', url: '/portal/k/pendaftar' }, { name: 'Email', url: '/portal/surel' }],
+    }, 200, { 'content-type': 'application/manifest+json', 'cache-control': 'public, max-age=3600' });
+  }
   return c.json({
     id: '/', name: s.nama, short_name: s.singkatan.charAt(0) + s.singkatan.slice(1).toLowerCase(), lang: 'id', dir: 'ltr', start_url: '/?pwa=1', scope: '/', display: 'standalone', orientation: 'portrait',
     background_color: '#03241a', theme_color: '#053727', description: s.deskripsi, categories: ['education', 'books'],
@@ -110,13 +139,20 @@ if(u.pathname.startsWith('/api/')||u.pathname.startsWith('/portal')||u.pathname.
 if(/\.(mp4|webm)$/.test(u.pathname)||e.request.headers.has('range'))return;
 if(u.pathname.startsWith('/assets/')||u.pathname.startsWith('/f/')){e.respondWith(caches.open(V).then(async c=>{const hit=await c.match(e.request);if(hit)return hit;const r=await fetch(e.request);if(r.status===200)c.put(e.request,r.clone());return r}));return}
 if(e.request.mode==='navigate'){e.respondWith(fetch(e.request).then(r=>{if(r.ok){const cp=r.clone();caches.open(V).then(c=>c.put(e.request,cp))}return r}).catch(()=>caches.match(e.request).then(r=>r||caches.match('/'))))}});
+// Pemberitahuan portal: push datang tanpa isi, isinya diambil di sini lewat sesi pengelola yang masih masuk.
+self.addEventListener('push',e=>{e.waitUntil((async()=>{let j=null;try{const r=await fetch('/portal/notif',{credentials:'same-origin',cache:'no-store',headers:{accept:'application/json'}});if(r.ok&&!r.redirected)j=await r.json()}catch(x){}
+const t=j&&j.terbaru;if(self.navigator.setAppBadge&&j)await self.navigator.setAppBadge(j.total||0).catch(()=>{});
+await self.registration.showNotification(t?t.judul:'Portal Al-Huda Yapida',{body:t?t.isi:'Ada yang baru di portal. Buka untuk melihat.',icon:(j&&j.ikon)||'/assets/icon-192.png',badge:'/assets/icon-192.png',tag:'yapida-portal',renotify:true,data:{href:t?t.href:'/portal'}})})())});
+self.addEventListener('notificationclick',e=>{e.notification.close();const h=new URL((e.notification.data&&e.notification.data.href)||'/portal',location.origin).href;e.waitUntil(self.clients.matchAll({type:'window',includeUncontrolled:true}).then(w=>{const a=w.find(x=>new URL(x.url).pathname.startsWith('/portal'));return a?a.focus().then(()=>a.navigate(h)).catch(()=>self.clients.openWindow(h)):self.clients.openWindow(h)}))});
 `, 200, { 'content-type': 'text/javascript; charset=utf-8', 'cache-control': 'no-cache' }));
 
 /* ── halaman ────────────────────────────────────────────────────────────── */
 
 app.get('/', async (c) => {
+  if (c.get('sub') === SUB_PANITIA) return c.redirect('/portal/pmbm');
+  if (c.get('lembaga')) return halamanUnit(c, c.get('lembaga')!);
   const store = c.get('store');
-  const [s, units, kabar, galeri, ppdb, kat, pk, prestasi] = await Promise.all([getSitus(store), listUnits(store), daftar(store, 'kabar', { tayang: true, limit: 6 }), daftar(store, 'galeri', { tayang: true, limit: 4 }), daftar(store, 'ppdb', { tayang: true, limit: 20 }), katalog(c.env, store), peringkat(store), daftar(store, 'penghargaan', { tayang: true, limit: 12, saring: tampilDiPrestasi })]);
+  const [s, units, kabar, galeri, pm, kat, pk, prestasi] = await Promise.all([getSitus(store), listUnits(store), daftar(store, 'kabar', { tayang: true, limit: 6 }), daftar(store, 'galeri', { tayang: true, limit: 4 }), isiPmbm(store), katalog(c.env, store), peringkat(store), daftar(store, 'penghargaan', { tayang: true, limit: 12, saring: tampilDiPrestasi })]);
   const topBaca = sepuluh(pk.baca, (id) => kat.peta.has(id)).map(({ id, n }) => ({ b: kat.peta.get(id)!, n }));
   const pilihanPustaka = urutkan(kat.semua.filter((b) => b.asal === 'bawaan' || b.asal === 'lembaga' || b.sampulUrl), kat.atur).slice(0, 14);
   const x = { media: media(c), kecil, units };
@@ -125,7 +161,7 @@ app.get('/', async (c) => {
     path: '/', aktif: 'beranda',
     title: `${s.nama} — Pendidikan Islam Terpadu di Sukakarya, Bekasi`,
     desc: s.deskripsi,
-    body: berandaPage(spmbBeranda(x, ppdb.filter(aktif)), s, units, raw(beritaBeranda(x, kabar.filter(aktif).slice(0, 3), galeri.filter(aktif).slice(0, 4), []).s + etalaseSertifikat(x, prestasi.filter(aktif), CONTOH_SERTIFIKAT).s + pitaPustaka(pilihanPustaka, topBaca, x).s + pitaAplikasi(s).s)), css: [...IBADAH_CSS, 'pustaka.css'], js: [...IBADAH_JS, 'pustaka.js'],
+    body: berandaPage(pmbmBeranda(x, { ...pm, ppdb: pm.ppdb.filter(aktif), banner: pm.banner.filter(aktif), petugas: pm.petugas.filter(aktif) }), s, units, raw(beritaBeranda(x, kabar.filter(aktif).slice(0, 3), galeri.filter(aktif).slice(0, 4)).s + etalaseSertifikat(x, prestasi.filter(aktif), CONTOH_SERTIFIKAT).s + pitaPustaka(pilihanPustaka, topBaca, x).s + pitaAplikasi(s).s)), css: [...IBADAH_CSS, 'pustaka.css'], js: [...IBADAH_JS, 'pustaka.js'],
     jsonLd: [{ '@context': 'https://schema.org', '@type': 'WebSite', name: s.nama, alternateName: s.singkatan, url: `${origin(c)}/`, inLanguage: 'id' }],
   });
 });
@@ -163,15 +199,17 @@ function unitLd(o: string, u: Unit, yayasan: string): unknown {
   };
 }
 
-app.get('/lembaga/:slug', async (c) => {
+app.get('/lembaga/:slug', (c) => halamanUnit(c, c.req.param('slug')));
+
+async function halamanUnit(c: Ctx, slug: string): Promise<Response> {
   const store = c.get('store');
-  const u = await getUnit(store, c.req.param('slug'));
+  const u = await getUnit(store, slug);
   if (!u || !u.aktif) return tidakAda(c);
-  const [s, units, sdm, kabar, galeri, video, kanal, ppdb, dokumen, karya, agenda] = await Promise.all([
+  const [s, units, sdm, kabar, galeri, video, kanal, pm, dokumen, karya, agenda] = await Promise.all([
     getSitus(store), listUnits(store),
     daftar(store, 'sdm', { tayang: true, unit: u.slug, limit: 300 }), daftar(store, 'kabar', { tayang: true, unit: u.slug, limit: 3 }),
     daftar(store, 'galeri', { tayang: true, unit: u.slug, limit: 3 }), daftar(store, 'video', { tayang: true, unit: u.slug, limit: 6 }),
-    videoKanal(c.env, store, u.ytKanal), daftar(store, 'ppdb', { tayang: true, unit: u.slug, limit: 10 }),
+    videoKanal(c.env, store, u.ytKanal), isiPmbm(store),
     daftar(store, 'dokumen', { tayang: true, unit: u.slug, limit: 12 }), daftar(store, 'karya', { tayang: true, unit: u.slug, limit: 3 }),
     daftar(store, 'agenda', { tayang: true, unit: u.slug, limit: 40 }),
   ]);
@@ -184,15 +222,15 @@ app.get('/lembaga/:slug', async (c) => {
   // RA, MI, MTs: pelajaran formal per kelas & mata pelajaran tampil di halaman lembaganya (di atas kabar & galeri).
   const jU = jenjangDariSlug(u.slug);
   const pelajaranU = jU ? petaPelajaranSisip(jU, selPelajaran(jU, kat.semua), { judul: `Pelajaran ${u.singkat}` }).s : '';
-  const isi = raw(pelajaranU + bagianUnit({ media: media(c), kecil, units }, u.slug, u.singkat, { sdm, kabar, galeri, video, kanal: kanal.slice(0, 6), ppdb, dokumen, karya, agenda }).s + (uItem ? halamanLembaga(u.singkat, halamanU.filter((h) => h.unit === u.slug)).s + bagianPrestasiUnit({ media: media(c), kecil, units }, uItem, prestasiU).s + rakSisipUnit(uItem, bukuU, { media: media(c), kecil, units }).s : ''));
+  const isi = raw(pmbmLembaga({ media: media(c), kecil, units }, u.slug, pm).s + pelajaranU + bagianUnit({ media: media(c), kecil, units }, u.slug, u.singkat, { sdm, kabar, galeri, video, kanal: kanal.slice(0, 6), dokumen, karya, agenda }).s + (uItem ? halamanLembaga(u.singkat, halamanU.filter((h) => h.unit === u.slug)).s + bagianPrestasiUnit({ media: media(c), kecil, units }, uItem, prestasiU).s + rakSisipUnit(uItem, bukuU, { media: media(c), kecil, units }).s : ''));
   return render(c, {
     path: `/lembaga/${u.slug}`, aktif: 'lembaga',
     title: `${u.nama} — ${u.jenis} di Sukakarya, Bekasi | ${s.singkatan}`,
     desc: u.ringkas,
-    body: unitPage(u, units.filter((x) => x.kelompok === u.kelompok && x.slug !== u.slug), isi), css: ['pustaka.css'], js: ['suara.js', 'pustaka.js'],
+    body: unitPage(u, units.filter((x) => x.kelompok === u.kelompok && x.slug !== u.slug), isi, c.env.CANONICAL_HOST ? alamatLembaga(u.slug, c.env.CANONICAL_HOST) : undefined), css: ['pustaka.css'], js: ['suara.js', 'pustaka.js'],
     jsonLd: [crumbs(o, [['Lembaga', '/lembaga'], [u.singkat, `/lembaga/${u.slug}`]]), unitLd(o, u, s.nama)],
   });
-});
+}
 
 /* ── aplikasi ibadah ────────────────────────────────────────────────────── */
 
@@ -260,6 +298,8 @@ app.get('/h/:slug', async (c) => {
 });
 
 app.route('/', kunjungan);
+app.route('/', pmbm);
+app.route('/', surel);
 app.route('/', quran);
 app.route('/', radio);
 app.route('/', pustaka);

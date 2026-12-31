@@ -6,8 +6,14 @@ import { b64url, fromB64url, hmac, timingSafeEqual } from './crypto.ts';
 import type { Store } from './store.ts';
 import { getUser, type User } from '../data/users.ts';
 
-export type HonoEnv = { Bindings: Env; Variables: { store: Store; user: User | null } };
+export type HonoEnv = { Bindings: Env; Variables: { store: Store; user: User | null; /** Alamat sendiri: bagian depan host („mi“, „pmbm“) dan slug lembaganya. */ sub?: string; lembaga?: string } };
 export type Ctx = Context<HonoEnv>;
+
+/** Kerja sesudah jawaban terkirim (pemberitahuan perangkat); tanpa membuat pengunjung menunggu. */
+export function nanti(c: Ctx, kerja: Promise<unknown>): void {
+  const aman = kerja.catch((err) => console.error('pemberitahuan', err instanceof Error ? err.message : err));
+  try { c.executionCtx.waitUntil(aman); } catch { /* tanpa konteks eksekusi */ }
+}
 
 interface Payload { u: string; v: number; x: number }
 const COOKIE = '__Host-yp';

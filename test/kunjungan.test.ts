@@ -95,9 +95,9 @@ test('API /api/hadir: hanya dari situs sendiri, memberi cookie pengunjung, bot d
   assert.equal((await ringkasan(store)).hari, 1, 'situs lain & bot tidak menambah hitungan');
 });
 
-test('portal: statistik hanya untuk Super Admin dan Ketua Yayasan', async () => {
+test('portal: statistik seluruh situs hanya untuk Super Admin dan Ketua Yayasan', async () => {
   const e = env();
-  for (const [peran, boleh] of [['super', true], ['ketua', true], ['yayasan', false], ['kepala', false]] as const) {
+  for (const [peran, boleh] of [['super', true], ['ketua', true], ['yayasan', false]] as const) {
     const kue = await akun(e, peran);
     const r = await minta(e, '/portal/statistik', { headers: { cookie: kue } });
     const h = await r.text();

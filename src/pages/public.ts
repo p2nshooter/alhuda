@@ -186,7 +186,7 @@ ${URUTAN_KELOMPOK.filter((k) => units.some((u) => u.kelompok === k)).map((k, i) 
 
 const tautSosmed = (label: string, url?: string): Raw => (url ? html`<a class="pil" href="${url}" target="_blank" rel="noopener">${label}</a>` : raw(''));
 
-export function unitPage(u: Unit, sebidang: UnitItem[], isi: Raw = raw('')): Raw {
+export function unitPage(u: Unit, sebidang: UnitItem[], isi: Raw = raw(''), alamatSendiri = ''): Raw {
   const k = KELOMPOK[u.kelompok as Kelompok];
   const fakta: [string, string][] = [];
   if (u.berdiri) fakta.push(['Berdiri', u.berdiri]);
@@ -197,9 +197,10 @@ export function unitPage(u: Unit, sebidang: UnitItem[], isi: Raw = raw('')): Raw
   if (u.nsm) fakta.push([labelStatistik(u), u.nsm]);
   if (u.npsn) fakta.push(['NPSN', u.npsn]);
   if (u.alamat) fakta.push(['Alamat', u.alamat]);
+  const situsSendiri = alamatSendiri.replace(/^https?:\/\/|\/$/g, '');
   const ko = u.kontak ?? {};
   const so = u.sosmed ?? {};
-  const adaKontak = Boolean(ko.telepon || ko.wa || ko.email || so.youtube || so.facebook || so.instagram || so.tiktok || so.situs);
+  const adaKontak = Boolean(situsSendiri || ko.telepon || ko.wa || ko.email || so.youtube || so.facebook || so.instagram || so.tiktok || so.situs);
   return html`${kepalaHalaman(u.nama, u.ringkas, [['Lembaga', '/lembaga'], [k.nama, `/lembaga#${u.kelompok}`], [u.singkat, `/lembaga/${u.slug}`]], `${k.nama} · ${u.jenis}`)}
 ${u.angka?.length ? html`<section class="angka angka-unit" aria-label="${u.singkat} dalam angka"><div class="wadah angka-isi">${u.angka.map((a) => html`<div class="angka-butir muncul"><strong data-hitung="${a.nilai}">${a.nilai}</strong><span>${a.label}</span></div>`)}</div></section>` : ''}
 <section class="bagian"><div class="wadah dua-kolom">
@@ -216,6 +217,7 @@ ${u.angka?.length ? html`<section class="angka angka-unit" aria-label="${u.singk
     ${u.kelas?.length ? html`<div class="panel muncul"><h2>Kelas</h2><p class="pil-baris">${u.kelas.map((p) => html`<span class="pil">${p}</span>`)}</p></div>` : ''}
     ${u.fasilitas?.length ? html`<div class="panel muncul"><h2>Sarana</h2><ul class="centang">${u.fasilitas.map((p) => html`<li>${p}</li>`)}</ul></div>` : ''}
     ${adaKontak ? html`<div class="panel muncul"><h2>Kontak & media sosial</h2><p class="pil-baris">
+      ${situsSendiri ? html`<a class="pil" href="${alamatSendiri}">${icon('panah')}${situsSendiri}</a>` : ''}
       ${ko.wa ? html`<a class="pil" href="https://wa.me/${ko.wa.replace(/\D/g, '').replace(/^0/, '62')}" target="_blank" rel="noopener">${icon('wa')}WhatsApp</a>` : ''}
       ${ko.telepon ? html`<a class="pil" href="tel:${ko.telepon.replace(/[^\d+]/g, '')}">${icon('telepon')}${ko.telepon}</a>` : ''}
       ${ko.email ? html`<a class="pil" href="mailto:${ko.email}">${icon('surat')}${ko.email}</a>` : ''}

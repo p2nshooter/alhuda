@@ -280,7 +280,9 @@
     var tampil = function (ios) {
       if (spanduk || ditutup()) return;
       spanduk = d.createElement('div'); spanduk.className = 'pasang'; spanduk.setAttribute('role', 'region'); spanduk.setAttribute('aria-label', 'Pasang aplikasi');
-      spanduk.innerHTML = '<span class="pasang-ikon" aria-hidden="true"><img src="/assets/logo-192.webp" width="20" height="25" alt=""></span><div class="pasang-teks"><b>Pasang aplikasi Yapida di HP</b><span data-pasang-ket></span></div><button class="tbl tbl-emas tbl-kecil" type="button" data-pasang-ya></button><button class="tbl-ikon" type="button" data-pasang-tutup aria-label="Tutup">✕</button>';
+      spanduk.innerHTML = '<span class="pasang-ikon" aria-hidden="true"><img src="/assets/logo-192.webp" width="20" height="25" alt=""></span><div class="pasang-teks"><b data-pasang-judul></b><span data-pasang-ket></span></div><button class="tbl tbl-emas tbl-kecil" type="button" data-pasang-ya></button><button class="tbl-ikon" type="button" data-pasang-tutup aria-label="Tutup">✕</button>';
+      var nama = $('meta[name="application-name"]');
+      $('[data-pasang-judul]', spanduk).textContent = 'Pasang aplikasi ' + ((nama && nama.content) || 'Yapida') + ' di HP';
       var ket = $('[data-pasang-ket]', spanduk), ya = $('[data-pasang-ya]', spanduk);
       if (ios) { ket.textContent = 'Ketuk tombol Bagikan di Safari, lalu pilih “Tambah ke Layar Utama”.'; ya.textContent = 'Mengerti'; ya.addEventListener('click', function () { try { sessionStorage.setItem('yp-pasang-tutup', '1'); } catch (e) { /* abaikan */ } sembunyi(); }); }
       else {
@@ -440,7 +442,7 @@
     var sampai = Date.parse(el.getAttribute('data-mundur-sampai')), t = el.querySelector('[data-mundur-teks]');
     if (!isFinite(sampai) || !t) return;
     var jalan = function () {
-      var ms = sampai - Date.now(); if (ms <= 0) { t.textContent = 'ditutup'; return; }
+      var ms = sampai - Date.now(); if (ms <= 0) { el.hidden = true; return; } /* sudah lewat: halaman berikutnya menampilkan status barunya */
       var h = Math.floor(ms / 86400000), j = Math.floor(ms % 86400000 / 3600000), m = Math.floor(ms % 3600000 / 60000);
       t.textContent = (h ? h + ' hari ' : '') + j + ' jam ' + m + ' menit';
     };

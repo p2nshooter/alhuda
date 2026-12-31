@@ -13,7 +13,7 @@ import { createUser, type Peran } from '../src/data/users.ts';
 import { ensureSeed } from '../src/data/site.ts';
 import { simpanTerkait } from '../src/data/kait.ts';
 import { KOLEKSI } from '../src/data/defs.ts';
-import { cocokIsian, nilaiPaket, uraiSoal, CONTOH_FORMAT, type Paket } from '../src/data/soal.ts';
+import { cocokIsian, nilaiPaket, uraiSoal, CONTOH_FORMAT, type Paket, semesterKini } from '../src/data/soal.ts';
 
 const PUB = new URL('../public/', import.meta.url).pathname;
 const ASSETS = { fetch: async (req: Request) => { try { return new Response(fs.readFileSync(PUB + new URL(req.url).pathname.replace(/^\/+/, ''))); } catch { return new Response('tidak ada', { status: 404 }); } } } as unknown as Fetcher;
@@ -28,7 +28,7 @@ async function akun(e: Env, nama: string, peran: Peran, units: string[] = []) {
   return `__Host-yp=${body}.${await hmac(RAHASIA, body)}`;
 }
 const PAKET = 'b-mi4-fikih-ganjil-pas'; // bank soal guru (ujian)
-const LATIHAN = 'b-mi4-fikih-ganjil-latihan'; // bank soal siswa (dari Buku Pelajaran Yapida Fikih Kelas 4)
+const LATIHAN = `b-mi4-fikih-${semesterKini()}-latihan`; // bank soal siswa (dari Buku Pelajaran Yapida Fikih Kelas 4)
 const muatPaket = (id: string) => JSON.parse(fs.readFileSync(`${PUB}assets/soal/p/${id}.json`, 'utf8')) as Paket;
 
 test('bank soal: format teks baku, galat jelas, isian toleran ejaan', () => {

@@ -9,7 +9,7 @@ import { Hono } from 'hono';
 import { getCookie, setCookie, deleteCookie } from 'hono/cookie';
 import type { Ctx, HonoEnv } from '../lib/session.ts';
 import { asalSama } from '../lib/session.ts';
-import { terkunci } from '../lib/arah.ts';
+import { kelasDari, tutupUntuk } from '../lib/arah.ts';
 import { b64url, fromB64url, hmac, sha256Hex, timingSafeEqual } from '../lib/crypto.ts';
 import { limit } from '../lib/ratelimit.ts';
 import { hariIni } from '../lib/text.ts';
@@ -51,7 +51,7 @@ export async function mulaiSesi(c: Ctx, d: Dok): Promise<void> {
 }
 
 export async function sesiSiswa(c: Ctx): Promise<Dok | null> {
-  if (terkunci()) return null;
+  if (tutupUntuk(new URL(c.req.url).host)) return null;
   const token = getCookie(c, KUE);
   if (!token || !token.includes('.')) return null;
   const [body, mac] = token.split('.');
@@ -67,7 +67,7 @@ export async function sesiSiswa(c: Ctx): Promise<Dok | null> {
 
 const ipDari = (c: Ctx) => c.req.header('cf-connecting-ip') ?? 'lokal';
 const halamanMasuk = (c: Ctx, o: { galat?: string; nomor?: string; pesan?: string } = {}, status: 200 | 400 | 429 = 200) =>
-  render(c, { path: '/siswa', title: 'Portal Siswa — Yayasan Al-Huda Yapida', desc: 'Masuk Portal Siswa Yayasan Al-Huda Yapida dengan NISN atau NIS dan tanggal lahir.', body: html`${masukSiswaPage(o)}${dataTur(TUR_SISWA_MASUK)}`, noindex: true, noAds: true, noStore: true, kelas: 'hal-siswa', css: ['siswa.css', 'tur.css'], js: ['tur.js'] }, status);
+  kelasDari(new URL(c.req.url).host) ? c.redirect('/') : render(c, { path: '/siswa', title: 'Portal Siswa — Yayasan Al-Huda Yapida', desc: 'Masuk Portal Siswa Yayasan Al-Huda Yapida dengan NISN atau NIS dan tanggal lahir.', body: html`${masukSiswaPage(o)}${dataTur(TUR_SISWA_MASUK)}`, noindex: true, noAds: true, noStore: true, kelas: 'hal-siswa', css: ['siswa.css', 'tur.css'], js: ['tur.js'] }, status);
 
 siswa.get('/siswa/panduan', async (c) => {
   const d = await sesiSiswa(c);

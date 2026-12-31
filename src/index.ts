@@ -34,7 +34,7 @@ import { bagianUnit, beritaBeranda, organYayasan } from './pages/sisipan.ts';
 import { pmbmBeranda, pmbmLembaga } from './pages/pmbm.ts';
 import { isiPmbm } from './data/pmbm.ts';
 import { alamatLembaga, dilayani, slugDariSub, subDari, KELAS, SUB_PANITIA } from './lib/host.ts';
-import { pintuLogin, pusatPindah, terkunci } from './lib/arah.ts';
+import { pintuLogin, pusatPindah, terkunci, kelasAktif } from './lib/arah.ts';
 import { halamanKelas } from './routes/kelas.ts';
 import { ikonUntuk, loginTutup } from './lib/render.ts';
 import { formSaran } from './pages/saran.ts';
@@ -82,8 +82,11 @@ app.use('*', async (c, next) => {
     } else if (!dilayani(url.pathname, sub)) return c.redirect(`https://${canonical}${url.pathname}${url.search}`, 302);
   }
   // Login ditutup dari Media Bahari: tidak ada halaman masuk, dan yang sudah masuk pun berhenti.
-  const kelas = KELAS.test(sub) && url.pathname === '/' ? sub : '';
-  if (terkunci() && (kelas || pintuLogin(url.pathname, sub)) && !BERKAS_APLIKASI.test(url.pathname)) return loginTutup(c);
+  // Alamat kelas: sakelar sendiri per kelas, terpisah dari kunci umum; masuknya hanya lewat pintu kelas.
+  const diKelas = KELAS.test(sub), kelas = diKelas && url.pathname === '/' ? sub : '';
+  if (diKelas && url.pathname === '/siswa/masuk') return c.redirect('/', 303);
+  const siswaKelas = diKelas && /^\/siswa(\/|$)/.test(url.pathname);
+  if ((siswaKelas ? !kelasAktif(sub) : terkunci() && pintuLogin(url.pathname, sub)) && !BERKAS_APLIKASI.test(url.pathname)) return loginTutup(c);
   if (kelas) c.res = await halamanKelas(c, kelas); else await next();
   const hd = c.res.headers;
   hd.set('X-Content-Type-Options', 'nosniff');

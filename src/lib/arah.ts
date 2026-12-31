@@ -32,8 +32,9 @@ export const K_KUNCI = 'k/kunci-login.json';
 let ingat: { cek: number; at: number; peta: Peta; kunci: boolean; kelas?: string[] } | null = null;
 /** Keadaan kunci yang diketahui sudah tersimpan di R2 (undefined: belum dibaca di isolat ini). */
 let tersimpan: boolean | undefined;
+let kelasSimpan: string[] | undefined;
 /** Hanya untuk uji. */
-export const aturIngatan = (peta: Peta | null, kini = Date.now(), kunci = false) => { ingat = peta && { cek: kini, at: kini, peta, kunci }; if (!peta) tersimpan = undefined; };
+export const aturIngatan = (peta: Peta | null, kini = Date.now(), kunci = false, kelas?: string[]) => { ingat = peta && { cek: kini, at: kini, peta, kunci, kelas }; if (!peta) { tersimpan = undefined; kelasSimpan = undefined; } };
 
 /** Dari jawaban Media Bahari: hanya alamat milik situs ini, hanya tujuan https di alamat lain. */
 export function bacaPeta(x: unknown, pusat: string): Peta {
@@ -48,14 +49,15 @@ export function bacaPeta(x: unknown, pusat: string): Peta {
 
 async function kunciTersimpan(env: Env): Promise<boolean> {
   if (tersimpan === undefined) {
-    try { tersimpan = (await new Store(env.DATA).get<{ tutup: boolean }>(K_KUNCI))?.tutup !== false; } catch { return true; }
+    try { const d = await new Store(env.DATA).get<{ tutup: boolean; kelas?: string[] }>(K_KUNCI); kelasSimpan = d?.kelas; tersimpan = d?.tutup !== false; } catch { return true; }
   }
   return tersimpan;
 }
-async function simpanKunci(env: Env, tutup: boolean, kini: number): Promise<void> {
-  if ((await kunciTersimpan(env)) === tutup) return;
-  await new Store(env.DATA).put(K_KUNCI, { tutup, at: kini });
+async function simpanKunci(env: Env, tutup: boolean, kelas: string[], kini: number): Promise<void> {
+  if ((await kunciTersimpan(env)) === tutup && String(kelasSimpan) === String(kelas)) return;
+  await new Store(env.DATA).put(K_KUNCI, { tutup, kelas, at: kini });
   tersimpan = tutup;
+  kelasSimpan = kelas;
 }
 
 /** Kelas yang menyala: daftar `kelas` dari Media Bahari; tanpa daftar itu hanya 4mi (pemilik, 31 Des 2026). */
@@ -64,6 +66,11 @@ const bacaKelas = (x: unknown): string[] => {
   return Array.isArray(k) ? k.filter((s): s is string => typeof s === 'string' && KELAS.test(s)) : ['4mi'];
 };
 export const kelasAktif = (k: string): boolean => (ingat?.kelas ?? ['4mi']).includes(k);
+
+/** "4mi" dari 4mi.yapida.sch.id; kosong bila bukan alamat kelas. */
+export const kelasDari = (host: string): string => { const s = host.split('.')[0]!; return KELAS.test(s) ? s : ''; };
+/** Alamat kelas mengikuti sakelar kelasnya sendiri; alamat lain mengikuti kunci login umum. */
+export const tutupUntuk = (host: string): boolean => { const k = kelasDari(host); return k ? !kelasAktif(k) : terkunci(); };
 
 async function ambil(env: Env, pusat: string, kini: number): Promise<Peta> {
   let baru: { peta: Peta; kunci: boolean; kelas: string[] } | null = null;
@@ -75,10 +82,10 @@ async function ambil(env: Env, pusat: string, kini: number): Promise<Peta> {
   } catch { /* di bawah: keadaan terakhir */ }
   if (baru) {
     ingat = { cek: kini, at: kini, ...baru };
-    await simpanKunci(env, baru.kunci, kini).catch((e) => console.error('kunci login', e instanceof Error ? e.message : e));
+    await simpanKunci(env, baru.kunci, baru.kelas, kini).catch((e) => console.error('kunci login', e instanceof Error ? e.message : e));
   } else {
     const kunci = ingat ? ingat.kunci : await kunciTersimpan(env);
-    ingat = ingat && kini - ingat.at < TAHAN ? { ...ingat, cek: kini } : { cek: kini, at: 0, peta: {}, kunci };
+    ingat = ingat && kini - ingat.at < TAHAN ? { ...ingat, cek: kini } : { cek: kini, at: 0, peta: {}, kunci, kelas: ingat?.kelas ?? kelasSimpan };
   }
   return ingat.peta;
 }
@@ -107,6 +114,7 @@ export const perluSegar = (url: string): boolean => { const u = new URL(url); re
 export function tujuan(req: Request, peta: Peta, pusat: string): string | null {
   if (!pusat || (req.method !== 'GET' && req.method !== 'HEAD')) return null;
   const u = new URL(req.url), host = u.host === `www.${pusat}` ? pusat : u.host;
+  if (kelasDari(host)) return null; // link kelas tidak pernah dialihkan
   if (TETAP.test(u.pathname) || host === `${SUB_PANITIA}.${pusat}`) return null;
   const slug = host === pusat ? /^\/lembaga\/([a-z0-9-]+)\/?$/.exec(u.pathname)?.[1] : undefined;
   const t = peta[host] ?? (slug ? peta[`${subUntuk(slug)}.${pusat}`] : undefined);

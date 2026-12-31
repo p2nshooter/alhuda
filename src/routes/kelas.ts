@@ -8,7 +8,7 @@ import { html, type Raw } from '../lib/html.ts';
 import { limit } from '../lib/ratelimit.ts';
 import { timingSafeEqual } from '../lib/crypto.ts';
 import { render } from '../lib/render.ts';
-import { kelasAktif } from '../lib/arah.ts';
+import { kelasAktif, terkunci } from '../lib/arah.ts';
 import { cariGuru } from '../data/gtk.ts';
 import { cariSiswa } from '../data/siswa.ts';
 import { mulaiSesi } from './siswa.ts';
@@ -55,7 +55,7 @@ export async function halamanKelas(c: Ctx, k: string): Promise<Response> {
     if (!pin || !timingSafeEqual(String(f.pin ?? ''), pin)) return gagal('PIN salah.');
     return hal(c, k, html`<p class="sw-lead">Selamat datang${d ? `, ${d.judul}` : ''}.</p>
       <ol>${(akun.siswa ?? []).map(([, , nama]) => html`<li>${nama}</li>`)}</ol>
-      <p><a class="tbl tbl-emas" href="/guru">Buka portal guru</a></p>`);
+      ${terkunci() ? '' : html`<p><a class="tbl tbl-emas" href="/guru">Buka portal guru</a></p>`}`);
   }
 
   if (!(await limit(c.env, `kelas-siswa:${ip}`, 120, 900))) return gagal('Terlalu banyak percobaan. Coba lagi 15 menit lagi.', 429);

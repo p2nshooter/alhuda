@@ -9,6 +9,7 @@ import { Hono } from 'hono';
 import { getCookie, setCookie, deleteCookie } from 'hono/cookie';
 import type { Ctx, HonoEnv } from '../lib/session.ts';
 import { asalSama } from '../lib/session.ts';
+import { terkunci } from '../lib/arah.ts';
 import { b64url, fromB64url, hmac, sha256Hex, timingSafeEqual } from '../lib/crypto.ts';
 import { limit } from '../lib/ratelimit.ts';
 import { hariIni } from '../lib/text.ts';
@@ -50,6 +51,7 @@ async function mulaiSesi(c: Ctx, d: Dok): Promise<void> {
 }
 
 export async function sesiSiswa(c: Ctx): Promise<Dok | null> {
+  if (terkunci()) return null;
   const token = getCookie(c, KUE);
   if (!token || !token.includes('.')) return null;
   const [body, mac] = token.split('.');

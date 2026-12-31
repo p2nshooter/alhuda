@@ -1,0 +1,109 @@
+/**
+ * Direct link (pemilik, 31 Des 2026: „klo sy aktifin semua link yapida mengarah ke mediabahari.id“, lalu „di spill aja … misal mau
+ * matiin yg mana atau direct link yg mi.yapida“). Tombolnya di portal Media Bahari, menu Direct link; tiap alamat (pusat, mi., ra., …)
+ * punya tombol dan tujuan sendiri. Worker ini hanya membaca daftar yang sedang menyala.
+ *
+ * - Pengalihan sementara (302, tidak disimpan peramban): dimatikan, alamatnya kembali seperti semula.
+ * - Portal, halaman masuk, siswa, guru, pendaftaran murid, pemeriksaan sertifikat, dan berkas teknis tidak pernah dialihkan.
+ * - Hanya pusat yang dialihkan: alamat lembaga tetap utuh. Halaman yang biasanya mereka ambil dari pusat dibuka di alamat mereka
+ *   sendiri (index.ts), supaya tidak ada tautan yang ikut terlempar.
+ * - Daftarnya tidak terbaca: keadaan terakhir dipakai paling lama sepuluh menit, sesudahnya situs terbuka seperti biasa.
+ *
+ * Kunci login (pemilik, 31 Des 2026: „1 tombol … untuk matiin semua username dan password, jd g ada yg bisa login“, „tombol 3x jg
+ * mati“, „defoultnya matiin semua nya, sebelum sy nyalain“). Tombolnya di menu yang sama. Selama terkunci: halaman masuk, portal,
+ * siswa, guru, dan meja panitia tertutup, sesi yang sudah masuk ikut berhenti, dan ketuk logo 3× tidak membuka apa pun.
+ * Kebalikan dari direct link, kunci ini gagal ke arah tertutup: tanpa kabar dari Media Bahari, keadaan terakhir (R2) yang berlaku,
+ * dan sebelum pernah dibuka artinya terkunci.
+ */
+import type { Env } from '../env.ts';
+import { SUB_PANITIA, subUntuk } from './host.ts';
+import { Store } from './store.ts';
+
+export type Peta = Record<string, string>;
+const SUMBER = 'https://mediabahari.id/arah.json';
+export const SEGAR = 30_000;
+export const TAHAN = 10 * 60_000;
+const TETAP = /^\/(?:api\/|portal(?:\/|$)|masuk(?:\/|$)|keluar$|siswa(?:\/|$)|guru(?:\/|$)|ppdb(?:\/|$)|daftar(?:\/|$)|prestasi\/|assets\/|f\/|\.well-known\/|(?:sw\.js|manifest\.webmanifest|robots\.txt|ads\.txt|favicon\.ico)$)/;
+
+/** Alamat yang hanya berguna sesudah masuk. */
+const PINTU = /^\/(?:portal|masuk|siswa|guru)(?:\/|$)/;
+export const K_KUNCI = 'k/kunci-login.json';
+
+let ingat: { cek: number; at: number; peta: Peta; kunci: boolean } | null = null;
+/** Keadaan kunci yang diketahui sudah tersimpan di R2 (undefined: belum dibaca di isolat ini). */
+let tersimpan: boolean | undefined;
+/** Hanya untuk uji. */
+export const aturIngatan = (peta: Peta | null, kini = Date.now(), kunci = false) => { ingat = peta && { cek: kini, at: kini, peta, kunci }; if (!peta) tersimpan = undefined; };
+
+/** Dari jawaban Media Bahari: hanya alamat milik situs ini, hanya tujuan https di alamat lain. */
+export function bacaPeta(x: unknown, pusat: string): Peta {
+  const a = (x as { a?: unknown } | null)?.a, p: Peta = {};
+  if (!a || typeof a !== 'object') throw new Error('daftar direct link tidak dikenali');
+  for (const [h, t] of Object.entries(a as Record<string, unknown>)) {
+    if ((h !== pusat && !h.endsWith(`.${pusat}`)) || typeof t !== 'string' || t.length > 400) continue;
+    try { const u = new URL(t); if (u.protocol === 'https:' && !u.username && !u.password && u.host !== h) p[h] = u.toString(); } catch { /* tujuan rusak: diabaikan */ }
+  }
+  return p;
+}
+
+async function kunciTersimpan(env: Env): Promise<boolean> {
+  if (tersimpan === undefined) {
+    try { tersimpan = (await new Store(env.DATA).get<{ tutup: boolean }>(K_KUNCI))?.tutup !== false; } catch { return true; }
+  }
+  return tersimpan;
+}
+async function simpanKunci(env: Env, tutup: boolean, kini: number): Promise<void> {
+  if ((await kunciTersimpan(env)) === tutup) return;
+  await new Store(env.DATA).put(K_KUNCI, { tutup, at: kini });
+  tersimpan = tutup;
+}
+
+async function ambil(env: Env, pusat: string, kini: number): Promise<Peta> {
+  let baru: { peta: Peta; kunci: boolean } | null = null;
+  try {
+    const r = await fetch(env.ARAH_URL || SUMBER, { signal: AbortSignal.timeout(2500) });
+    if (!r.ok) throw new Error(`jawaban ${r.status}`);
+    const x = await r.json();
+    baru = { peta: bacaPeta(x, pusat), kunci: (x as { kunci?: unknown }).kunci !== false };
+  } catch { /* di bawah: keadaan terakhir */ }
+  if (baru) {
+    ingat = { cek: kini, at: kini, ...baru };
+    await simpanKunci(env, baru.kunci, kini).catch((e) => console.error('kunci login', e instanceof Error ? e.message : e));
+  } else {
+    const kunci = ingat ? ingat.kunci : await kunciTersimpan(env);
+    ingat = ingat && kini - ingat.at < TAHAN ? { ...ingat, cek: kini } : { cek: kini, at: 0, peta: {}, kunci };
+  }
+  return ingat.peta;
+}
+
+/** Daftar yang sedang menyala. Diingat 30 detik; yang lebih lama dipakai dulu dan diperbarui di belakang, jadi pengunjung tidak menunggu. */
+export async function petaArah(env: Env, tunda?: (p: Promise<unknown>) => void, kini = Date.now()): Promise<Peta> {
+  const pusat = env.CANONICAL_HOST?.trim();
+  if (!pusat) return {};
+  if (ingat && kini - ingat.cek < SEGAR) return ingat.peta;
+  if (ingat && tunda && kini - ingat.cek < TAHAN) { ingat.cek = kini; tunda(ambil(env, pusat, kini)); return ingat.peta; }
+  return ambil(env, pusat, kini);
+}
+
+/** Pusat sedang dialihkan: alamat lembaga melayani semuanya sendiri. */
+export const pusatPindah = (pusat: string): boolean => Boolean(pusat && ingat?.peta[pusat]);
+export const petaTerakhir = (): Peta => ingat?.peta ?? {};
+
+/** Semua login sedang ditutup dari Media Bahari. */
+export const terkunci = (): boolean => ingat?.kunci === true;
+/** Permintaan ke pintu login atau isi di baliknya; keluar tetap boleh. */
+export const pintuLogin = (path: string, sub?: string): boolean => PINTU.test(path) || sub === SUB_PANITIA;
+/** Permintaan ini harus memakai keadaan yang baru dibaca, bukan jawaban lama yang diperbarui di belakang. */
+export const perluSegar = (url: string): boolean => { const u = new URL(url); return PINTU.test(u.pathname) || u.host.startsWith(`${SUB_PANITIA}.`); };
+
+/** Tujuan pengalihan untuk permintaan ini; null bila halamannya tetap dibuka di sini. */
+export function tujuan(req: Request, peta: Peta, pusat: string): string | null {
+  if (!pusat || (req.method !== 'GET' && req.method !== 'HEAD')) return null;
+  const u = new URL(req.url), host = u.host === `www.${pusat}` ? pusat : u.host;
+  if (TETAP.test(u.pathname) || host === `${SUB_PANITIA}.${pusat}`) return null;
+  const slug = host === pusat ? /^\/lembaga\/([a-z0-9-]+)\/?$/.exec(u.pathname)?.[1] : undefined;
+  const t = peta[host] ?? (slug ? peta[`${subUntuk(slug)}.${pusat}`] : undefined);
+  return t && new URL(t).host !== host ? t : null;
+}
+
+export const alihkan = (t: string): Response => new Response(null, { status: 302, headers: { location: t, 'cache-control': 'no-store', 'referrer-policy': 'strict-origin-when-cross-origin' } });

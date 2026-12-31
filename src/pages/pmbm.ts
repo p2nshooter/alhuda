@@ -2,7 +2,7 @@
 import { html, raw, type Raw } from '../lib/html.ts';
 import type { IxItem } from '../data/koleksi.ts';
 import { TAHAP } from '../data/defs.ts';
-import { bannerTampil, isiPola, LATAR, masihPpdb, nomorWa, petugasAktif, petugasMelayani, statusPpdb, tautWa, type AturPmbm, type Banner, type Petugas } from '../data/pmbm.ts';
+import { bannerTampil, isiPola, JALUR, langkahDaftar, LATAR, masihPpdb, nomorWa, petugasAktif, petugasMelayani, pintuDaftar, statusTampil, tautWa, type AturPmbm, type Banner, type Petugas } from '../data/pmbm.ts';
 import { hariIni, tanggal } from '../lib/text.ts';
 import { icon } from './layout.ts';
 import { namaUnit, type Ctx } from './konten.ts';
@@ -43,28 +43,32 @@ export function geserBanner(x: Ctx, b: Banner[], ke: (unit: string) => string): 
 }
 
 const LABEL = { buka: 'Pendaftaran dibuka', segera: 'Segera dibuka', tutup: 'Sedang ditutup' } as const;
-export const lencanaPpdb = (it: IxItem, kini = hariIni()): Raw => {
-  const s = statusPpdb(it.x, kini);
+export const lencanaPpdb = (it: IxItem, a: AturPmbm, kini = hariIni()): Raw => {
+  const s = statusTampil(it.x, a, kini);
   return html`<b class="ppdb-status ppdb-${s}">${s === 'segera' ? `Dibuka ${tanggal(String(it.x?.buka))}` : LABEL[s]}</b>`;
 };
+
+/** Tombol yang membuka link pendaftaran di tab baru, dengan logo yang berdenyut (pemilik: „kasih aja logo hidup“). */
+export const tombolLuar = (ke: string, a: AturPmbm, kecil = false): Raw => html`<a class="tbl tbl-emas tbl-hidup${kecil ? ' tbl-kecil' : ''}" href="${ke}" target="_blank" rel="noopener"><span class="hidup-logo" aria-hidden="true"><img src="/assets/logo-192.webp" width="22" height="28" alt=""></span><span>${a.labelTautan}</span></a>`;
 
 /** Kartu madrasah: banner atau poster di atas, keterangan, lalu dua tombol jelas (daftar dan WhatsApp). */
 export function kartuMadrasah(x: Ctx, it: IxItem, i: IsiPmbm, kini = hariIni()): Raw {
   const nama = namaUnit(x, it.u);
   const gbr = it.g || bannerTampil(i.banner, 'lembaga', it.u, kini)[0]?.gambar;
   const p = petugasAktif(i.petugas, it.u, kini)[0];
-  const buka = statusPpdb(it.x, kini) === 'buka' && it.x?.formulir === true;
+  const pintu = pintuDaftar(it.x, i.atur, kini);
   return html`<article class="pm-kartu muncul"><a class="pm-kartu-gbr" href="/ppdb/${it.sl}" tabindex="-1" aria-hidden="true">${gbr ? html`<img class="pm-kabur" src="${x.media(x.kecil(gbr))}" alt="" loading="lazy"><img src="${x.media(x.kecil(gbr))}" alt="" loading="lazy" decoding="async">` : posterOtomatis(nama, it)}</a>
-    <div class="pm-kartu-isi">${lencanaPpdb(it, kini)}<h3><a href="/ppdb/${it.sl}">${it.j}</a></h3>
+    <div class="pm-kartu-isi">${lencanaPpdb(it, i.atur, kini)}<h3><a href="/ppdb/${it.sl}">${it.j}</a></h3>
       ${it.x?.sasaran ? html`<p>${String(it.x.sasaran)}</p>` : ''}<p class="pm-tgl">${icon('bulan')}<span>${rentang(it)}</span></p>
-      <div class="pm-aksi"><a class="tbl tbl-emas tbl-kecil" href="/ppdb/${it.sl}${buka ? '#daftar' : ''}">${buka ? 'Daftar online' : 'Lihat persyaratan'}</a>${p ? tombolWa(p, i.atur, nama, thn(it), true) : ''}</div></div></article>`;
+      <div class="pm-aksi">${pintu?.luar ? tombolLuar(pintu.luar, i.atur, true) : html`<a class="tbl tbl-emas tbl-kecil" href="/ppdb/${it.sl}${pintu ? '#daftar' : ''}">${pintu ? 'Daftar online' : 'Lihat persyaratan'}</a>`}${p ? tombolWa(p, i.atur, nama, thn(it), true) : ''}</div>${pintu?.luar ? html`<p class="pm-syarat"><a href="/ppdb/${it.sl}">Lihat persyaratan</a></p>` : ''}</div></article>`;
 }
 
 /** Bagian PMBM di beranda. */
 export function pmbmBeranda(x: Ctx, i: IsiPmbm, kini = hariIni()): Raw {
   const g = i.ppdb.filter((it) => masihPpdb(it.x, kini)).sort((a, b) => peringkat(a.u) - peringkat(b.u));
   if (!i.atur.tampil || !g.length) return raw('');
-  const st = g.map((it) => statusPpdb(it.x, kini));
+  const st = g.map((it) => statusTampil(it.x, i.atur, kini));
+  const luar = [...new Set(g.map((it) => pintuDaftar(it.x, i.atur, kini)?.luar ?? ''))];
   const buka = st.includes('buka'), segera = st.includes('segera');
   const mulai = g.filter((_, n) => st[n] === 'segera').map((it) => String(it.x?.buka)).sort()[0] ?? '';
   const tutup = g.filter((_, n) => st[n] === 'buka').map((it) => String(it.x?.tutup)).sort()[0] ?? '';
@@ -75,10 +79,10 @@ export function pmbmBeranda(x: Ctx, i: IsiPmbm, kini = hariIni()): Raw {
   <header class="pm-kepala muncul">${a.arab ? html`<p class="pm-arab" lang="ar" dir="rtl">${a.arab}</p>` : ''}<h2>${a.judul}</h2><p class="pm-tahun">Tahun Pelajaran ${v.tahun}</p>${a.moto ? html`<p class="pm-moto">${a.moto}</p>` : ''}
     <p class="pm-sapa">${isiPola(buka ? a.sapaBuka : segera ? a.sapaBelum : a.sapaTutup, v)}</p>
     ${buka && tutup || mulai ? html`<p class="pm-mundur" data-mundur-sampai="${buka ? `${tutup}T23:59:59` : `${mulai}T00:00:00`}+07:00"><span>${buka ? 'Ditutup dalam' : 'Dibuka dalam'}</span> <b data-mundur-teks>…</b></p>` : ''}
-    <p class="pm-aksi pm-tengah"><a class="tbl tbl-emas" href="/ppdb">${buka ? 'Daftar sekarang' : 'Informasi lengkap'}</a><a class="tbl tbl-garis" href="/ppdb/cek">Cek status pendaftaran</a></p></header>
+    ${luar.length === 1 && luar[0] ? html`<p class="pm-aksi pm-tengah">${tombolLuar(luar[0], a)}<a class="tbl tbl-garis" href="/ppdb">Informasi lengkap</a></p>` : html`<p class="pm-aksi pm-tengah"><a class="tbl tbl-emas" href="/ppdb">${buka ? 'Daftar sekarang' : 'Informasi lengkap'}</a>${a.jalur === 'situs' ? html`<a class="tbl tbl-garis" href="/ppdb/cek">Cek status pendaftaran</a>` : ''}</p>`}</header>
   ${geserBanner(x, bannerTampil(i.banner, 'beranda', undefined, kini), ke)}
   <div class="pm-kisi">${g.map((it) => kartuMadrasah(x, it, i, kini))}</div>
-  ${a.langkah.length ? html`<ol class="pm-langkah">${a.langkah.map((t) => html`<li>${t}</li>`)}</ol>` : ''}
+  ${langkahDaftar(a).length ? html`<ol class="pm-langkah">${langkahDaftar(a).map((t) => html`<li>${t}</li>`)}</ol>` : ''}
   ${petugasAktif(i.petugas, undefined, kini).length ? html`<div class="pm-hubungi"><h3>Tanya petugas kami</h3>${daftarPetugas(x, petugasAktif(i.petugas, undefined, kini), a, 'Al-Huda', v.tahun)}</div>` : ''}
 </div></section>`;
 }
@@ -115,11 +119,22 @@ export function mejaPmbm(o: { x: Ctx; isi: IsiPmbm; pendaftar: IxItem[]; bolehAt
       const wa = nomorWa(String(it.x?.telepon ?? ''));
       return html`<tr><td><a href="/portal/k/pendaftar/${it.id}"><strong>${it.j}</strong></a><br><small>No. ${it.id.slice(-8)} · ${tanggal(it.t)}${it.x?.kelas ? ` · ${String(it.x.kelas)}` : ''}</small></td><td>${namaUnit(x, it.u)}</td><td><span class="p-status p-tahap-${String(it.x?.tahap ?? 'baru')}">${TAHAP.find(([k]) => k === (it.x?.tahap ?? 'baru'))?.[1] ?? ''}</span></td><td>${wa ? html`<a class="tbl tbl-garis tbl-kecil" href="https://wa.me/${wa}?text=${encodeURIComponent(`Assalamu’alaikum Bapak/Ibu, kami panitia PMBM ${namaUnit(x, it.u)} mengenai pendaftaran ananda ${it.j} (nomor ${it.id.slice(-8)}).`)}" target="_blank" rel="noopener">WhatsApp</a>` : '—'}</td></tr>`;
     })}</tbody></table></div>` : html`<p class="p-kecil">Belum ada pendaftar.</p>`}</div>
-  ${kelola('ppdb', 'Jadwal dan persyaratan', isi.ppdb, (it) => `${statusTeks[statusPpdb(it.x, kini)]}, ${rentang(it)}`, (it) => it.s === 'tayang' && statusPpdb(it.x, kini) === 'buka')}
+  ${o.bolehAtur ? formJalur(isi.atur) : ''}
+  ${kelola('ppdb', 'Jadwal dan persyaratan', isi.ppdb, (it) => `${statusTeks[statusTampil(it.x, isi.atur, kini)]}, ${rentang(it)}`, (it) => it.s === 'tayang' && statusTampil(it.x, isi.atur, kini) === 'buka')}
   ${kelola('banner', 'Banner', isi.banner, (it) => ({ beranda: 'beranda', lembaga: 'halaman lembaga' } as Record<string, string>)[String(it.x?.tempat)] ?? 'beranda dan halaman lembaga', (it) => it.s === 'tayang' && [...bannerTampil([it], 'beranda', undefined, kini), ...bannerTampil([it], 'lembaga', undefined, kini)].length > 0)}
   ${kelola('petugas', 'Petugas WhatsApp', isi.petugas, (it) => `${String(it.x?.wa ?? '')}, ${it.x?.aktif === 'otomatis' ? 'otomatis' : 'manual'}`, (it) => it.s === 'tayang' && petugasMelayani(it.x, kini))}
   ${o.bolehAtur ? formAtur(isi.atur) : ''}
   <p class="p-kecil">Halaman untuk orang tua: <a href="${o.situs}/ppdb" target="_blank" rel="noopener">${o.situs.replace('https://', '')}/ppdb</a></p>`;
+}
+
+/** Link pendaftaran: dipisah dari tulisan supaya mudah ditemukan dan tidak saling menimpa. */
+function formJalur(a: AturPmbm): Raw {
+  return html`<form method="post" action="/portal/pmbm/jalur" class="p-form p-kartu" id="jalur" data-form-jaga><h2>Tombol Daftar</h2>
+    <label class="p-bidang"><span>Pendaftaran lewat</span><select name="jalur">${JALUR.map(([k, l]) => html`<option value="${k}"${raw(k === a.jalur ? ' selected' : '')}>${l}</option>`)}</select></label>
+    <label class="p-bidang"><span>Link pendaftaran</span><input type="url" name="tautan" value="${a.tautan}" maxlength="300" placeholder="https://forms.gle/…"><small>Dipakai semua madrasah. Lembaga yang punya link sendiri mengisinya di Jadwal dan persyaratan.</small></label>
+    <label class="p-bidang"><span>Tulisan di tombol</span><input type="text" name="labelTautan" value="${a.labelTautan}" maxlength="40"></label>
+    <label class="p-bidang"><span>Langkah pendaftaran lewat link</span><textarea name="langkahLuar" rows="4" maxlength="600">${a.langkahLuar.join('\n')}</textarea><small>Satu langkah per baris.</small></label>
+    <div class="p-form-kaki"><button class="tbl tbl-emas" type="submit">Simpan tombol Daftar</button></div></form>`;
 }
 
 function formAtur(a: AturPmbm): Raw {
@@ -129,6 +144,6 @@ function formAtur(a: AturPmbm): Raw {
     <label class="p-bidang"><span>Latar</span><select name="latar">${LATAR.map(([k, l]) => html`<option value="${k}"${raw(k === a.latar ? ' selected' : '')}>${l}</option>`)}</select></label>
     ${t('Judul', 'judul')}${t('Sapaan Arab', 'arab')}${t('Moto', 'moto')}
     ${t('Sapaan sebelum dibuka', 'sapaBelum', 4, 'Tulis {tanggal} untuk tanggal buka.')}${t('Sapaan selama dibuka', 'sapaBuka', 4)}${t('Sapaan saat ditutup', 'sapaTutup', 3)}
-    ${t('Langkah pendaftaran', 'langkah', 5, 'Satu langkah per baris.')}${t('Pesan pembuka WhatsApp', 'pesanWa', 3, 'Tulis {lembaga} dan {tahun} untuk mengisi otomatis.')}
+    ${t('Langkah pendaftaran lewat formulir situs', 'langkah', 5, 'Satu langkah per baris.')}${t('Pesan pembuka WhatsApp', 'pesanWa', 3, 'Tulis {lembaga} dan {tahun} untuk mengisi otomatis.')}
     <div class="p-form-kaki"><button class="tbl tbl-emas" type="submit">Simpan tulisan</button></div></form>`;
 }

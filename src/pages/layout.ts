@@ -7,7 +7,7 @@ import { KELOMPOK, URUTAN_KELOMPOK, type Situs } from '../data/model.ts';
 import type { UnitItem } from '../data/site.ts';
 
 /** Versi aset — naikkan setiap CSS/JS berubah agar cache peramban dan CDN ikut berganti. */
-export const ASSET_V = '13f098eac6';
+export const ASSET_V = '4438c54558';
 
 const ICON: Record<string, string> = {
   kubah: '<path d="M12 2v2.2M12 4.2c-3.6 2-5.6 4.6-5.6 7.5V13h11.2v-1.3c0-2.9-2-5.5-5.6-7.5ZM4 13h16v8H4zM9.5 21v-3.5a2.5 2.5 0 0 1 5 0V21"/>',
@@ -53,6 +53,10 @@ export interface PageOpts {
   body: Raw;
   /** Alamat sendiri lembaga ini (mi.yapida.sch.id): kepala, menu, dan ikon aplikasi memakai lembaganya; canonical tetap di pusat. */
   lembaga?: { slug: string; nama: string; singkat: string; ikon: string };
+  /** Pusat sedang dialihkan (lib/arah.ts): tautan halaman ini tetap di alamat lembaganya. */
+  mandiri?: boolean;
+  /** Semua login sedang ditutup (lib/arah.ts): ketuk logo 3× mati dan tautan Portal Siswa tidak ditampilkan. */
+  terkunci?: boolean;
   /** Menu yang sedang aktif. */
   aktif?: string;
   /** Tanpa loader AdSense (portal, halaman anak). Tag meta akun tetap ada. */
@@ -115,9 +119,9 @@ export const MENU: ButirMenu[] = [
 ];
 
 /** Menu pendek di alamat lembaga; „Yayasan“ kembali ke pusat. */
-const menuLembaga = (pusat: string): ButirMenu[] => [
+const menuLembaga = (pusat: string, mandiri = false): ButirMenu[] => [
   { id: 'lembaga', label: 'Beranda', href: '/' }, { id: 'ppdb', label: 'PMBM', href: '/ppdb' }, { id: 'kabar', label: 'Kabar', href: '/kabar' }, { id: 'galeri', label: 'Galeri', href: '/galeri' },
-  { id: 'agenda', label: 'Agenda', href: '/agenda' }, { id: 'pesan', label: 'Pesan', href: '/saran' }, { id: 'pusat', label: 'Yayasan', href: `${pusat}/` },
+  { id: 'agenda', label: 'Agenda', href: '/agenda' }, { id: 'pesan', label: 'Pesan', href: '/saran' }, { id: 'pusat', label: 'Yayasan', href: mandiri ? '/profil' : `${pusat}/` },
 ];
 
 function menuTurun(m: ButirMenu, aktif: boolean): string {
@@ -139,7 +143,7 @@ export function page(o: PageOpts): string {
   const v = ASSET_V;
   const L = o.lembaga;
   const p = L ? o.origin : '';
-  const menuUtama = L ? menuLembaga(o.origin) : MENU;
+  const menuUtama = L ? menuLembaga(o.origin, o.mandiri) : o.terkunci ? MENU.map((m) => (m.anak ? { ...m, anak: m.anak.filter(([, h]) => h !== '/siswa') } : m)) : MENU;
   const kaki = o.kakiHalaman ? o.kakiHalaman.map((h) => [h.judul, `/h/${h.slug}`]) : [['Kebijakan Privasi', '/h/kebijakan-privasi'], ['Syarat Penggunaan', '/h/syarat-penggunaan']];
   return `<!doctype html>
 <html lang="id" data-tema="siang">
@@ -186,7 +190,7 @@ ${s.live?.aktif && s.live.url ? `<a class="pita-live" href="/video#live"><b clas
 ${pitaInfo(o.info ?? [])}
 <header class="kepala" data-kepala>
   <div class="wadah kepala-isi">
-    <a class="merek" href="/" aria-label="${esc(L ? L.nama : s.nama)} — beranda" data-logo-ketuk>
+    <a class="merek" href="/" aria-label="${esc(L ? L.nama : s.nama)} — beranda"${o.terkunci ? '' : ' data-logo-ketuk'}>
       <img src="/assets/logo-192.webp" width="44" height="56" alt="">
       <span class="merek-teks${L ? ' merek-lembaga' : ''}"><b>${esc(L ? L.singkat : s.singkatan)}</b><small>${L ? 'Yayasan Al-Huda Yapida' : 'Yayasan Al-Huda'}</small></span>
     </a>
@@ -197,7 +201,7 @@ ${pitaInfo(o.info ?? [])}
         : `<a href="${m.href}"${o.aktif === m.id ? ' aria-current="page"' : ''}>${m.label}</a>`)).join('\n      ')}
     </nav>
     <div class="alat">
-      <a class="tbl-siswa" href="/siswa"${o.path === '/siswa' ? ' aria-current="page"' : ''}>${icon('masuk').s}<span>Portal Siswa</span></a>
+      ${o.terkunci ? '' : `<a class="tbl-siswa" href="/siswa"${o.path === '/siswa' ? ' aria-current="page"' : ''}>${icon('masuk').s}<span>Portal Siswa</span></a>`}
       <button class="tbl-ikon" type="button" data-tema-ganti aria-label="Ganti tema siang atau malam">${icon('bulan', 'ik-malam').s}${icon('surya', 'ik-siang').s}</button>
       <button class="tbl-ikon menu-tombol" type="button" data-menu-buka aria-label="Buka menu" aria-expanded="false">${icon('menu').s}</button>
     </div>
@@ -219,7 +223,7 @@ ${o.body.s}
   </div>
   <div class="wadah kaki-bawah">
     <p>© <span data-tahun>2026</span> ${esc(s.nama)} · Akta No. ${esc(s.legal.akta.nomor)}, SK Menkumham ${esc(s.legal.sk.nomor)}</p>
-    <p class="kaki-taut">${menuUtama.slice(1).map((m) => `<a href="${m.href}">${m.label}</a>`).join('')}${s.donasi.tampil ? `<a href="${p}/donasi">Donasi</a>` : ''}<a href="/saran">Pesan &amp; Saran</a><a href="/siswa">Portal Siswa</a>${kaki.map(([l, h]) => `<a href="${h}">${l}</a>`).join('')}</p>
+    <p class="kaki-taut">${menuUtama.slice(1).map((m) => `<a href="${m.href}">${m.label}</a>`).join('')}${s.donasi.tampil ? `<a href="${p}/donasi">Donasi</a>` : ''}<a href="/saran">Pesan &amp; Saran</a>${o.terkunci ? '' : '<a href="/siswa">Portal Siswa</a>'}${kaki.map(([l, h]) => `<a href="${h}">${l}</a>`).join('')}</p>
   </div>
 </footer>
 <button class="tasbih-tombol" type="button" data-tasbih-buka aria-label="Buka tasbih digital">${icon('tasbih').s}<span>Tasbih</span></button>

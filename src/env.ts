@@ -12,6 +12,8 @@ export interface Env {
   CANONICAL_HOST?: string;
   /** Alamat publik bucket media (mis. https://media.yapida.sch.id). Kosong = dilayani Worker di /f/. */
   MEDIA_BASE?: string;
+  /** Hanya uji lokal: pengganti alamat daftar direct link Media Bahari (src/lib/arah.ts). */
+  ARAH_URL?: string;
   /** Rahasia tanda tangan sesi (secret Worker). */
   SESSION_SECRET?: string;
   /** Email lembaga lewat Resend (secret Worker) dan domain alamatnya. */

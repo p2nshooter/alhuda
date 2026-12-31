@@ -343,6 +343,7 @@ test('PPDB: formulir hanya diterima saat gelombang dibuka; pesan kontak tersimpa
   const store = new Store(e.DATA as never);
   await get(e, '/');
   const { PPDB } = await import('../src/data/defs.ts');
+  await (await import('../src/data/pmbm.ts')).simpanAturPmbm(store, { jalur: 'situs' });
   const kini = new Date(Date.now() + 7 * 3600_000).toISOString().slice(0, 10);
   const buka = await simpan(store, PPDB, { unit: 'mi-al-huda', status: 'tayang', judul: 'PPDB MI Al Huda 2027/2028', d: { tahun: '2027/2028', buka: kini, tutup: '2099-01-01', formulir: true, ringkasan: 'Kelas 1.' }, penulis: 'u', penulisNama: 'U' });
   const tutup = await simpan(store, PPDB, { unit: 'ra-al-huda', status: 'tayang', judul: 'PPDB RA Al Huda 2026/2027', d: { tahun: '2026/2027', buka: '2026-01-01', tutup: '2026-02-01', formulir: true, ringkasan: 'Lama.' }, penulis: 'u', penulisNama: 'U' });

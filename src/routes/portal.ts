@@ -6,7 +6,8 @@
 import { bolehLoginGuru } from '../data/gtk.ts';
 import { ONLINE_MS, prefiksLembaga, rekapHari, hariWib, ringkasan } from '../data/kunjungan.ts';
 import { adaBaru, alamatPushSah, bacaCap, berhenti, hitungNotif, kunciPush, langganan, pengelolaUnit, tandaTinjau } from '../data/notif.ts';
-import { SUB_PANITIA } from '../lib/host.ts';
+import { SUB_PANITIA, subUntuk } from '../lib/host.ts';
+import { petaTerakhir } from '../lib/arah.ts';
 import { ikonUntuk, origin } from '../lib/render.ts';
 import { HARAMAIN_BAWAAN, haramainSitus, tautanYoutube } from '../data/haramain.ts';
 import { Hono } from 'hono';
@@ -66,7 +67,8 @@ const PESAN: Record<string, string> = {
   simpan: 'Tersimpan.', hapus: 'Dihapus.', pin: 'PIN baru tersimpan.', buka: 'Kunci akun dibuka.', dibuat: 'Akun dibuat.', keluar: 'Anda sudah keluar.',
 };
 const kilatDari = (c: Ctx): Kilat => {
-  const ok = c.req.query('ok');
+  const ok = c.req.query('ok'), galat = c.req.query('galat');
+  if (galat === 'tautan-daftar') return { galat: 'Link pendaftaran belum benar. Tempel alamat lengkapnya, diawali https://.' };
   return ok && PESAN[ok] ? { ok: PESAN[ok] } : {};
 };
 
@@ -252,10 +254,14 @@ portal.get('/portal', async (c) => {
   const isi = await Promise.all(defs.map(async (d) => ({ d, items: await daftar(store, d.id, { unit: scope, limit: 999 }) })));
   const tinjau = isi.flatMap(({ d, items }) => (d.privat ? [] : items.filter((it) => it.s === 'tinjau').map((it) => ({ d, it }))));
   const hitung = await hitungMasuk(c);
+  // Direct link yang sedang menyala untuk alamat yang boleh dilihat pengelola ini (tombolnya di portal Media Bahari).
+  const pusat = c.env.CANONICAL_HOST?.trim() ?? '';
+  const pindah = Object.entries(petaTerakhir()).filter(([h]) => (h === pusat ? lingkupSemua(u) : units.some((x) => `${subUntuk(x.slug)}.${pusat}` === h)));
   const nama = (s: string) => (s === 'yayasan' ? 'Yayasan' : units.find((x) => x.slug === s)?.singkat ?? s);
   const body = html`
   <section class="p-sambut p-kartu"><div><p class="kicker">Assalamu’alaikum</p><h2>${u.nama}</h2><p>${PERAN[u.peran].ket}</p></div>
     <div class="p-sambut-aksi"><a class="tbl tbl-emas" href="/portal/k/kabar/baru">Tulis kabar</a><a class="tbl tbl-garis" href="/portal/k/galeri/baru">Unggah foto kegiatan</a>${tingkat(u) >= PERAN.lembaga.tingkat ? html`<a class="tbl tbl-garis" href="/portal/k/penghargaan/baru">Buat sertifikat</a><a class="tbl tbl-garis" href="/portal/k/kwitansi/baru">Buat kwitansi</a>` : ''}</div></section>
+  ${pindah.map(([h, t]) => html`<p class="p-sorot">Alamat ${h} sedang dibuka ke ${new URL(t).host}. Portal, siswa, dan pendaftaran tetap berjalan seperti biasa.</p>`)}
   ${hitung.pendaftar ? html`<a class="p-sorot" href="/portal/k/pendaftar">${hitung.pendaftar} pendaftar PMBM baru menunggu diperiksa →</a>` : ''}
   ${hitung.surel ? html`<a class="p-sorot" href="/portal/surel">${hitung.surel} email belum dibaca →</a>` : ''}
   ${hitung.pesan ? html`<a class="p-sorot" href="/portal/saran?status=baru">${hitung.pesan} pesan &amp; saran pengunjung belum dibaca →</a>` : ''}

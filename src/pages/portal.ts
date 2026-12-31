@@ -64,7 +64,7 @@ export function masukPage(o: { akun: UserItem[]; units: UnitItem[]; papan: Raw; 
     ${o.papan}
   </form>
   <p class="p-kecil">PIN 5 angka. Letak angka diacak setiap kali papan muncul. Lima kali salah, akun dikunci sementara.</p>
-  ${o.siswa === false ? '' : '<p class="p-kecil"><a href="/siswa">Siswa? Masuk ke Portal Siswa dengan NISN &amp; tanggal lahir →</a></p>'}
+  ${o.siswa === false ? '' : '<p class="p-kecil"><a href="/guru">Guru? Pertama kali masuk dengan NUPTK, NIP, PegID, NPK, atau kode guru →</a></p><p class="p-kecil"><a href="/siswa">Siswa? Masuk ke Portal Siswa dengan NISN &amp; tanggal lahir →</a></p>'}
 </main>
 <script src="/assets/portal.js?v=${ASSET_V}" defer></script>
 </body>
@@ -123,7 +123,7 @@ export function portalPage(o: { user: User; judul: string; aktif: string; body: 
     <p>Isi</p>
     ${isi.map((k) => tautan(`/portal/k/${k.id}`, k.nama, k.privat ? 'surat' : 'pena', o.hitung?.[k.id])).join('')}
     <p>Pembelajaran</p>${tautan('/portal/bank-soal', 'Bank soal', 'buku')}
-    ${t >= PERAN.lembaga.tingkat ? `<p>Kesiswaan</p>${tautan('/portal/siswa', 'Data siswa', 'tangan')}${tautan('/portal/siswa/impor', 'Impor file master', 'buku')}${tautan('/portal/tagihan', 'Tagihan & pembayaran', 'niaga')}${tautan('/portal/laporan', 'Laporan & grafik', 'bintang')}${tautan('/portal/guru/impor', 'Impor data guru', 'tangan')}` : ''}
+    ${t >= PERAN.lembaga.tingkat ? `<p>Kesiswaan</p>${tautan('/portal/siswa', 'Data siswa', 'tangan')}${tautan('/portal/siswa/impor', 'Impor file master', 'buku')}${tautan('/portal/tagihan', 'Tagihan & pembayaran', 'niaga')}${tautan('/portal/laporan', 'Laporan & grafik', 'bintang')}${tautan('/portal/guru/impor', 'Impor data guru', 'tangan')}${tautan('/portal/guru/login', 'Login guru', 'masuk')}` : ''}
     ${dok.length ? `<p>Dokumen &amp; cetak</p>${dok.map((k) => tautan(`/portal/k/${k.id}`, k.nama, IKON_DOK[k.id] ?? 'pena')).join('')}${t >= PERAN.lembaga.tingkat ? tautan('/portal/penghargaan/massal', 'Sertifikat massal', 'bintang') : ''}` : ''}
     ${t >= PERAN.lembaga.tingkat ? tautan('/portal/halaman', 'Halaman', 'buku') : ''}
     ${t >= PERAN.yayasan.tingkat ? `<p>Yayasan</p>${tautan('/portal/situs', 'Pengaturan situs', 'buku')}${tautan('/portal/pustaka', 'Rak perpustakaan', 'buku')}` : ''}
@@ -271,7 +271,7 @@ export function daftarDok(o: { def: Koleksi; items: IxItem[]; units: UnitItem[];
     ${o.def.privat || o.def.tanpaPublik ? '' : html`<select name="status" aria-label="Status"><option value="">Semua status</option>${(Object.keys(STATUS) as Status[]).map((s) => html`<option value="${s}"${raw(o.status === s ? ' selected' : '')}>${STATUS[s]}</option>`)}</select>`}
     <button class="tbl tbl-garis tbl-kecil" type="submit">Saring</button>
     ${o.def.id === 'pendaftar' ? html`<a class="tbl tbl-garis tbl-kecil" href="/portal/k/pendaftar/csv${o.unit ? `?unit=${o.unit}` : ''}">Unduh CSV</a>` : ''}
-    ${o.def.id === 'sdm' ? html`<a class="tbl tbl-emas tbl-kecil" href="/portal/guru/impor">⇪ Impor data guru (Excel + foto)</a><a class="tbl tbl-garis tbl-kecil" href="/portal/guru/templat.xlsx">Templat</a><a class="tbl-teks" href="/portal/guru/unduh.xlsx${o.unit ? `?unit=${o.unit}` : ''}">⬇ Unduh data guru (privat)</a>` : ''}
+    ${o.def.id === 'sdm' ? html`<a class="tbl tbl-emas tbl-kecil" href="/portal/guru/impor">⇪ Impor data guru (Excel + foto)</a><a class="tbl tbl-garis tbl-kecil" href="/portal/guru/login">Login guru</a><a class="tbl tbl-garis tbl-kecil" href="/portal/guru/templat.xlsx">Templat</a><a class="tbl-teks" href="/portal/guru/unduh.xlsx${o.unit ? `?unit=${o.unit}` : ''}">⬇ Unduh data guru (privat)</a>` : ''}
   </form>
   ${o.items.length ? html`<div class="p-tabel"><table>
     <thead><tr><th>${o.def.labelJudul.replace(/\s*\(.*\)$/, '')}</th><th>Lembaga</th>${o.def.tanpaTanggal ? '' : raw('<th>Tanggal</th>')}<th>${o.def.id === 'pendaftar' ? 'Tahap' : o.def.cetak ? 'Cetak' : o.def.privat ? '' : 'Status'}</th></tr></thead>

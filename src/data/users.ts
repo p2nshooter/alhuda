@@ -45,6 +45,8 @@ export interface User {
   kunciKe: number;
   kunciSampai: number;
   masukTerakhir?: number;
+  /** Akun guru yang terbentuk dari datanya (src/data/gtk.ts): id dokumen `sdm`-nya. */
+  sdm?: string;
 }
 
 export const userKey = (id: string) => `c/users/${id}.json`;
@@ -141,7 +143,7 @@ export interface UserItem { id: string; nama: string; peran: Peran; units: strin
 const ringkas = (u: User) => ({ n: u.nama, p: u.peran, u: u.units, a: u.aktif });
 const ixKey = (u: Pick<User, 'buat' | 'id'>) => `i/users/${invTs(u.buat)}~${u.id}`;
 
-export async function createUser(store: Store, input: { nama: string; peran: Peran; units?: string[]; pin: string; pepper: string; wajibGanti?: boolean; id?: string }): Promise<User> {
+export async function createUser(store: Store, input: { nama: string; peran: Peran; units?: string[]; pin: string; pepper: string; wajibGanti?: boolean; id?: string; sdm?: string }): Promise<User> {
   const nama = input.nama.replace(/\s+/g, ' ').trim().slice(0, 60);
   if (nama.length < 3) throw new Error('Nama akun minimal 3 huruf.');
   const id = input.id ?? newId('usr');
@@ -151,7 +153,7 @@ export async function createUser(store: Store, input: { nama: string; peran: Per
   }
   const user: User = {
     id, nama, peran: input.peran, units: PERAN[input.peran].lingkup === 'lembaga' ? [...new Set(input.units ?? [])] : [],
-    pin: await hashPin(input.pin, input.pepper), sv: 1, wajibGanti: input.wajibGanti ?? true, aktif: true, buat: Date.now(), gagal: 0, kunciKe: 0, kunciSampai: 0,
+    pin: await hashPin(input.pin, input.pepper), sv: 1, wajibGanti: input.wajibGanti ?? true, aktif: true, buat: Date.now(), gagal: 0, kunciKe: 0, kunciSampai: 0, ...(input.sdm ? { sdm: input.sdm } : {}),
   };
   await store.put(userKey(id), user);
   await store.put(ixKey(user), {}, ringkas(user));

@@ -204,3 +204,5 @@
 .sw-doa button.main{background:var(--emas-grad);color:#241a00}
 @media (max-width:520px){.sw-angka{grid-template-columns:1fr 1fr 1fr}.sw-angka dd{font-size:1.1rem}.sw-cincin{width:112px;height:112px}}
 @media (max-width:520px){.sw-maju-isi{justify-content:center}}
+.gm-pin{margin:1.2rem auto 0;max-width:320px;color:#123;background:#fffdf5;border-radius:24px;padding:1rem}
+.sw-masuk-kartu .sw-kecil a{color:#ecd990}

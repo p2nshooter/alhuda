@@ -14,6 +14,7 @@ import { judulKata, rapikanAlamat } from '../lib/alamat.ts';
 import { slugify } from '../lib/text.ts';
 import type { Lembar } from '../lib/xlsx.ts';
 import { ambil, type Koleksi } from './koleksi.ts';
+import { kunciGtk } from './gtk.ts';
 import { simpanTerkait } from './kait.ts';
 import { digit, jenjangDari, jenjangUnit, normalJk, normalTanggal } from './siswa.ts';
 import type { UnitItem } from './site.ts';
@@ -170,8 +171,6 @@ export function lembagaGuru(r: BarisGuru, units: UnitItem[], dikelola: string[] 
   return cari(r.lembagaTeks) ?? cari(r.petunjukLembaga) ?? (dikelola && dikelola.length === 1 ? dikelola[0] : undefined);
 }
 
-const kunciGtk = (jenis: string, nomor: string) => `u/gtk/${jenis}/${nomor}`;
-
 export function periksaGuru(rows: BarisGuru[], units: UnitItem[], dikelola: string[] | null, boleh: (slug: string) => boolean): BarisGuru[] {
   const lihat = new Map<string, number>();
   return rows.map((r) => {
@@ -235,6 +234,6 @@ export async function simpanBarisGuru(store: Store, def: Koleksi, koleksi: Recor
   const gabung = lama ? { ...lama.d, ...d } : d;
   const h = await simpanTerkait(store, def, { id: lama?.id, lama, unit, status: lama?.status === 'tayang' ? 'tayang' : b.status, judul: r.nama, d: gabung, penulis: k.oleh, penulisNama: k.olehNama }, koleksi, now);
   if (h.galat || !h.dok) return { gagal: Object.values(h.galat ?? {}).join(' ') || 'Tidak tersimpan.', nama: r.nama, baris: r.baris };
-  for (const [jenis, v] of [['nuptk', r.nuptk], ['nip', r.nip], ['pegid', r.pegId]] as const) if (v && !(await store.createOnce(kunciGtk(jenis, v), { id: h.dok.id }))) await store.put(kunciGtk(jenis, v), { id: h.dok.id });
+  // Penunjuk nomor (u/gtk/…) dipasang simpanTerkait, sama untuk unggahan dan isian manual.
   return { hasil: lama ? 'ubah' : 'baru' };
 }

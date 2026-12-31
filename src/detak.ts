@@ -11,6 +11,8 @@ import { tutupHari } from './data/kunjungan.ts';
 import { listUnits } from './data/site.ts';
 import { bolehKotak, surelSiap, tarikSurel } from './data/surel.ts';
 import { adaBaru } from './data/notif.ts';
+import { lengkapiGtk } from './data/gtk.ts';
+import { semuaIndeks } from './data/kesiswaan.ts';
 
 export async function detak(env: Env, now = Date.now()): Promise<Record<string, string>> {
   const store = new Store(env.DATA);
@@ -32,6 +34,12 @@ export async function detak(env: Env, now = Date.now()): Promise<Record<string, 
     if (r.length) hasil.pengunjung = `rekap ${r.join(' | ')}`;
   } catch (err) {
     hasil.pengunjung = `galat: ${err instanceof Error ? err.message : String(err)}`;
+  }
+  try {
+    const n = await lengkapiGtk(store, async () => (await semuaIndeks(store, 'sdm')).map((x) => x.id), now);
+    if (n) hasil.guru = `penunjuk nomor ${n} guru`;
+  } catch (err) {
+    hasil.guru = `galat: ${err instanceof Error ? err.message : String(err)}`;
   }
   // Email masuk diambil tiap 2 menit, lalu pemegang kotaknya diberi tahu.
   if (surelSiap(env) && new Date(now).getUTCMinutes() % 2 === 0) {

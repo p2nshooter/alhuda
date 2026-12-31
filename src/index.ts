@@ -38,6 +38,7 @@ import { ikonUntuk } from './lib/render.ts';
 import { formSaran } from './pages/saran.ts';
 import { saran } from './routes/saran.ts';
 import { soal } from './routes/soal.ts';
+import { guruMasuk } from './routes/guru-masuk.ts';
 import { indeksBawaan } from './data/soal.ts';
 import { ADS_TXT } from './lib/adsense.ts';
 import { ensureSeed, getHalaman, getSitus, getUnit, listHalaman, listUnits } from './data/site.ts';
@@ -59,6 +60,8 @@ app.use('*', async (c, next) => {
   c.set('user', null);
   // Alamat sendiri tiap lembaga (mi., ra., mts., masjid., …) dan panitia (pmbm.): src/lib/host.ts.
   const sub = canonical ? subDari(url.host, canonical) : '';
+  // Nama tanpa pemilik (mis. mail.) yang ikut tertangkap catatan DNS wildcard: ke pusat.
+  if (canonical && !sub && url.host !== canonical && url.host.endsWith(`.${canonical}`)) return c.redirect(`https://${canonical}/`, 302);
   if (sub && url.pathname !== '/api/health') {
     if (sub === 'spmb') return c.redirect(`https://${SUB_PANITIA}.${canonical}${url.pathname}${url.search}`, 302);
     if (sub === SUB_PANITIA) c.set('sub', sub);
@@ -309,6 +312,7 @@ app.route('/', dokumen);
 app.route('/', kesiswaan);
 app.route('/', siswa);
 app.route('/', guru);
+app.route('/', guruMasuk);
 app.route('/', pesan);
 app.route('/', saran);
 app.route('/', soal);

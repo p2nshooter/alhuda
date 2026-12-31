@@ -3,6 +3,7 @@
  * dasbor, profil lembaga, pengaturan situs, halaman, isi (koleksi), akun & PIN, log, unggah berkas.
  * Super admin mengelola semuanya; peran lembaga hanya lembaganya (src/data/users.ts).
  */
+import { bolehLoginGuru } from '../data/gtk.ts';
 import { ONLINE_MS, prefiksLembaga, rekapHari, hariWib, ringkasan } from '../data/kunjungan.ts';
 import { adaBaru, alamatPushSah, bacaCap, berhenti, hitungNotif, kunciPush, langganan, pengelolaUnit, tandaTinjau } from '../data/notif.ts';
 import { SUB_PANITIA } from '../lib/host.ts';
@@ -46,12 +47,12 @@ const AKUN_PERTAMA = 'u/akun-pertama';
 
 export const portal = new Hono<HonoEnv>();
 
-function rahasia(c: Ctx): string {
+export function rahasia(c: Ctx): string {
   const s = c.env.SESSION_SECRET;
   if (!s || s.length < 16) throw new Error('SESSION_SECRET belum dipasang.');
   return s;
 }
-const pepper = (c: Ctx) => hmac(rahasia(c), 'yapida-pin-pepper-v1');
+export const pepper = (c: Ctx) => hmac(rahasia(c), 'yapida-pin-pepper-v1');
 const ipDari = (c: Ctx) => c.req.header('cf-connecting-ip') ?? 'lokal';
 export const mediaUrl = (c: Ctx) => (f: string) => urlBerkas(c.env, f);
 export const tanpaCache = { 'cache-control': 'no-store', 'x-robots-tag': 'noindex, nofollow' };
@@ -113,7 +114,8 @@ async function halamanMasuk(c: Ctx, o: { galat?: string; pesan?: string; pilih?:
 
 portal.get('/masuk', async (c) => {
   if (await readSession(c, c.get('store'))) return c.redirect('/portal');
-  return halamanMasuk(c, { pesan: c.req.query('ok') === 'keluar' ? PESAN.keluar : undefined });
+  const akun = c.req.query('akun');
+  return halamanMasuk(c, { pesan: akun ? 'Akun guru Anda sudah aktif. Ketuk PIN Anda.' : c.req.query('ok') === 'keluar' ? PESAN.keluar : undefined, pilih: akun });
 });
 
 portal.post('/masuk', async (c) => {
@@ -203,6 +205,8 @@ export const jaga = async (c: Ctx, next: () => Promise<void>) => {
     return c.redirect('/portal/akun');
   }
   if (!bolehDiSini(c, user)) { endSession(c); return c.redirect('/masuk'); }
+  // Akun guru mengikuti datanya: data diarsipkan atau dihapus → akses berhenti saat itu juga.
+  if (user.sdm && !bolehLoginGuru(await ambil(c.get('store'), 'sdm', user.sdm))) { endSession(c); return c.redirect('/masuk'); }
   // Panitia PMBM hanya membuka meja penerimaan murid baru; semua alamat portal lain tertutup baginya.
   if (user.peran === 'panitia') {
     if (c.req.path === '/portal') return c.redirect('/portal/pmbm');

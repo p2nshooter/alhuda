@@ -35,6 +35,6 @@ export function slugDariSub(sub: string, slugs: string[]): string | null {
 export const alamatLembaga = (slug: string, pusat: string): string => (pusat ? `https://${subUntuk(slug)}.${pusat}/` : `/lembaga/${slug}`);
 
 /** Yang dilayani di alamat lembaga; selebihnya (Al-Qur’an, perpustakaan, halaman yayasan, …) dibuka di pusat. */
-const DI_LEMBAGA = /^\/($|api\/|assets\/|f\/|portal($|\/)|masuk($|\/)|keluar$|siswa($|\/)|saran($|\/)|kabar($|\/)|galeri($|\/)|video$|agenda$|dokumen$|karya($|\/)|ppdb($|\/)|prestasi($|\/)|sdm\/|h\/|verifikasi|cek|soal|bank-soal|manifest\.webmanifest$|sw\.js$|favicon\.ico$|robots\.txt$|ads\.txt$)/;
+const DI_LEMBAGA = /^\/($|api\/|assets\/|f\/|portal($|\/)|masuk($|\/)|keluar$|siswa($|\/)|guru($|\/)|saran($|\/)|kabar($|\/)|galeri($|\/)|video$|agenda$|dokumen$|karya($|\/)|ppdb($|\/)|prestasi($|\/)|sdm\/|h\/|verifikasi|cek|soal|bank-soal|manifest\.webmanifest$|sw\.js$|favicon\.ico$|robots\.txt$|ads\.txt$)/;
 const DI_PANITIA = /^\/($|api\/|assets\/|f\/|portal($|\/)|masuk($|\/)|keluar$|manifest\.webmanifest$|sw\.js$|favicon\.ico$|robots\.txt$|ads\.txt$)/;
 export const dilayani = (path: string, sub: string): boolean => (sub === SUB_PANITIA ? DI_PANITIA : DI_LEMBAGA).test(path);

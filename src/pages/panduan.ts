@@ -165,6 +165,12 @@ export const PANDUAN_PORTAL: BagianPanduan[] = [
     langkah: ['Unduh templat, isi di Excel, lalu tempel atau unggah kembali.', 'Unggah banyak foto sekaligus; pembaca pintar mencocokkan foto dengan nama.', 'Guru tampil di halaman guru yayasan dan lembaga; data privat tetap tersembunyi.'],
   },
   {
+    id: 'login-guru', kat: 'siswa', judul: 'Login guru', ikon: '🔑', menu: '/portal/guru/login', tingkat: T.lembaga,
+    ringkas: 'Guru masuk sendiri dari datanya, baik yang diunggah dari Excel maupun diisi manual.',
+    langkah: ['Pastikan data guru berisi tanggal lahir dan salah satu nomor: NUPTK, NIP, PegID, atau NPK. Guru tanpa nomor memakai kode guru yang tampil di daftar ini.', 'Minta guru membuka alamat lembaga diakhiri /guru, menulis nomor dan tanggal lahir, lalu memilih PIN sendiri. Berikutnya cukup PIN.', 'Akun guru hanya menulis draf yang ditinjau admin lembaga. Lupa PIN diatur ulang di Akun & PIN.'],
+    kiat: ['Data guru yang diarsipkan atau dihapus otomatis menutup akunnya.'],
+  },
+  {
     id: 'dokumen', kat: 'dokumen', tur: '/portal/k/penghargaan', judul: 'Sertifikat, piagam, surat & kop', ikon: '🏅', cocok: ['/portal/k/penghargaan', '/portal/k/surat', '/portal/k/kop', '/portal/penghargaan'], tingkat: T.lembaga,
     ringkas: 'Dokumen resmi siap cetak: lebih dari 10 desain sertifikat/piagam (tahfidz, lomba, ranking), surat berkop, dan kop surat per lembaga.',
     langkah: [

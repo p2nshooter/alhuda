@@ -304,7 +304,7 @@
   })();
 
   /* ── hadir: statistik pengunjung & perangkat di portal Super Admin / Ketua Yayasan ──────────
-     Sekali per hari saat halaman dibuka, detak „sedang online“ paling cepat tiap 2 menit selama halaman terlihat, dan
+     Sekali per hari saat halaman dibuka, detak „sedang online“ paling cepat tiap 4 menit selama halaman terlihat, dan
      catatan saat aplikasi dipasang. Tanpa IP; pengunjung dikenali cookie acak. Halaman portal pengelola tidak dihitung. */
   (function () {
     if (!window.fetch) return;
@@ -318,7 +318,7 @@
     var detak = function () {
       if (d.hidden) return;
       var t = Date.now();
-      if (t - (+(baca('yp-detak') || 0)) < 110000) return;
+      if (t - (+(baca('yp-detak') || 0)) < 230000) return;
       simpan('yp-detak', String(t));
       kirim('detak');
     };
@@ -328,7 +328,7 @@
       simpan('yp-detak', String(Date.now()));
       kirim('buka');
     } else detak();
-    setInterval(detak, 120000);
+    setInterval(detak, 240000);
     d.addEventListener('visibilitychange', detak);
   })();
 

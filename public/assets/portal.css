@@ -759,3 +759,4 @@ a.bs-peta-jj.aktif{border-color:var(--z600);box-shadow:inset 0 0 0 1px var(--z60
 .srl-teks{padding-top:1rem;border-top:1px solid var(--garis);white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.65}
 .srl-lampiran{display:grid;gap:.35rem;margin:1rem 0 0;padding:0;list-style:none}
 @media (max-width:640px){.srl-daftar a{flex-wrap:wrap}.srl-daftar time{flex-basis:100%;max-width:none;padding-left:calc(42px + .8rem);text-align:left}}
+.p-masuk-kartu .p-kecil a{color:#ecd990}

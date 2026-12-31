@@ -402,7 +402,7 @@ html.js .kartu-unit.muncul.tampak{transform:rotateX(calc(var(--ry,0)*1deg)) rota
   .jalur-butir:not(:last-child)::after{display:none}
   .pita-kiri .arab-in{font-size:1rem;white-space:nowrap}
   .pita-kanan [data-jam],.pita-kanan .titik{display:none}
-  .tbl-emas.tbl-kecil span{display:none}
+  .kepala .tbl-emas.tbl-kecil span{display:none}
   .tasbih-tombol span{display:none}
   .tasbih-tombol{padding:.85rem}
 }

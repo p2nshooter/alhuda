@@ -41,3 +41,15 @@ export const dilayani = (path: string, sub: string): boolean => (sub === SUB_PAN
 
 /** Alamat kelas (1mi–6mi, 7mts–9mts): halaman depannya pintu masuk kelas (src/routes/kelas.ts). */
 export const KELAS = /^(?:[1-6]mi|[7-9]mts)$/;
+const DI_KELAS = /^\/($|kelas($|\/)|belajar($|\/)|api\/|assets\/|f\/|manifest\.webmanifest$|sw\.js$|favicon\.ico$|robots\.txt$|ads\.txt$)/;
+/**
+ * Alamat kelas hanya berisi aplikasi kelas. Hasil: '' dilayani, '/…' dipindahkan di alamat yang sama,
+ * 'lembaga' dibuka di situs madrasahnya.
+ */
+export function jalurKelas(path: string, aktif: boolean): string {
+  if (/^\/(?:siswa|guru|portal|masuk|keluar)(?:\/|$)/.test(path)) return '/';
+  const soal = /^\/bank-soal(\/[a-z0-9_-]+)?\/?$/i.exec(path);
+  if (soal) return aktif ? `/belajar/latihan${soal[1] ?? ''}` : '/';
+  if (!DI_KELAS.test(path)) return 'lembaga';
+  return !aktif && /^\/(?:kelas|belajar|api\/soal)(?:\/|$)/.test(path) ? '/' : '';
+}

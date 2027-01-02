@@ -7,8 +7,14 @@ import type { Env } from '../env.ts';
 import type { Store } from '../lib/store.ts';
 import { cariGuru } from './gtk.ts';
 
-export interface Murid { id: string; n: string; s: string; nama: string }
-export interface AkunKelas { siswa: Murid[]; pin?: string }
+/** Biodata di belakang `nama` opsional: diisi guru atau dari berkas Excel, dipakai rapor dan buku induk kelas. */
+export interface Murid {
+  id: string; n: string; s: string; nama: string;
+  jk?: 'L' | 'P' | ''; nis?: string; tl?: string; tgl?: string; ayah?: string; ibu?: string; hp?: string; alamat?: string;
+}
+/** Guru mata pelajaran: PIN sendiri, hanya membuka mata pelajarannya. */
+export interface GuruMapel { id: string; nama: string; pin: string; mapel: string[]; nip?: string; hp?: string }
+export interface AkunKelas { siswa: Murid[]; pin?: string; guru?: GuruMapel[] }
 type Benih = { guru?: string; pin?: string; siswa?: [nisn: string, sandi: string, nama: string][] };
 
 const kunci = (k: string) => `k/kelas-${k}.json`;

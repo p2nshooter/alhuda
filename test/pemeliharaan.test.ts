@@ -9,5 +9,7 @@ test('direct link yang dihapus: halaman MAINTENANCE, portal dan link kelas tetap
   assert.equal(t('https://mi.yapida.sch.id/portal'), null);
   assert.equal(t('https://4mi.yapida.sch.id/'), null);
   assert.equal(pemeliharaan().status, 503);
-  assert.match(await pemeliharaan().text(), /logo-192[\s\S]*MAINTENANCE/);
+  const isi = await pemeliharaan({ j: 'Libur <b>dulu</b>', t: 'Buka lagi Senin.' }).text();
+  assert.ok(isi.includes('Libur &#60;b&#62;dulu') && isi.includes('Buka lagi Senin.') && !isi.includes('<b>'));
+  assert.match(await pemeliharaan().text(), /logo-192[\s\S]*Sedang dalam perbaikan/);
 });

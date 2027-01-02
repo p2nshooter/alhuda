@@ -19,7 +19,7 @@ body.cetak.muat{background:transparent;overflow:hidden}
 .alat-tbl{display:inline-flex;align-items:center;gap:.4rem;padding:.55rem 1rem;border-radius:999px;border:1px solid rgba(244,236,210,.35);background:transparent;color:inherit;font:inherit;font-weight:700;text-decoration:none;cursor:pointer}
 .alat-tbl.utama{background:linear-gradient(140deg,#f3d27a,#c9a227);color:#241a00;border-color:transparent}
 .alat-ket{opacity:.8;flex:1 1 280px}
-.panggung{display:flex;flex-direction:column;align-items:center;padding:24px 16px 40px}
+.panggung{display:flex;flex-direction:column;align-items:center;padding:24px 16px 40px;overflow-x:clip} /* kertas dikecilkan lewat transform (cetak.js): kotak aslinya tetap selebar A4, jangan sampai halaman bisa digeser ke samping */
 .muat .panggung{padding:0;align-items:flex-start}
 .lembar{position:relative;flex:none;margin:0 auto 24px;background:#fff;box-shadow:0 18px 40px -18px rgba(0,0,0,.45);overflow:hidden;transform-origin:top center}
 .muat .lembar{margin:0;box-shadow:none;transform-origin:top left}
@@ -29,7 +29,7 @@ body.cetak.muat{background:transparent;overflow:hidden}
 @media print{
   body.cetak{background:none}
   .alat,.pita-pratinjau{display:none!important}
-  .panggung{padding:0;display:block}
+  .panggung{padding:0;display:block;overflow:visible}
   .lembar{margin:0!important;box-shadow:none!important;transform:none!important;break-after:page;page-break-after:always}
   .lembar:last-child{break-after:auto;page-break-after:auto}
 }

@@ -41,7 +41,7 @@ pustaka.get('/pustaka', async (c) => {
   const [x, kat, pk] = await Promise.all([pctx(c), katalog(c.env, store), peringkat(store, Date.now(), tunda(c))]);
   const ada = (id: string) => kat.peta.has(id);
   const top = (peta: Record<string, number>) => sepuluh(peta, ada).map(({ id, n }) => ({ b: kat.peta.get(id)!, n }));
-  const dunia = await cariGutenberg(c.env, store, '', 1).catch(() => ({ jumlah: 0, buku: [], berikut: false }));
+  const dunia = await cariGutenberg(c.env, store, '', 1, Date.now(), tunda(c)).catch(() => ({ jumlah: 0, buku: [], berikut: false }));
   const rak = RAK.map((r) => ({ r, buku: urutkan(kat.semua.filter((b) => b.rak.includes(r.id)), kat.atur) }));
   const unggulan = [...kat.atur.unggulan.map((id) => kat.peta.get(id)).filter((b): b is KartuBuku => Boolean(b)), ...kat.semua.filter((b) => b.asal === 'bawaan')].slice(0, 5);
   const o = origin(c);
@@ -112,7 +112,7 @@ pustaka.get('/pustaka/dunia', async (c) => {
   const q = (c.req.query('q') ?? '').trim().slice(0, 80);
   const hal = Math.max(1, Math.min(50, Number(c.req.query('hal') ?? 1) || 1));
   const store = c.get('store');
-  const [x, hasil, jen] = await Promise.all([pctx(c), cariGutenberg(c.env, store, q, hal), katalogJenius(c.env, store)]);
+  const [x, hasil, jen] = await Promise.all([pctx(c), cariGutenberg(c.env, store, q, hal, Date.now(), q || hal > 1 ? undefined : tunda(c)), katalogJenius(c.env, store)]);
   const jenSaring = (q ? jen.filter((b) => cocok({ ...b, asal: 'jenius' } as KartuBuku, q)) : jen).slice(0, 18).map((b) => ({ ...b, asal: 'jenius' as const }));
   return render(c, {
     path: '/pustaka/dunia', title: q ? `“${q}” di Katalog Dunia — Pustaka Yapida` : 'Katalog Dunia: buku domain publik — Pustaka Yapida',

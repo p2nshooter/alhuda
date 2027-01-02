@@ -53,11 +53,16 @@ export function bankSoalPage(o: { indeks: IndeksPaket[]; jenjang: JenjangSoal | 
   </div>
   <nav class="saring saring-taut" aria-label="Jenjang" id="daftar"><a class="saring-tbl" href="${q('')}"${raw(o.jenjang ? '' : ' aria-selected="true"')}>Semua <b>${o.indeks.length}</b></a>${jj.filter(ada).map((j) => html`<a class="saring-tbl" href="${q(j)}"${raw(o.jenjang === j ? ' aria-selected="true"' : '')}>${NAMA_JENJANG[j]} <b>${o.indeks.filter((p) => p.jenjang === j).length}</b></a>`)}</nav>
   ${kelasAda.length > 1 ? html`<nav class="saring saring-taut bs-saring-kelas" aria-label="Kelas"><a class="saring-tbl" href="${q(o.jenjang)}"${raw(o.kelas === null ? ' aria-selected="true"' : '')}>Semua kelas</a>${kelasAda.map((k) => html`<a class="saring-tbl" href="${q(o.jenjang, k)}"${raw(o.kelas === k ? ' aria-selected="true"' : '')}>${namaKelasSoal(o.jenjang as JenjangSoal, k)}</a>`)}</nav>` : ''}
-  ${[...kelompok.entries()].map(([k, isi]) => { const [j, kl] = k.split('|'); return html`<section class="bs-kelompok"><h2>${NAMA_JENJANG[j as JenjangSoal]} · ${namaKelasSoal(j as JenjangSoal, Number(kl))}</h2>
-    <div class="bs-kisi">${isi.map((p) => html`<a class="bs-kartu muncul" href="/bank-soal/${p.id}"><span class="bs-ikon" aria-hidden="true">${ikonMapel(p.mapel)}</span><span class="bs-kartu-isi"><b>${p.mapel}</b><small>${p.jenjang === 'ra' ? 'Permainan bergambar' : `${SINGKAT_JENIS[p.jenis]} · Semester ${NAMA_SEMESTER[p.semester]}`}</small><span class="bs-jumlah">${p.jumlah} soal</span></span><span class="bs-mulai" aria-hidden="true">Kerjakan →</span></a>`)}</div></section>`; })}
+  ${o.kelas === null && o.jenjang !== 'ra' ? html`<div class="bs-kisi">${[...kelompok.entries()].map(([k, isi]) => { const [j, kl] = k.split('|'); return html`<a class="bs-kartu muncul" href="${q(j!, Number(kl))}"><span class="bs-ikon" aria-hidden="true">${j === 'ra' ? '🧸' : kl}</span><span class="bs-kartu-isi"><b>${namaKelasSoal(j as JenjangSoal, Number(kl))} ${NAMA_JENJANG[j as JenjangSoal]}</b><small>${new Set(isi.map((p) => p.mapel)).size} mata pelajaran, ${isi.length} latihan</small><span class="bs-jumlah">${isi.reduce((a, p) => a + p.jumlah, 0).toLocaleString('id-ID')} soal</span></span><span class="bs-mulai" aria-hidden="true">Buka →</span></a>`; })}</div>`
+    : [...new Map(pilih.map((p) => [slugMapel(p.mapel), p.mapel])).entries()].map(([slug, nama]) => { const isi = pilih.filter((p) => slugMapel(p.mapel) === slug); return html`<section class="bs-kelompok" id="${slug}"><h2>${nama} <small>${isi.reduce((a, p) => a + p.jumlah, 0)} soal</small></h2>
+    <div class="bs-kisi">${isi.map((p) => html`<a class="bs-kartu muncul" href="/bank-soal/${p.id}"><span class="bs-ikon" aria-hidden="true">${ikonMapel(p.mapel)}</span><span class="bs-kartu-isi"><b>${p.jenjang === 'ra' ? p.mapel : p.judul}</b><small>${p.jenjang === 'ra' ? 'Permainan bergambar' : `${SINGKAT_JENIS[p.jenis]} semester ${NAMA_SEMESTER[p.semester]}`}</small><span class="bs-jumlah">${p.jumlah} soal</span></span><span class="bs-mulai" aria-hidden="true">Kerjakan →</span></a>`)}</div></section>`; })}
   ${pilih.length ? '' : html`<p class="bs-kosong">Belum ada paket untuk pilihan ini.</p>`}
 </div></section>`;
 }
+
+/** Tempat soal.js bekerja; `atribut` mengatur alamat kirim, hasil, dan batas waktunya. */
+export const ruangSoal = (p: PaketSiswa, simpan: '0' | '1', atribut: Record<string, string | number> = {}): Raw => html`<div id="soal-app" data-soal="${p.id}" data-simpan="${simpan}"${raw(Object.entries(atribut).map(([k, v]) => ` data-${k}="${esc(String(v))}"`).join(''))} class="${p.ra?.length ? 'bs-ra' : ''}"><noscript><p class="bs-kosong">Aktifkan JavaScript untuk mengerjakan soal.</p></noscript><p class="bs-muat">Menyiapkan soal…</p></div>
+  <script type="application/json" id="paket">${raw(JSON.stringify(p).replace(/</g, '\\u003c'))}</script>`;
 
 /* ── mengerjakan ─────────────────────────────────────────────────────────────────────────────────────────────── */
 
@@ -67,13 +72,12 @@ export function kerjakanPage(o: { paket: PaketSiswa; siswa?: { nama: string; kel
   const total = p.pg.length + p.jodoh.kiri.length + p.isian.length + p.uraian.length + (p.ra?.length ?? 0);
   return html`<section class="bs-kepala"><div class="wadah">
     <p class="bs-remah"><a href="${o.kembali}">← ${o.kembali === '/' || o.kembali.startsWith('/siswa') ? 'Bank soal kelasku' : 'Bank Soal'}</a></p>
-    <div class="bs-judul"><span class="bs-ikon bs-ikon-besar" aria-hidden="true">${ikonMapel(p.mapel)}</span><div><p class="kicker">${ra ? `${NAMA_JENJANG[p.jenjang]} · ${namaKelasSoal(p.jenjang, p.kelas)}` : `${NAMA_JENIS[p.jenis]} · Semester ${NAMA_SEMESTER[p.semester]}`}</p><h1>${p.mapel}</h1><p class="bs-sub">${namaKelasSoal(p.jenjang, p.kelas)} ${NAMA_JENJANG[p.jenjang]} · ${total} soal${ra ? ' · dibacakan' : ` · PG ${p.pg.length} · menjodohkan ${p.jodoh.kiri.length} · isian ${p.isian.length} · uraian ${p.uraian.length}`}</p>
+    <div class="bs-judul"><span class="bs-ikon bs-ikon-besar" aria-hidden="true">${ikonMapel(p.mapel)}</span><div><p class="kicker">${ra ? `${NAMA_JENJANG[p.jenjang]} · ${namaKelasSoal(p.jenjang, p.kelas)}` : `${NAMA_JENIS[p.jenis]} · Semester ${NAMA_SEMESTER[p.semester]}`}</p><h1>${ra || p.jenis !== 'latihan' ? p.mapel : p.judul}</h1><p class="bs-sub">${namaKelasSoal(p.jenjang, p.kelas)} ${NAMA_JENJANG[p.jenjang]} · ${total} soal${ra ? ' · dibacakan' : ` · PG ${p.pg.length} · menjodohkan ${p.jodoh.kiri.length} · isian ${p.isian.length} · uraian ${p.uraian.length}`}</p>
     ${o.siswa ? html`<p class="bs-siswa">👤 ${o.siswa.nama} · ${o.siswa.kelas}${o.simpan ? ' · hasil tersimpan untuk gurumu' : ''}</p>` : ''}</div></div>
   </div></section>
   <section class="bagian bs-ruang"><div class="wadah bs-wadah">
-    <div id="soal-app" data-soal="${p.id}" data-simpan="${o.simpan ? '1' : '0'}" class="${ra ? 'bs-ra' : ''}"><noscript><p class="bs-kosong">Aktifkan JavaScript untuk mengerjakan soal.</p></noscript><p class="bs-muat">Menyiapkan soal…</p></div>
+    ${ruangSoal(p, o.simpan ? '1' : '0')}
   </div></section>
-  <script type="application/json" id="paket">${raw(JSON.stringify(p).replace(/</g, '\\u003c'))}</script>
   <script src="/assets/suara.js?v=${ASSET_V}" defer></script>
   <script src="/assets/soal.js?v=${ASSET_V}" defer></script>`;
 }
@@ -356,14 +360,16 @@ export function rekapSoalPage(o: { p: Paket; hasil: (MetaHasil & { key: string }
 
 /* ── portal siswa ────────────────────────────────────────────────────────────────────────────────────────────── */
 
+/** Satu paket per mata pelajaran (yang terdepan), untuk ringkasan di beranda. */
+export const satuPerMapel = (l: IndeksPaket[]): IndeksPaket[] => [...new Map([...l].reverse().map((p) => [slugMapel(p.mapel), p])).values()].reverse();
+
 export function bankSoalSiswaPage(o: { kelasku: IndeksPaket[]; lain: IndeksPaket[]; riwayat: { p: string; j: string; v: number; t: number; h: string }[]; kelas: string }): Raw {
   const terakhir = new Map<string, { v: number; t: number; h: string }>();
   for (const r of o.riwayat) if (!terakhir.has(r.p)) terakhir.set(r.p, r);
-  const kartu = (p: IndeksPaket) => { const r = terakhir.get(p.id); return html`<a class="bs-kartu" href="/siswa/bank-soal/${p.id}"><span class="bs-ikon" aria-hidden="true">${ikonMapel(p.mapel)}</span><span class="bs-kartu-isi"><b>${p.mapel}</b><small>${p.jenjang === 'ra' ? 'Permainan bergambar' : `${SINGKAT_JENIS[p.jenis]} · ${NAMA_SEMESTER[p.semester]}`} · ${p.jumlah} soal</small>${r ? html`<span class="bs-nilai-akhir ${r.v >= 70 ? 'bs-tuntas' : 'bs-belum'}">Nilai terakhir ${r.v}</span>` : html`<span class="bs-jumlah">Belum dikerjakan</span>`}</span><span class="bs-mulai" aria-hidden="true">${r ? 'Ulangi →' : 'Kerjakan →'}</span></a>`; };
+  const kartu = (p: IndeksPaket) => { const r = terakhir.get(p.id); return html`<a class="bs-kartu" href="/siswa/bank-soal/${p.id}"><span class="bs-ikon" aria-hidden="true">${ikonMapel(p.mapel)}</span><span class="bs-kartu-isi"><b>${p.jenis === 'latihan' && p.jenjang !== 'ra' ? p.judul : p.mapel}</b><small>${p.jenjang === 'ra' ? 'Permainan bergambar' : `${SINGKAT_JENIS[p.jenis]} · ${NAMA_SEMESTER[p.semester]}`} · ${p.jumlah} soal</small>${r ? html`<span class="bs-nilai-akhir ${r.v >= 70 ? 'bs-tuntas' : 'bs-belum'}">Nilai terakhir ${r.v}</span>` : html`<span class="bs-jumlah">Belum dikerjakan</span>`}</span><span class="bs-mulai" aria-hidden="true">${r ? 'Ulangi →' : 'Kerjakan →'}</span></a>`; };
   return html`<section class="sw-hero sw-hero-kecil"><div class="sw-hero-isi"><div><p class="kicker">Portal Siswa</p><h1>Bank Soal ${o.kelas}</h1><p class="sw-kelas">Kerjakan, serahkan, lalu lihat kunci & pembahasan. Nilaimu tersimpan dan bisa dilihat gurumu.</p></div><a class="tbl tbl-kaca tbl-kecil" href="/siswa">← Beranda siswa</a></div></section>
   <div class="wadah sw-isi">
-    <section class="sw-kartu"><h2>Kelasku</h2>${o.kelasku.length ? html`<div class="bs-kisi">${o.kelasku.map(kartu)}</div>` : html`<p class="sw-kosong">Paket untuk ${o.kelas} sedang disiapkan para guru. Sementara itu, coba paket kelas lain di bawah.</p>`}</section>
+    ${o.kelasku.length ? [...new Map(o.kelasku.map((p) => [slugMapel(p.mapel), p.mapel])).entries()].map(([slug, nama]) => { const isi = o.kelasku.filter((p) => slugMapel(p.mapel) === slug); return html`<details class="sw-kartu bs-lipat"${o.riwayat.some((r) => isi.some((p) => p.id === r.p)) ? raw(' open') : ''}><summary><h2>${ikonMapel(nama)} ${nama}</h2><span>${isi.length} paket, ${isi.reduce((a, p) => a + p.jumlah, 0)} soal</span></summary><div class="bs-kisi">${isi.map(kartu)}</div></details>`; }) : html`<section class="sw-kartu"><p class="sw-kosong">Paket untuk ${o.kelas} sedang disiapkan para guru.</p></section>`}
     ${o.riwayat.length ? html`<section class="sw-kartu"><h2>Riwayat latihan</h2><ul class="bs-riwayat">${o.riwayat.slice(0, 30).map((r) => html`<li><a href="/siswa/bank-soal/hasil/${r.p}/${r.h}" target="_blank" rel="noopener"><span>${r.j}</span><b class="${r.v >= 70 ? 'bs-tuntas' : 'bs-belum'}">${r.v}</b><time>${tanggal(r.t)}</time></a></li>`)}</ul></section>` : ''}
-    ${o.lain.length ? html`<section class="sw-kartu"><h2>Latihan kelas lain</h2><div class="bs-kisi">${o.lain.map(kartu)}</div></section>` : ''}
   </div>`;
 }

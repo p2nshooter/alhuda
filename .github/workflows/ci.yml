@@ -22,3 +22,20 @@ jobs:
       - run: npm ci
       - run: npm run typecheck
       - run: npm test
+
+  # Aplikasi kelas dibuka di peramban sungguhan, ukuran ponsel dan komputer, dengan akun karangan.
+  layar-kelas:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci
+      - run: npm run pustaka --silent
+      - run: npm install --no-save playwright && npx playwright install chromium
+      - run: bash test/run-kelas.sh
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with: {name: layar-kelas, path: e2e-kelas, retention-days: 7}

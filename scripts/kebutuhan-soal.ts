@@ -52,12 +52,12 @@ if (process.argv[1]?.endsWith('kebutuhan-soal.ts')) {
   const indeks = (JSON.parse(fs.readFileSync(path.join(SOAL, 'indeks.json'), 'utf8')) as { paket: IndeksPaket[] }).paket;
   const punya = new Map(indeks.map((x) => [kunciSlot(x), x]));
   const teksPer = new Map<string, string[]>();
-  const latihan = new Map<string, Paket>();
+  const latihan = new Map<string, { pg: number; jodoh: number; isian: number }>();
   for (const it of indeks) {
     const p = JSON.parse(fs.readFileSync(path.join(SOAL, 'p', `${it.id}.json`), 'utf8')) as Paket;
     const k = `${p.jenjang}|${p.kelas}|${slugKurikulum(p.mapel)}`;
     teksPer.set(k, [...(teksPer.get(k) ?? []), ...p.pg.map((s) => s.t), ...p.isian.map((s) => s.t), ...p.uraian.map((s) => s.t), ...p.jodoh.kiri.map((s) => s.t)]);
-    if (p.jenis === 'latihan') latihan.set(kunciSlot(p), p);
+    if (p.jenis === 'latihan') { const l = latihan.get(kunciSlot(p)) ?? { pg: 0, jodoh: 0, isian: 0 }; latihan.set(kunciSlot(p), { pg: l.pg + p.pg.length, jodoh: l.jodoh + p.jodoh.kiri.length, isian: l.isian + p.isian.length }); }
   }
   const out = [];
   for (const jj of ['mi', 'mts'] as const) for (const kelas of KURIKULUM[jj].kelas) for (const m of KURIKULUM[jj].mapel.filter((x) => x.kelas.includes(kelas))) {
@@ -67,9 +67,9 @@ if (process.argv[1]?.endsWith('kebutuhan-soal.ts')) {
       const perlu = { pg: 0, jodoh: 0, isian: 0, uraian: 0 };
       for (const s of SLOT_SOAL.filter((x) => x.semester === smt && x.jenis !== 'latihan')) if (!punya.has(kunciSlot({ jenjang: jj, kelas, mapel: m.slug, ...s }))) for (const b of ['pg', 'jodoh', 'isian', 'uraian'] as const) perlu[b] += FORMAT[b];
       const l = latihan.get(kunciSlot({ jenjang: jj, kelas, mapel: m.slug, jenis: 'latihan', semester: smt }));
-      perlu.pg += Math.max(0, LATIHAN.pg - (l?.pg.length ?? 0));
-      perlu.jodoh += Math.max(0, LATIHAN.jodoh - (l?.jodoh.kiri.length ?? 0));
-      perlu.isian += Math.max(0, LATIHAN.isian - (l?.isian.length ?? 0));
+      perlu.pg += Math.max(0, LATIHAN.pg - (l?.pg ?? 0));
+      perlu.jodoh += Math.max(0, LATIHAN.jodoh - (l?.jodoh ?? 0));
+      perlu.isian += Math.max(0, LATIHAN.isian - (l?.isian ?? 0));
       const id = `${jj}-${kelas}-${m.slug}-${smt}`;
       out.push({ id, jenjang: jj, namaJenjang: NAMA_JENJANG[jj], kelas, slug: m.slug, mapel: namaMapelSoal(m.nama), ket: m.ket, semester: smt, perlu, bahan: bahanMapel(jj, kelas, m, smt), sudah: teksPer.get(kunci) ?? [] });
     }

@@ -49,7 +49,7 @@ test('bank soal: format teks baku, galat jelas, isian toleran ejaan', () => {
   assert.ok(indeks.length >= 9);
   for (const it of indeks.filter((x) => x.jenjang !== 'ra')) {
     const p = muatPaket(it.id);
-    if (p.jenis === 'latihan') assert.ok(p.pg.length >= 5, `${it.id}: latihan siswa minimal 5 soal`);
+    if (p.jenis === 'latihan') assert.ok(p.pg.length + p.jodoh.kiri.length + p.isian.length + p.uraian.length >= 5, `${it.id}: latihan siswa minimal 5 soal`);
     else assert.deepEqual([p.pg.length, p.jodoh.kiri.length, p.isian.length, p.uraian.length], [15, 5, 10, 5], it.id);
     const sempurna = nilaiPaket(p, { pg: p.pg.map((s) => s.k), jodoh: p.jodoh.kiri.map((s) => s.k), isian: p.isian.map((s) => s.k[0]!), uraian: p.uraian.map(() => 'x'), diri: p.uraian.map(() => 2) });
     assert.equal(sempurna.nilai, 100, it.id);
@@ -58,7 +58,10 @@ test('bank soal: format teks baku, galat jelas, isian toleran ejaan', () => {
 
 test('bank soal publik: hanya latihan siswa; soal ujian guru 404; kunci tidak terkirim sebelum diserahkan; penilaian di server', async () => {
   const e = env();
-  const idx = await minta(e, '/bank-soal');
+  const muka = await minta(e, '/bank-soal');
+  assert.equal(muka.status, 200);
+  assert.match(await muka.text(), /\/bank-soal\?jenjang=mi&(?:amp;|#38;)?kelas=4/, 'halaman depan menunjukkan kelas, bukan seluruh paket');
+  const idx = await minta(e, '/bank-soal?jenjang=mi&kelas=4');
   assert.equal(idx.status, 200);
   const hIdx = await idx.text();
   assert.match(hIdx, new RegExp(`/bank-soal/${LATIHAN}`), 'latihan siswa tampil di halaman publik');
@@ -97,7 +100,7 @@ test('bank soal siswa: masuk NISN + tanggal lahir → paket kelasnya, hasil ters
   const beranda = await (await minta(e, '/siswa', { headers: { cookie: kue } })).text();
   assert.match(beranda, new RegExp(`/siswa/bank-soal/${LATIHAN}`), 'beranda siswa menampilkan latihan kelasnya');
   let daftar = await (await minta(e, '/siswa/bank-soal', { headers: { cookie: kue } })).text();
-  assert.match(daftar, /Kelasku/);
+  assert.match(daftar, /class="sw-kartu bs-lipat"/, 'dikelompokkan per mata pelajaran'); assert.doesNotMatch(daftar, /b-mi[1235-6]-|b-mts/, 'hanya soal kelasnya sendiri');
   assert.match(daftar, /Fikih/);
   assert.doesNotMatch(daftar, new RegExp(PAKET), 'soal ujian belum dibagikan → tidak terlihat siswa');
   assert.equal((await minta(e, `/siswa/bank-soal/${PAKET}`, { headers: { cookie: kue } })).status, 404);

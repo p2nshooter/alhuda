@@ -175,8 +175,9 @@ jobs:
           STACK=adsense-stack.json
           want=$(node -e 'const s=JSON.parse(require("fs").readFileSync(process.argv[1],"utf8"));const a=[...new Set([s.primary["yapida.sch.id"],...s.stack])];process.stdout.write(a.map(c=>"google.com, "+c.replace(/^ca-/,"")+", DIRECT, f08c47fec0942fa0").join("\n"))' "$STACK")
           [ "$(curl -sf "$URL/ads.txt")" = "$want" ] || { echo "::error::ads.txt berbeda dari adsense-stack.json"; exit 1; }
-          # 302: alamatnya sedang dibuka ke tempat lain lewat direct link Media Bahari (src/lib/arah.ts). 503 di /masuk: login ditutup.
-          tampil() { local k; k=$(curl -s -o /tmp/hal.html -w '%{http_code}' "$1"); [ "$k" = 302 ] || { [ "$k" = 200 ] && grep -q '<html lang="id"' /tmp/hal.html; }; }
+          # 302: alamatnya sedang dibuka ke tempat lain lewat direct link Media Bahari (src/lib/arah.ts). 503 berbahasa Indonesia:
+          # halaman maintenance karena link dihapus, atau login ditutup. Galat Worker tidak pernah memuat <html lang="id">.
+          tampil() { local k; k=$(curl -s -o /tmp/hal.html -w '%{http_code}' "$1"); [ "$k" = 302 ] || { case "$k" in 200|503) grep -q '<html lang="id"' /tmp/hal.html ;; *) false ;; esac; }; }
           tampil "$URL/" || { echo "::error::beranda tidak tampil"; exit 1; }
           for p in /profil /lembaga /quran /pustaka /sitemap.xml /manifest.webmanifest /sw.js; do
             curl -sf -o /dev/null "$URL$p" || { echo "::error::$p gagal"; exit 1; }

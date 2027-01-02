@@ -9,10 +9,11 @@
  */
 import fs from 'node:fs';
 import path from 'node:path';
-import { FORMAT, idBawaan, judulPaket, namaMapelSoal, ringkasPaket, uraiSoal, type IndeksPaket, type Paket } from '../src/data/soal.ts';
+import { FORMAT, idBawaan, KURIKULUM_SOAL, judulPaket, namaMapelSoal, ringkasPaket, uraiSoal, type IndeksPaket, type Paket } from '../src/data/soal.ts';
 import { KURIKULUM } from '../src/data/kurikulum.ts';
 import { bahanLatihan, semuaNaskah } from './pelajaran.ts';
 import { buatPaketMesin, kepalaMesin } from './mesin-soal.ts';
+import { bacaBank, paketDariBank, Penjaga } from './bank-soal.ts';
 import { SLOT_SOAL, kunciSlot, slugKurikulum } from '../src/data/soal.ts';
 
 const AKAR = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..');
@@ -118,8 +119,34 @@ for (const jj of ['mi', 'mts'] as const) for (const kelas of KURIKULUM[jj].kelas
   butir += r.jumlah;
   dariMesin += 1;
 }
+/* Bank butir soal (soal/bank, ditulis AI dari buku kelasnya dan dijawab ulang tanpa melihat kunci): ujian yang masih kosong
+   lebih dulu, sisanya latihan per bab. Soal yang sama dengan paket di atas dilewati. */
+let dariBank = 0;
+const terisi2 = new Set(indeks.map((x) => kunciSlot(x))), penjaga = new Map<string, Penjaga>();
+const kunciKelas = (x: { jenjang: string; kelas: number; mapel: string }) => `${x.jenjang}|${x.kelas}|${slugKurikulum(x.mapel)}`;
+for (const it of indeks) {
+  const p = JSON.parse(fs.readFileSync(path.join(KELUAR, 'p', `${it.id}.json`), 'utf8')) as Paket, k = kunciKelas(p), j = penjaga.get(k) ?? new Penjaga();
+  for (const x of [...p.pg, ...p.isian, ...p.uraian]) j.catat(x.t);
+  penjaga.set(k, j);
+}
+for (const [nama, b] of bacaBank()) {
+  const m = KURIKULUM[b.jenjang]?.mapel.find((x) => x.slug === b.slug && x.kelas.includes(b.kelas));
+  if (!m) { console.error(`✗ soal/bank/${nama}.json: mapel tidak ada di kurikulum kelas ${b.kelas}`); galat += 1; continue; }
+  const mapel = namaMapelSoal(m.nama), dasar = { jenjang: b.jenjang, kelas: b.kelas, mapel, semester: b.semester };
+  const kosong = (['pts', 'pas'] as const).filter((jenis) => !terisi2.has(kunciSlot({ ...dasar, jenis })) && !id.has(idBawaan({ ...dasar, jenis })));
+  for (const p of paketDariBank(b, { ...dasar, tahun: '2026/2027', kurikulum: KURIKULUM_SOAL }, kosong, (jenis) => idBawaan({ ...dasar, jenis }), penjaga.get(kunciKelas(dasar)))) {
+    if (id.has(p.id)) { console.error(`✗ soal/bank/${nama}.json: paket ganda ${p.id}`); galat += 1; continue; }
+    id.add(p.id);
+    fs.writeFileSync(path.join(KELUAR, 'p', `${p.id}.json`), JSON.stringify(p));
+    const r = ringkasPaket(p);
+    delete r.st;
+    indeks.push(r);
+    butir += r.jumlah;
+    dariBank += 1;
+  }
+}
 if (galat) { console.error(`buat-soal: ${galat} paket galat`); process.exit(1); }
 const urut = { ra: 0, mi: 1, mts: 2 } as const;
 indeks.sort((a, b) => urut[a.jenjang] - urut[b.jenjang] || a.kelas - b.kelas || a.mapel.localeCompare(b.mapel, 'id') || a.semester.localeCompare(b.semester) || a.jenis.localeCompare(b.jenis));
 fs.writeFileSync(path.join(KELUAR, 'indeks.json'), JSON.stringify({ dibuat: new Date().toISOString().slice(0, 10), paket: indeks }));
-console.log(`bank soal: ${indeks.length} paket (${dariBuku} latihan dari buku pelajaran, ${dariMesin} dari mesin soal), ${butir} butir`);
+console.log(`bank soal: ${indeks.length} paket (${dariBuku} latihan dari buku pelajaran, ${dariMesin} dari mesin soal, ${dariBank} dari bank butir), ${butir} butir`);

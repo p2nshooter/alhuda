@@ -5,6 +5,7 @@
  */
 import fs from 'node:fs';
 import path from 'node:path';
+import { cocokIsian, FORMAT, NAMA_JENJANG, slugMapel, type Paket, type Semester } from '../src/data/soal.ts';
 
 export type JenisButir = 'pg' | 'jodoh' | 'isian' | 'uraian';
 export interface ButirBank { id: string; j: JenisButir; lv: 1 | 2 | 3; bab?: string; t: string; o?: string[]; k: number | string[] | string; b?: string }
@@ -43,7 +44,7 @@ export function periksaButir(x: ButirBank): string | null {
     if (!x.b || x.b.length < 10) return 'tanpa pembahasan';
   } else if (x.j === 'isian') {
     if ((t.match(/\.{3,}|…/g) ?? []).length !== 1) return 'isian harus satu titik-titik';
-    if (!Array.isArray(x.k) || !x.k.length || x.k[0]!.split(/\s+/).length > 4) return 'jawaban isian';
+    if (!Array.isArray(x.k) || !x.k.length || x.k[0]!.split(/\s+/).length > 4 || !cocokIsian(x.k[0]!, x.k)) return 'jawaban isian';
     if (x.k.some((k) => normalSoal(k).length > 2 && ` ${normalSoal(t)} `.includes(` ${normalSoal(k)} `))) return 'jawaban ada di soal';
   } else if (x.j === 'jodoh') {
     if (typeof x.k !== 'string' || !x.k || x.k.split(/\s+/).length > 5 || t.length > 130 || /=/.test(t + x.k)) return 'pasangan';
@@ -57,4 +58,67 @@ export function bacaBank(dir = DIR): Map<string, BankMapel> {
   const m = new Map<string, BankMapel>();
   if (fs.existsSync(dir)) for (const f of fs.readdirSync(dir).filter((x) => x.endsWith('.json')).sort()) m.set(f.slice(0, -5), JSON.parse(fs.readFileSync(path.join(dir, f), 'utf8')) as BankMapel);
   return m;
+}
+
+/* ── butir → paket ──────────────────────────────────────────────────────── */
+
+/** Empat kata Arab berurutan atau lebih di luar pelajaran bahasa: dianggap kutipan ayat, hadis, atau doa dan tidak dipakai. */
+const ARAB_PANJANG = /[\u0600-\u06FF]+(?:\s+[\u0600-\u06FF]+){3,}/;
+const BAHASA_ARAB = new Set(['bahasa-arab', 'nahwu-sharaf']);
+/** Isi satu paket latihan: cukup untuk sekali duduk, lengkap dengan pembahasannya. */
+const MUAT = { pg: 15, jodoh: 5, isian: 8, uraian: 2 } as const;
+const MIN_LATIHAN = 10;
+
+type Kepala = Pick<Paket, 'jenjang' | 'kelas' | 'mapel' | 'semester' | 'tahun' | 'kurikulum'>;
+const sidik = (t: string): string => { let h = 2166136261; for (const c of t) { h ^= c.codePointAt(0)!; h = Math.imul(h, 16777619); } return (h >>> 0).toString(36).padStart(7, '0').slice(0, 5); };
+
+/** Menjodohkan: jawaban berbeda semua, urutan abjad supaya letaknya tidak memberi petunjuk. */
+function pasangan(l: ButirBank[]): Paket['jodoh'] {
+  const pakai = l.filter((x, i) => l.findIndex((y) => normalSoal(String(y.k)) === normalSoal(String(x.k))) === i), kanan = pakai.map((x) => String(x.k)).sort((a, b) => a.localeCompare(b, 'id'));
+  return pakai.length < 3 ? { kiri: [], kanan: [] } : { kiri: pakai.map((x) => ({ t: x.t, k: kanan.indexOf(String(x.k)) })), kanan };
+}
+const isi = (l: ButirBank[]): Pick<Paket, 'pg' | 'jodoh' | 'isian' | 'uraian'> => ({
+  pg: l.filter((x) => x.j === 'pg').map((x) => ({ t: x.t, o: x.o!, k: x.k as number, ...(x.b ? { b: x.b } : {}) })),
+  jodoh: pasangan(l.filter((x) => x.j === 'jodoh')),
+  isian: l.filter((x) => x.j === 'isian').map((x) => ({ t: x.t, k: x.k as string[], ...(x.b ? { b: x.b } : {}) })),
+  uraian: l.filter((x) => x.j === 'uraian').map((x) => ({ t: x.t, k: String(x.k), ...(x.b ? { b: x.b } : {}) })),
+});
+
+/**
+ * Butir satu mapel, kelas, dan semester → paket ujian untuk slot yang masih kosong, sisanya latihan per bab. Pembagiannya
+ * mengikuti urutan berkas, jadi butir yang ditambahkan di belakang tidak mengubah paket yang sudah dikerjakan siswa.
+ */
+export function paketDariBank(b: BankMapel, kepala: Kepala, kosong: ('pts' | 'pas')[], id: (jenis: 'pts' | 'pas' | 'latihan') => string, penjaga = new Penjaga()): Paket[] {
+  const sah = b.butir.filter((x) => !periksaButir(x) && (BAHASA_ARAB.has(b.slug) || !ARAB_PANJANG.test(`${x.t} ${x.o?.join(' ') ?? ''} ${x.k}`)) && !(x.j !== 'jodoh' && penjaga.kembar(x.t)));
+  const bab = [...new Set(sah.map((x) => x.bab ?? ''))], terpakai = new Set<ButirBank>(), out: Paket[] = [];
+  const buat = (jenis: 'pts' | 'pas' | 'latihan', l: ButirBank[], idnya: string, judul: string): void => { for (const x of l) terpakai.add(x); out.push({ id: idnya, ...kepala, jenis, judul, status: 'tayang', ...isi(l) }); };
+  const kelas = `Kelas ${b.kelas} ${NAMA_JENJANG[b.jenjang]}`, smt = b.semester === 'ganjil' ? 'Ganjil' : 'Genap';
+  /* Ujian: PTS dari bab paruh pertama, PAS dari semua bab, bergiliran tiap bab. */
+  for (const jenis of kosong) {
+    const ambilBab = jenis === 'pts' ? bab.slice(0, Math.ceil(bab.length / 2)) : bab, l: ButirBank[] = [];
+    for (const j of ['pg', 'jodoh', 'isian', 'uraian'] as const) {
+      const antre = (babnya: string[]) => babnya.map((n) => sah.filter((x) => x.j === j && (x.bab ?? '') === n && !terpakai.has(x)));
+      const jawab = new Set<string>(), pilih: ButirBank[] = [];
+      for (const giliran of [antre(ambilBab), antre(bab.filter((n) => !ambilBab.includes(n)))]) for (let i = 0; pilih.length < FORMAT[j] && giliran.some((g) => g[i]); i += 1) for (const g of giliran) {
+        const x = g[i]; if (!x || pilih.length >= FORMAT[j] || pilih.includes(x)) continue;
+        const k = normalSoal(String(x.k)); if (j === 'jodoh' && jawab.has(k)) continue;
+        jawab.add(k); pilih.push(x);
+      }
+      l.push(...pilih);
+    }
+    const n = isi(l); if (n.pg.length !== FORMAT.pg || n.jodoh.kiri.length !== FORMAT.jodoh || n.isian.length !== FORMAT.isian || n.uraian.length !== FORMAT.uraian) continue;
+    buat(jenis, l, id(jenis), `${jenis.toUpperCase()} ${smt} ${kepala.mapel} ${kelas}`);
+  }
+  /* Latihan per bab; sisa yang terlalu sedikit dikumpulkan menjadi latihan campuran. */
+  const campur: ButirBank[] = [];
+  const bagi = (nama: string, kunci: string, sisa: ButirBank[], akhir: boolean): void => {
+    for (let n = 1; ; n += 1) {
+      const l = (['pg', 'jodoh', 'isian', 'uraian'] as const).flatMap((j) => sisa.filter((x) => x.j === j && !terpakai.has(x)).slice(0, MUAT[j]));
+      if (l.filter((x) => x.j === 'pg' || x.j === 'isian').length < (akhir ? 5 : MIN_LATIHAN)) { if (!akhir) campur.push(...l.filter((x) => !terpakai.has(x))); return; }
+      buat('latihan', l, `b-${b.jenjang}${b.kelas}-${slugMapel(kepala.mapel)}-${b.semester}-latihan-${sidik(`${kunci}|${n}`)}`, `${nama}${n > 1 ? ` (${n})` : ''}`);
+    }
+  };
+  for (const n of bab) bagi(n ? n.replace(/^bab\s*\d+\s*[:.-]?\s*/i, '').slice(0, 90) : `Latihan ${kepala.mapel}`, n, sah.filter((x) => (x.bab ?? '') === n), false);
+  bagi(`Campuran ${kepala.mapel} Semester ${smt}`, 'campuran', campur, true);
+  return out;
 }

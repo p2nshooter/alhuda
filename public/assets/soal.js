@@ -8,7 +8,13 @@
   if (!app) return;
   var P = JSON.parse(d.getElementById('paket').textContent);
   var SIMPAN = app.getAttribute('data-simpan') === '1';
-  var KUNCI = 'yp-soal-' + P.id;
+  var KUNCI = 'yp-soal-' + P.id + (app.getAttribute('data-milik') ? '-' + app.getAttribute('data-milik') : '');
+  // Di aplikasi kelas alamat kirim, hasil, dan waktunya diatur halaman; tanpa itu dipakai alamat situs umum.
+  var atribut = function (n) { return app.getAttribute('data-' + n) || ''; };
+  var UJIAN = atribut('ujian') === '1', KEMBALI = atribut('kembali') || (SIMPAN ? '/siswa/bank-soal' : '/bank-soal'), HASIL = atribut('hasil') || '/siswa/bank-soal/hasil/';
+  var KIRIM = atribut('kirim') || '/api/soal/' + encodeURIComponent(P.id) + '/nilai', REKAM = atribut('rekam');
+  // Jam perangkat bisa keliru: sisa waktu dihitung dari jam server saat halaman dibuat.
+  var BATAS = Number(atribut('batas')) ? Date.now() + (Number(atribut('batas')) - Number(atribut('kini'))) : 0;
   var HURUF = 'ABCDE';
   var tenang = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
   // pita kemajuan menempel tepat di bawah kepala situs yang juga menempel
@@ -32,7 +38,10 @@
   /* ── keadaan jawaban (tersimpan di perangkat sampai diserahkan) ───────────────────────────────────────────── */
   var J = { pg: P.pg.map(function () { return null; }), jodoh: P.jodoh.kiri.map(function () { return null; }), isian: P.isian.map(function () { return ''; }), uraian: P.uraian.map(function () { return ''; }) };
   try { var lama = JSON.parse(localStorage.getItem(KUNCI) || 'null'); if (lama && lama.pg && lama.pg.length === J.pg.length && lama.isian.length === J.isian.length) J = lama; } catch (e) { /* penyimpanan lokal tidak tersedia */ }
-  var simpanLokal = function () { try { localStorage.setItem(KUNCI, JSON.stringify(J)); } catch (e) { /* abaikan */ } segar(); };
+  // Pindah perangkat di tengah ujian: lanjut dari jawaban terakhir yang tersimpan di server.
+  if (!lama && atribut('draf')) try { var draf = JSON.parse(atribut('draf')); if (draf && draf.pg && draf.pg.length === J.pg.length && draf.isian.length === J.isian.length) J = draf; } catch (e) { /* abaikan */ }
+  var berubah = false, pindah = 0, terkirim = false;
+  var simpanLokal = function () { berubah = true;  try { localStorage.setItem(KUNCI, JSON.stringify(J)); } catch (e) { /* abaikan */ } segar(); };
   var TOTAL = J.pg.length + J.jodoh.length + J.isian.length + J.uraian.length;
   function terjawab() {
     var n = 0;
@@ -41,6 +50,15 @@
     return n;
   }
 
+  function rekam() {
+    if (!REKAM || !berubah || terkirim) return;
+    berubah = false;
+    fetch(REKAM, { method: 'POST', credentials: 'same-origin', keepalive: true, headers: { 'content-type': 'application/json', accept: 'application/json' }, body: JSON.stringify({ jawaban: J, pindah: pindah }) }).catch(function () { berubah = true; });
+  }
+  if (REKAM) {
+    setInterval(rekam, 40000);
+    d.addEventListener('visibilitychange', function () { if (d.hidden) { pindah++; berubah = true; rekam(); } });
+  }
   var mulai = Date.now(), batang, hitungEl, waktuEl, kirimTbl;
   function segar() {
     var n = terjawab();
@@ -58,9 +76,9 @@
     kirimTbl = h('button', { type: 'button', class: 'tbl tbl-emas tbl-kecil' }, 'Serahkan');
     kirimTbl.addEventListener('click', serahkan);
     tambah(app, h('div', { class: 'bs-pita' }, h('div', { class: 'bs-pita-isi' }, hitungEl, waktuEl, kirimTbl), h('div', { class: 'bs-maju' }, batang)));
-    var no = 0;
-    // A. pilihan ganda
-    tambah(app, bagian('A. Pilihan ganda', 'Pilih satu jawaban yang paling tepat.', P.pg.map(function (s, i) {
+    var no = 0, ke = 0, huruf = function () { return HURUF[ke++] + '. '; };
+    // pilihan ganda
+    if (P.pg.length) tambah(app, bagian(huruf() + 'Pilihan ganda', 'Pilih satu jawaban yang paling tepat.', P.pg.map(function (s, i) {
       no++;
       var opsi = h('div', { class: 'bs-opsi', role: 'radiogroup', 'aria-label': 'Pilihan soal ' + no });
       s.o.forEach(function (o, j) {
@@ -70,25 +88,25 @@
       });
       return h('article', { class: 'bs-soal', id: 'pg' + i }, h('span', { class: 'bs-no' }, no), h('div', { class: 'bs-soal-isi' }, h('p', { class: 'bs-tanya' }, teks(s.t)), opsi));
     })));
-    // B. menjodohkan
+    // menjodohkan
     if (P.jodoh.kiri.length) {
       var kanan = h('ol', { class: 'bs-kanan', type: 'A' }, P.jodoh.kanan.map(function (x) { return h('li', null, x); }));
-      tambah(app, bagian('B. Menjodohkan', 'Pasangkan setiap pernyataan dengan jawaban yang tepat dari kotak pilihan.', [h('div', { class: 'bs-kotak-kanan' }, h('p', null, 'Pilihan jawaban'), kanan), P.jodoh.kiri.map(function (t, i) {
+      tambah(app, bagian(huruf() + 'Menjodohkan', 'Pasangkan setiap pernyataan dengan jawaban yang tepat dari kotak pilihan.', [h('div', { class: 'bs-kotak-kanan' }, h('p', null, 'Pilihan jawaban'), kanan), P.jodoh.kiri.map(function (t, i) {
         no++;
         var sel = h('select', { class: 'bs-pilih-jodoh', 'aria-label': 'Jawaban soal ' + no }, h('option', { value: '' }, '— pilih —'), P.jodoh.kanan.map(function (x, j) { return h('option', { value: j, selected: J.jodoh[i] === j }, HURUF[j] + '. ' + x); }));
         sel.addEventListener('change', function () { J.jodoh[i] = sel.value === '' ? null : Number(sel.value); simpanLokal(); });
         return h('article', { class: 'bs-soal bs-soal-baris' }, h('span', { class: 'bs-no' }, no), h('div', { class: 'bs-soal-isi' }, h('p', { class: 'bs-tanya' }, teks(t)), sel));
       })]));
     }
-    // C. isian
-    if (P.isian.length) tambah(app, bagian('C. Isian singkat', 'Tulis jawaban singkat yang tepat.', P.isian.map(function (t, i) {
+    // isian
+    if (P.isian.length) tambah(app, bagian(huruf() + 'Isian singkat', 'Tulis jawaban singkat yang tepat.', P.isian.map(function (t, i) {
       no++;
       var inp = h('input', { type: 'text', class: 'bs-isian', autocomplete: 'off', maxlength: 200, 'aria-label': 'Jawaban soal ' + no, value: J.isian[i] || '' });
       inp.addEventListener('input', function () { J.isian[i] = inp.value; simpanLokal(); });
       return h('article', { class: 'bs-soal' }, h('span', { class: 'bs-no' }, no), h('div', { class: 'bs-soal-isi' }, h('p', { class: 'bs-tanya' }, teks(t)), inp));
     })));
-    // D. uraian
-    if (P.uraian.length) tambah(app, bagian('D. Uraian', 'Jawab dengan kalimatmu sendiri. Setelah diserahkan, bandingkan dengan jawaban model lalu nilai jawabanmu sendiri.', P.uraian.map(function (t, i) {
+    // uraian
+    if (P.uraian.length) tambah(app, bagian(huruf() + 'Uraian', UJIAN ? 'Jawab dengan kalimatmu sendiri. Gurumu yang menilai bagian ini.' : 'Jawab dengan kalimatmu sendiri. Setelah diserahkan, bandingkan dengan jawaban model lalu nilai jawabanmu sendiri.', P.uraian.map(function (t, i) {
       no++;
       var ta = h('textarea', { class: 'bs-uraian', rows: 4, maxlength: 3000, 'aria-label': 'Jawaban soal ' + no });
       ta.value = J.uraian[i] || '';
@@ -97,20 +115,32 @@
     })));
     var akhir = h('button', { type: 'button', class: 'tbl tbl-emas bs-serahkan' }, 'Serahkan jawaban');
     akhir.addEventListener('click', serahkan);
-    tambah(app, h('div', { class: 'bs-akhir' }, h('p', null, SIMPAN ? 'Nilaimu tersimpan dan bisa dilihat gurumu.' : 'Latihan tamu: nilai tidak disimpan. Siswa Yapida masuk Portal Siswa agar nilainya tersimpan.'), akhir));
+    tambah(app, h('div', { class: 'bs-akhir' }, h('p', null, UJIAN ? 'Periksa sekali lagi. Jawaban yang sudah diserahkan tidak bisa diubah.' : SIMPAN ? 'Nilaimu tersimpan dan bisa dilihat gurumu.' : 'Latihan tamu: nilai tidak disimpan. Siswa Yapida masuk Portal Siswa agar nilainya tersimpan.'), akhir));
     segar();
-    setInterval(function () { var s = Math.floor((Date.now() - mulai) / 1000); waktuEl.textContent = '⏱ ' + Math.floor(s / 60) + ':' + ('0' + (s % 60)).slice(-2); }, 1000);
+    setInterval(function () {
+      if (BATAS) {
+        var r = Math.max(0, Math.round((BATAS - Date.now()) / 1000)), jam = Math.floor(r / 3600);
+        waktuEl.textContent = '⏱ ' + (jam ? jam + ':' + ('0' + Math.floor(r % 3600 / 60)).slice(-2) : Math.floor(r / 60)) + ':' + ('0' + (r % 60)).slice(-2);
+        waktuEl.classList.toggle('bs-mepet', r < 300);
+        if (!r && !terkirim) serahkan(null, true);
+        return;
+      }
+      var s = Math.floor((Date.now() - mulai) / 1000); waktuEl.textContent = '⏱ ' + Math.floor(s / 60) + ':' + ('0' + (s % 60)).slice(-2); }, 1000);
   }
 
-  function serahkan() {
+  function serahkan(_e, habis) {
     var kosong = TOTAL - terjawab();
-    if (kosong > 0 && !window.confirm('Masih ada ' + kosong + ' soal yang belum dijawab. Tetap serahkan sekarang?')) return;
-    kirimTbl.disabled = true;
+    if (terkirim) return;
+    if (!habis && kosong > 0 && !window.confirm('Masih ada ' + kosong + ' soal yang belum dijawab. Tetap serahkan sekarang?')) return;
+    if (!habis && !kosong && UJIAN && !window.confirm('Serahkan jawabanmu sekarang?')) return;
+    kirimTbl.disabled = true; terkirim = true;
     app.classList.add('bs-memuat');
-    fetch('/api/soal/' + encodeURIComponent(P.id) + '/nilai', { method: 'POST', credentials: 'same-origin', headers: { 'content-type': 'application/json', accept: 'application/json' }, body: JSON.stringify({ jawaban: J }) })
+    fetch(KIRIM, { method: 'POST', credentials: 'same-origin', headers: { 'content-type': 'application/json', accept: 'application/json' }, body: JSON.stringify({ jawaban: J, pindah: pindah }) })
       .then(function (r) { return r.json().then(function (j) { if (!r.ok) throw new Error(j.error || 'Gagal menilai.'); return j; }); })
-      .then(function (hasil) { try { localStorage.removeItem(KUNCI); } catch (e) { /* abaikan */ } tampilHasil(hasil); })
-      .catch(function (e) { app.classList.remove('bs-memuat'); kirimTbl.disabled = false; window.alert((e && e.message) || 'Koneksi terputus. Jawabanmu tetap tersimpan di perangkat ini — coba serahkan lagi.'); });
+      .then(function (hasil) { try { localStorage.removeItem(KUNCI); } catch (e) { /* abaikan */ } if (hasil.alih) { location.href = hasil.alih; return; } tampilHasil(hasil); })
+      .catch(function (e) { app.classList.remove('bs-memuat'); kirimTbl.disabled = false;
+        if (habis) { waktuEl.textContent = 'Menyambung ulang…'; setTimeout(function () { terkirim = false; }, 8000); return; }
+        terkirim = false; window.alert((e && e.message) || 'Koneksi terputus. Jawabanmu tetap tersimpan di perangkat ini — coba serahkan lagi.'); });
   }
 
   /* ── hasil, kunci & pembahasan ─────────────────────────────────────────────────────────────────────────────── */
@@ -141,13 +171,13 @@
       pesan.textContent = v >= 85 ? 'Masya Allah, luar biasa! 🌟' : v >= 70 ? 'Alhamdulillah, tuntas! Pertahankan. 👍' : 'Jangan menyerah — pelajari pembahasan lalu ulangi, ya. 💪';
     }
     var benarPG = R.benar.pg.filter(Boolean).length, benarJ = R.benar.jodoh.filter(Boolean).length, benarI = R.benar.isian.filter(Boolean).length;
-    var cetak = h('a', { class: 'tbl tbl-emas', href: R.hasil ? '/siswa/bank-soal/hasil/' + R.hasil : '#', target: R.hasil ? '_blank' : null, rel: 'noopener' }, R.hasil ? '⬇ Unduh / cetak hasil' : '🖨️ Cetak hasil');
+    var cetak = h('a', { class: 'tbl tbl-emas', href: R.hasil ? HASIL + R.hasil : '#', target: R.hasil ? '_blank' : null, rel: 'noopener' }, R.hasil ? '⬇ Unduh / cetak hasil' : '🖨️ Cetak hasil');
     if (!R.hasil) cetak.addEventListener('click', function (e) { e.preventDefault(); window.print(); });
     var ulang = h('button', { type: 'button', class: 'tbl tbl-garis' }, '↻ Ulangi latihan');
-    ulang.addEventListener('click', function () { J = { pg: P.pg.map(function () { return null; }), jodoh: P.jodoh.kiri.map(function () { return null; }), isian: P.isian.map(function () { return ''; }), uraian: P.uraian.map(function () { return ''; }) }; mulai = Date.now(); lembar(); window.scrollTo(0, 0); });
+    ulang.addEventListener('click', function () { J = { pg: P.pg.map(function () { return null; }), jodoh: P.jodoh.kiri.map(function () { return null; }), isian: P.isian.map(function () { return ''; }), uraian: P.uraian.map(function () { return ''; }) }; mulai = Date.now(); terkirim = false; lembar(); window.scrollTo(0, 0); });
     tambah(app, h('section', { class: 'bs-ringkas' }, cincin, h('div', null, h('h2', null, 'Hasil latihanmu'), pesan,
       h('ul', { class: 'bs-skor' }, h('li', null, 'Pilihan ganda ', h('b', null, benarPG + '/' + P.pg.length)), P.jodoh.kiri.length ? h('li', null, 'Menjodohkan ', h('b', null, benarJ + '/' + P.jodoh.kiri.length)) : null, P.isian.length ? h('li', null, 'Isian ', h('b', null, benarI + '/' + P.isian.length)) : null, P.uraian.length ? h('li', null, 'Uraian ', h('b', { 'data-uraian-skor': true }, 'nilai sendiri ↓')) : null),
-      h('div', { class: 'bs-tombol' }, cetak, ulang, h('a', { class: 'tbl tbl-garis', href: SIMPAN ? '/siswa/bank-soal' : '/bank-soal' }, '← Paket lain')))));
+      h('div', { class: 'bs-tombol' }, cetak, ulang, h('a', { class: 'tbl tbl-garis', href: KEMBALI }, '← Paket lain')))));
     pasangNilai(R.nilai, true);
     // uraian: nilai diri
     if (P.uraian.length) {

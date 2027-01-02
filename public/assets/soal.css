@@ -147,3 +147,5 @@
 [data-tema="malam"] .ra-tanya,[data-tema="malam"] .ra-cerita{color:#f2ecd9}
 /* cetak hasil tamu langsung dari halaman */
 @media print{.kepala-situs,.kaki,.bs-pita,.bs-tombol,.tasbih-tombol,.rm,.bs-diri-tombol,header.kepala{display:none!important}.bs-soal{break-inside:avoid;box-shadow:none}.bs-kepala{background:none;color:#000}.bs-kepala h1{color:#000}}
+
+.bs-lipat{padding:0}.bs-lipat>summary{display:flex;align-items:center;justify-content:space-between;gap:1rem;padding:1rem 1.3rem;cursor:pointer;list-style:none}.bs-lipat>summary::-webkit-details-marker{display:none}.bs-lipat>summary h2{margin:0;font-size:1.15rem}.bs-lipat>summary span{flex:none;color:var(--redup);font-size:.88rem;font-weight:600}.bs-lipat>.bs-kisi{padding:0 1.2rem 1.2rem}

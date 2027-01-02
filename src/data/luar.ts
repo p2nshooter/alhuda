@@ -192,27 +192,42 @@ function kartuG(b: GBuku): KartuLuar {
 
 export interface HasilDunia { jumlah: number; buku: KartuLuar[]; berikut: boolean }
 
-/** Mencari di Project Gutenberg (bahasa Inggris & Indonesia), hasil disimpan sehari di R2. */
-export async function cariGutenberg(env: Env, store: Store, q: string, hal = 1, now = Date.now()): Promise<HasilDunia> {
+/** Gagal diingat sebentar, supaya sumber yang sedang lambat tidak menahan setiap pembaca. */
+const JEDA_GAGAL = 15 * 60_000;
+/**
+ * Mencari di Project Gutenberg (bahasa Inggris & Indonesia), hasil disimpan sehari di R2. Dengan `tunda`, hasil lama (atau
+ * kosong) langsung dijawab dan pembaruannya berjalan di belakang: halaman tidak pernah menunggu situs luar.
+ */
+export async function cariGutenberg(env: Env, store: Store, q: string, hal = 1, now = Date.now(), tunda?: (p: Promise<unknown>) => void): Promise<HasilDunia> {
   const kueri = q.trim().slice(0, 80);
   const h = Math.max(1, Math.min(50, Math.floor(hal) || 1));
   const kunci = `k/luar/cari/${encodeURIComponent(kueri.toLowerCase()).slice(0, 120) || '_populer'}~${h}.json`;
   const lama = await store.get<{ at: number; hasil: HasilDunia }>(kunci);
   if (lama && now - lama.at < 24 * JAM) return lama.hasil;
+  const ambil = () => tanyaGutenberg(env, store, kunci, kueri, h, lama?.hasil, now);
+  if (!tunda) return ambil();
+  tunda(ambil());
+  return lama?.hasil ?? KOSONG;
+}
+
+const KOSONG: HasilDunia = { jumlah: 0, buku: [], berikut: false };
+async function tanyaGutenberg(env: Env, store: Store, kunci: string, kueri: string, h: number, lama: HasilDunia | undefined, now: number): Promise<HasilDunia> {
   const u = new URL(`${gutendex(env)}/books/`);
   if (kueri) u.searchParams.set('search', kueri);
   u.searchParams.set('languages', 'en,id');
   u.searchParams.set('mime_type', 'text/plain');
   if (h > 1) u.searchParams.set('page', String(h));
   try {
-    const r = await fetch(u.toString(), { headers: UA, signal: AbortSignal.timeout(8000) });
+    const r = await fetch(u.toString(), { headers: UA, signal: AbortSignal.timeout(5000) });
     if (!r.ok) throw new Error(String(r.status));
     const j = (await r.json()) as { count: number; next: string | null; results: GBuku[] };
     const hasil: HasilDunia = { jumlah: j.count, buku: j.results.filter((b) => domainPublikId(b)).map(kartuG), berikut: Boolean(j.next) };
     await store.put(kunci, { at: now, hasil });
     return hasil;
   } catch {
-    return lama?.hasil ?? { jumlah: 0, buku: [], berikut: false };
+    const hasil = lama ?? KOSONG;
+    await store.put(kunci, { at: now - 24 * JAM + JEDA_GAGAL, hasil }).catch(() => undefined);
+    return hasil;
   }
 }
 

@@ -5,6 +5,7 @@ import { rupiah, tanggal } from '../lib/text.ts';
 import { labelStatus, samarkan, type Posisi } from '../data/siswa.ts';
 import { statusTagihan } from '../data/kait.ts';
 import { labelJenis, labelUntuk } from '../data/dokumen.ts';
+import { satuPerMapel } from './soal.ts';
 import { lencanaTagihan } from './kesiswaan.ts';
 
 export function masukSiswaPage(o: { galat?: string; nomor?: string; pesan?: string }): Raw {
@@ -118,7 +119,7 @@ export function berandaSiswa(o: {
     </section>
     <section class="sw-kartu" id="soal"><h2>Bank soal ${o.p.tingkat}</h2>
       <ol class="sw-cara-soal"><li><b>Pilih</b> paket mata pelajaran</li><li><b>Jawab</b> semua soal — tersimpan otomatis</li><li><b>Serahkan</b> → nilai, kunci &amp; pembahasan</li><li><b>Unduh</b> hasilnya (PDF)</li></ol><p class="sw-kecil"><a href="/siswa/panduan#latihan">Panduan lengkap mengerjakan latihan →</a></p>
-      ${o.soal?.kelasku.length ? html`<ul class="sw-soal">${o.soal.kelasku.slice(0, 8).map((p) => { const r = o.soal!.riwayat.find((x) => x.p === p.id); return html`<li><a href="/siswa/bank-soal/${p.id}"><b>${p.mapel}</b><span>${p.jenjang === 'ra' ? 'Permainan' : `${p.jenis.toUpperCase()} ${p.semester === 'ganjil' ? 'Ganjil' : 'Genap'}`} · ${p.jumlah} soal</span>${r ? html`<em class="${r.v >= 70 ? 'sw-lulus' : 'sw-ulang'}">Nilai ${r.v}</em>` : html`<em>Kerjakan →</em>`}</a></li>`; })}</ul>` : html`<p class="sw-kosong">Paket soal untuk ${o.p.tingkat} sedang disiapkan para guru${o.soal?.jumlahLain ? ` — sementara itu ada ${o.soal.jumlahLain} paket latihan kelas lain` : ''}.</p>`}
+      ${o.soal?.kelasku.length ? html`<ul class="sw-soal">${satuPerMapel(o.soal.kelasku).slice(0, 8).map((p) => { const r = o.soal!.riwayat.find((x) => x.p === p.id); return html`<li><a href="/siswa/bank-soal/${p.id}"><b>${p.mapel}</b><span>${p.jenjang === 'ra' ? 'Permainan' : `${p.jenis.toUpperCase()} ${p.semester === 'ganjil' ? 'Ganjil' : 'Genap'}`} · ${p.jumlah} soal</span>${r ? html`<em class="${r.v >= 70 ? 'sw-lulus' : 'sw-ulang'}">Nilai ${r.v}</em>` : html`<em>Kerjakan →</em>`}</a></li>`; })}</ul>` : html`<p class="sw-kosong">Paket soal untuk ${o.p.tingkat} sedang disiapkan para guru.</p>`}
       <p class="sw-aksi-soal"><a class="tbl tbl-emas tbl-kecil" href="/siswa/bank-soal">Buka bank soal</a>${o.soal?.riwayat.length ? html` <span class="sw-ket">${o.soal.riwayat.length} latihan sudah dikerjakan</span>` : ''}${o.rak ? html` <a class="tbl tbl-garis tbl-kecil" href="${o.rak.href}">${o.rak.nama}</a>` : ''}</p>
     </section>
     <section class="sw-kartu"><h2>Biodataku</h2>

@@ -29,7 +29,7 @@ const TETAP = /^\/(?:api\/|portal(?:\/|$)|masuk(?:\/|$)|keluar$|siswa(?:\/|$)|gu
 const PINTU = /^\/(?:portal|masuk|siswa|guru)(?:\/|$)/;
 export const K_KUNCI = 'k/kunci-login.json';
 
-let ingat: { cek: number; at: number; peta: Peta; kunci: boolean; kelas?: string[] } | null = null;
+let ingat: { cek: number; at: number; peta: Peta; kunci: boolean; kelas?: string[]; mt?: Tulisan } | null = null;
 /** Keadaan kunci yang diketahui sudah tersimpan di R2 (undefined: belum dibaca di isolat ini). */
 let tersimpan: boolean | undefined;
 let kelasSimpan: string[] | undefined;
@@ -72,19 +72,27 @@ export const kelasDari = (host: string): string => { const s = host.split('.')[0
 /** Alamat kelas mengikuti sakelar kelasnya sendiri; alamat lain mengikuti kunci login umum. */
 export const tutupUntuk = (host: string): boolean => { const k = kelasDari(host); return k ? !kelasAktif(k) : terkunci(); };
 
-/** Direct link yang dihapus di Media Bahari (daftar `m`): alamatnya hanya berisi logo dan MAINTENANCE. */
+/** Direct link yang dihapus di Media Bahari (daftar `m`): alamatnya hanya berisi logo dan tulisan maintenance. */
 export const PEMELIHARAAN = 'https://maintenance.invalid/';
-export const pemeliharaan = (): Response => new Response('<!doctype html><html lang="id"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>MAINTENANCE</title><body style="margin:0;min-height:100vh;display:flex;flex-direction:column;gap:24px;align-items:center;justify-content:center;background:#08352a;color:#fff;font:700 28px system-ui,sans-serif;letter-spacing:.1em"><img src="/assets/logo-192.webp" alt="" width="128"><div>MAINTENANCE</div>', { status: 503, headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store', 'retry-after': '3600' } });
+/** Judul dan kalimatnya ditulis pemilik di menu yang sama (daftar `mt`); tanpa itu dipakai tulisan bawaan. */
+export interface Tulisan { j: string; t: string }
+const TULISAN: Tulisan = { j: 'Sedang dalam perbaikan', t: 'Halaman ini sedang kami rapikan dan akan segera dibuka kembali. Terima kasih atas kesabaran Anda.' };
+const bacaTulisan = (x: unknown): Tulisan => {
+  const mt = (x as { mt?: { j?: unknown; t?: unknown } } | null)?.mt, s = (v: unknown, n: number, b: string): string => (typeof v === 'string' && v.trim() ? v.trim().slice(0, n) : b);
+  return { j: s(mt?.j, 80, TULISAN.j), t: s(mt?.t, 400, TULISAN.t) };
+};
+const aman = (s: string): string => s.replace(/[&<>"']/g, (h) => `&#${h.charCodeAt(0)};`);
+export const pemeliharaan = (x: Tulisan = ingat?.mt ?? TULISAN): Response => new Response(`<!doctype html><html lang="id"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>${aman(x.j)}</title><style>body{margin:0;min-height:100vh;min-height:100dvh;display:grid;place-content:center;justify-items:center;gap:18px;padding:32px 24px;box-sizing:border-box;text-align:center;background:radial-gradient(120% 90% at 50% 0,#0f5a47,#08352a 60%,#052019);color:#fff;font:400 17px/1.65 system-ui,sans-serif}img{width:112px;height:auto}h1{margin:0;font:700 clamp(25px,6vw,36px)/1.2 Georgia,serif;text-wrap:balance}p{margin:0;max-width:34em;color:#d8e8e1;white-space:pre-line;overflow-wrap:anywhere}i{width:64px;height:3px;border-radius:3px;background:#e3b955}</style><body><img src="/assets/logo-192.webp" alt="" width="192" height="244"><h1>${aman(x.j)}</h1><i aria-hidden="true"></i><p>${aman(x.t)}</p>`, { status: 503, headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store', 'retry-after': '3600' } });
 
 async function ambil(env: Env, pusat: string, kini: number): Promise<Peta> {
-  let baru: { peta: Peta; kunci: boolean; kelas: string[] } | null = null;
+  let baru: { peta: Peta; kunci: boolean; kelas: string[]; mt: Tulisan } | null = null;
   try {
     const r = await fetch(env.ARAH_URL || SUMBER, { signal: AbortSignal.timeout(2500) });
     if (!r.ok) throw new Error(`jawaban ${r.status}`);
     const x = await r.json();
     const peta = bacaPeta(x, pusat);
     for (const h of (x as { m?: unknown[] }).m ?? []) if (typeof h === 'string' && (h === pusat || h.endsWith(`.${pusat}`))) peta[h] = PEMELIHARAAN;
-    baru = { peta, kunci: (x as { kunci?: unknown }).kunci !== false, kelas: bacaKelas(x) };
+    baru = { peta, kunci: (x as { kunci?: unknown }).kunci !== false, kelas: bacaKelas(x), mt: bacaTulisan(x) };
   } catch { /* di bawah: keadaan terakhir */ }
   if (baru) {
     ingat = { cek: kini, at: kini, ...baru };

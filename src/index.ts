@@ -33,9 +33,13 @@ import { videoKanal } from './data/yt.ts';
 import { bagianUnit, beritaBeranda, organYayasan } from './pages/sisipan.ts';
 import { pmbmBeranda, pmbmLembaga } from './pages/pmbm.ts';
 import { isiPmbm } from './data/pmbm.ts';
-import { alamatLembaga, dilayani, slugDariSub, subDari, KELAS, SUB_PANITIA } from './lib/host.ts';
+import { alamatLembaga, dilayani, jalurKelas, slugDariSub, subDari, subUntuk, KELAS, SUB_PANITIA } from './lib/host.ts';
 import { pintuLogin, pusatPindah, terkunci, kelasAktif } from './lib/arah.ts';
 import { halamanKelas } from './routes/kelas.ts';
+import { panduanUmum } from './pages/kelas-panduan.ts';
+import { kelasGuru } from './routes/kelas-guru.ts';
+import { kelasSiswa } from './routes/kelas-siswa.ts';
+import { labelKelas } from './data/ruang-kelas.ts';
 import { ikonUntuk, loginTutup } from './lib/render.ts';
 import { formSaran } from './pages/saran.ts';
 import { saran } from './routes/saran.ts';
@@ -74,7 +78,10 @@ app.use('*', async (c, next) => {
       if (!slug) return c.redirect(`https://${canonical}/`, 302);
       c.set('sub', sub); c.set('lembaga', slug);
     }
-    if (sub !== SUB_PANITIA && pusatPindah(canonical!)) {
+    if (KELAS.test(sub)) {
+      const ke = jalurKelas(url.pathname, kelasAktif(sub));
+      if (ke) return c.redirect(ke === 'lembaga' ? new URL(`${url.pathname}${url.search}`, alamatLembaga(c.get('lembaga')!, canonical!)).toString() : ke, c.req.method === 'GET' || c.req.method === 'HEAD' ? 302 : 303);
+    } else if (sub !== SUB_PANITIA && pusatPindah(canonical!)) {
       // Pusat sedang dialihkan (direct link): lembaga melayani semua halaman di alamatnya sendiri.
       c.set('mandiri', true);
       const lain = /^\/lembaga\/([a-z0-9-]+)\/?$/.exec(url.pathname)?.[1];
@@ -84,9 +91,7 @@ app.use('*', async (c, next) => {
   // Login ditutup dari Media Bahari: tidak ada halaman masuk, dan yang sudah masuk pun berhenti.
   // Alamat kelas: sakelar sendiri per kelas, terpisah dari kunci umum; masuknya hanya lewat pintu kelas.
   const diKelas = KELAS.test(sub), kelas = diKelas && url.pathname === '/' ? sub : '';
-  if (diKelas && url.pathname === '/siswa/masuk') return c.redirect('/', 303);
-  const siswaKelas = diKelas && /^\/siswa(\/|$)/.test(url.pathname);
-  if ((siswaKelas ? !kelasAktif(sub) : terkunci() && pintuLogin(url.pathname, sub)) && !BERKAS_APLIKASI.test(url.pathname)) return loginTutup(c);
+  if (!diKelas && terkunci() && pintuLogin(url.pathname, sub) && !BERKAS_APLIKASI.test(url.pathname)) return loginTutup(c);
   if (kelas) c.res = await halamanKelas(c, kelas); else await next();
   const hd = c.res.headers;
   hd.set('X-Content-Type-Options', 'nosniff');
@@ -97,6 +102,15 @@ app.use('*', async (c, next) => {
   if (!canonical && (hd.get('content-type') ?? '').includes('text/html')) hd.set('X-Robots-Tag', 'noindex');
 });
 
+
+/* ── alamat yang biasa diketik orang ─────────────────────────────────────── */
+
+for (const p of ['/pmbm', '/spmb', '/pendaftaran']) app.get(p, (c) => c.redirect('/ppdb', 302));
+for (const p of ['/admin', '/login']) app.get(p, (c) => c.redirect('/masuk', 302));
+
+/* ── panduan bersuara aplikasi kelas: terbuka, tanpa data kelas, untuk ditunjukkan kepada guru dan orang tua ── */
+app.get('/panduan-kelas', (c) => c.html(panduanUmum('guru', '/'), 200, { 'cache-control': 'public, max-age=300' }));
+app.get('/panduan-kelas/siswa', (c) => c.html(panduanUmum('siswa', '/'), 200, { 'cache-control': 'public, max-age=300' }));
 
 /* ── berkas teknis ──────────────────────────────────────────────────────── */
 
@@ -109,7 +123,7 @@ export const GOOGLE_CRAWLERS = ['Googlebot', 'Googlebot-Image', 'Googlebot-News'
 app.get('/robots.txt', (c) => c.text([
   ...GOOGLE_CRAWLERS.map((g) => `User-agent: ${g}\nAllow: /\n`),
   'User-agent: Bingbot\nAllow: /\n',
-  'User-agent: *\nAllow: /\nDisallow: /api/\nDisallow: /portal\nDisallow: /masuk\nDisallow: /siswa\n',
+  'User-agent: *\nAllow: /\nDisallow: /api/\nDisallow: /portal\nDisallow: /masuk\nDisallow: /siswa\nDisallow: /kelas\nDisallow: /belajar\n',
   `Sitemap: ${origin(c)}/sitemap.xml\n`,
 ].join('\n'), 200, { 'cache-control': 'public, max-age=3600' }));
 
@@ -127,6 +141,14 @@ app.get('/sitemap.xml', async (c) => {
 app.get('/manifest.webmanifest', async (c) => {
   const s = await getSitus(c.get('store'));
   const sub = c.get('sub');
+  if (sub && KELAS.test(sub)) {
+    const nama = labelKelas(sub), ik = ikonUntuk(subUntuk(c.get('lembaga')!));
+    return c.json({
+      id: '/', name: `${nama} Al-Huda`, short_name: nama, lang: 'id', dir: 'ltr', start_url: '/', scope: '/', display: 'standalone', background_color: '#04281b', theme_color: '#04281b', description: 'Tugas, materi, nilai, dan kehadiran siswa.', categories: ['education'],
+      icons: [{ src: `${ik}-192.png`, sizes: '192x192', type: 'image/png' }, { src: `${ik}-512.png`, sizes: '512x512', type: 'image/png' }, { src: `${ik}-512.png`, sizes: '512x512', type: 'image/png', purpose: 'maskable' }],
+      shortcuts: [{ name: 'Tugas', url: '/belajar/tugas' }, { name: 'Latihan soal', url: '/belajar/latihan' }, { name: 'Ruang guru', url: '/?sebagai=guru' }],
+    }, 200, { 'content-type': 'application/manifest+json', 'cache-control': 'public, max-age=3600' });
+  }
   if (sub) {
     // Aplikasi (PWA) sendiri untuk tiap lembaga dan untuk panitia: nama, ikon, dan pintasannya sendiri.
     const u = c.get('lembaga') ? await getUnit(c.get('store'), c.get('lembaga')!) : null;
@@ -148,6 +170,15 @@ app.get('/manifest.webmanifest', async (c) => {
 
 // Service worker: aset statis dari cache (berganti bersama ASSET_V); halaman selalu dari jaringan dulu, cache sebagai
 // cadangan saat luring. Portal dan API tidak pernah disimpan.
+// Alamat kelas: halamannya berisi data siswa, jadi hanya aset yang disimpan; halaman tidak pernah.
+app.get('/sw.js', (c, next) => (KELAS.test(c.get('sub') ?? '') ? Promise.resolve(c.body(`// aplikasi kelas ${ASSET_V}
+const V='kls-${ASSET_V}';
+self.addEventListener('install',e=>{e.waitUntil(caches.open(V).then(c=>c.addAll(['/assets/kelas.css?v=${ASSET_V}','/assets/kelas.js?v=${ASSET_V}','/assets/fonts/jakarta.woff2'])).then(()=>self.skipWaiting()))});
+self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!==V).map(x=>caches.delete(x)))).then(()=>self.clients.claim()))});
+self.addEventListener('fetch',e=>{const u=new URL(e.request.url);if(e.request.method!=='GET'||u.origin!==location.origin)return;
+if(u.pathname.startsWith('/assets/')&&!/\\.(mp4|webm|mp3)$/.test(u.pathname)&&!e.request.headers.has('range')){e.respondWith(caches.open(V).then(async c=>{const hit=await c.match(e.request);if(hit)return hit;const r=await fetch(e.request);if(r.status===200)c.put(e.request,r.clone());return r}));return}
+if(e.request.mode==='navigate')e.respondWith(fetch(e.request).catch(()=>new Response('<!doctype html><html lang="id"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Tidak ada sambungan</title><body style="font-family:system-ui;margin:0;display:grid;place-items:center;min-height:100vh;background:#04281b;color:#fff;text-align:center;padding:2rem"><div><h1>Tidak ada sambungan</h1><p>Jawabanmu yang sudah diketik tetap tersimpan di perangkat ini.</p><p><a href="" style="color:#e9cf7a">Coba lagi</a></p></div>',{status:503,headers:{'content-type':'text/html; charset=utf-8'}})))});
+`, 200, { 'content-type': 'text/javascript; charset=utf-8', 'cache-control': 'no-cache' })) : next()));
 app.get('/sw.js', (c) => c.body(`// yapida.sch.id service worker ${ASSET_V}
 const V='yp-${ASSET_V}';const SHELL=['/assets/app.css?v=${ASSET_V}','/assets/app.js?v=${ASSET_V}','/assets/tema.js?v=${ASSET_V}','/assets/ibadah.css?v=${ASSET_V}','/assets/konten.css?v=${ASSET_V}','/assets/suara.js?v=${ASSET_V}','/assets/ibadah.js?v=${ASSET_V}','/assets/vendor/adhan.min.js?v=${ASSET_V}','/assets/data/surat.json','/assets/logo-192.webp','/assets/logo-512.webp','/assets/icon-192.png','/assets/fonts/jakarta.woff2','/assets/fonts/fraunces.woff2'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(V).then(c=>c.addAll(SHELL)).then(()=>self.skipWaiting()))});
@@ -315,6 +346,8 @@ app.get('/h/:slug', async (c) => {
   return render(c, { path: `/h/${h.slug}`, aktif: unit ? 'lembaga' : undefined, title: `${h.judul} — ${unit ? unit.nama : s.nama}`.slice(0, 90), desc: h.ringkas, body: halamanPage(h, remah, lain), jsonLd: [crumbs(origin(c), [...remah, [h.judul, `/h/${h.slug}`]])] });
 });
 
+app.route('/kelas', kelasGuru as unknown as Hono<HonoEnv>);
+app.route('/belajar', kelasSiswa as unknown as Hono<HonoEnv>);
 app.route('/', kunjungan);
 app.route('/', pmbm);
 app.route('/', surel);

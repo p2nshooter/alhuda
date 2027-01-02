@@ -37,6 +37,8 @@ const ip = (c: Ctx) => c.req.header('cf-connecting-ip') ?? 'lokal';
 async function bolehBuka(c: Ctx, p: Paket, siswa: Dok | null): Promise<boolean> {
   const u = c.get('user');
   if (u && tingkat(u) >= PERAN.kontributor.tingkat && (!p.unit || bolehUnit(u, p.unit))) return true;
+  // Siswa pintu kelas: hanya soal kelasnya sendiri.
+  if (siswa?.id.startsWith('kls_')) { const k = kelasSiswa(siswa); if (p.jenjang !== k.jenjang || p.kelas !== k.kelas) return false; }
   if (untukGuru(p)) return Boolean(siswa && (!p.unit || (siswa.unit === p.unit && p.status === 'tayang')) && (await dibagikan(c.get('store'), siswa.unit)).has(p.id));
   if (!p.unit) return true;
   return Boolean(siswa && siswa.unit === p.unit && p.status === 'tayang');
@@ -101,7 +103,7 @@ soal.post('/api/soal/:id/nilai', async (c) => {
 
 soal.post('/api/soal/hasil/:paket/:key/diri', async (c) => {
   if (!asalSama(c)) return c.json({ error: 'asal' }, 403);
-  const siswa = await sesiSiswa(c);
+  const siswa = (await sesiKelas(c)) ?? (await sesiSiswa(c));
   if (!siswa) return c.json({ error: 'Masuk Portal Siswa dulu.' }, 401);
   const store = c.get('store');
   const h = await ambilHasil(store, c.req.param('paket'), c.req.param('key'));

@@ -105,9 +105,10 @@ export class Store {
 
   /**
    * Compare-and-swap. `fn` menerima dokumen sekarang (atau null) dan mengembalikan dokumen baru,
-   * atau null untuk tidak mengubah apa pun. Ditulis sebagai transisi keadaan karena bisa diulang.
+   * atau null untuk tidak mengubah apa pun. Ditulis sebagai transisi keadaan karena bisa diulang. `meta` menulis ringkasan
+   * (customMetadata) bersama dokumennya, supaya daftar bisa dibaca tanpa membuka tiap dokumen.
    */
-  async cas<T>(key: string, fn: (cur: T | null) => T | null, what = 'Data'): Promise<T | null> {
+  async cas<T>(key: string, fn: (cur: T | null) => T | null, what = 'Data', meta?: (next: T) => Record<string, unknown>): Promise<T | null> {
     for (let attempt = 0; attempt < 10; attempt += 1) {
       const o = await retry(() => this.b.get(key));
       const cur = o ? (JSON.parse(await o.text()) as T) : null;
@@ -117,6 +118,7 @@ export class Store {
         const res = await this.b.put(key, JSON.stringify(next), {
           onlyIf: o ? { etagMatches: o.etag } : { etagDoesNotMatch: '*' },
           httpMetadata: JSON_TYPE,
+          customMetadata: meta ? { m: metaStr(meta(next)) } : undefined,
         });
         if (res) return next;
       } catch (err) {

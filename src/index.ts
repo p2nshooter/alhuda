@@ -93,8 +93,8 @@ app.use('*', async (c, next) => {
   // Alamat kelas: sakelar sendiri per kelas, terpisah dari kunci umum; masuknya hanya lewat pintu kelas.
   const diKelas = KELAS.test(sub), kelas = diKelas && url.pathname === '/' ? sub : '';
   if (!diKelas && terkunci() && pintuLogin(url.pathname, sub) && !BERKAS_APLIKASI.test(url.pathname)) return loginTutup(c);
-  // mi. dan mts.: form masuk siswa/guru diganti Link Kelas (portal pengelola di /masuk tetap).
-  if ((sub === 'mi' || sub === 'mts') && /^\/(?:siswa|guru)(?:\/|$)/.test(url.pathname)) return c.redirect('/#link-kelas', c.req.method === 'GET' || c.req.method === 'HEAD' ? 302 : 303);
+  // mi. dan mts.: form masuk siswa diganti Link Kelas (portal guru & pengelola di /guru dan /masuk tetap).
+  if ((sub === 'mi' || sub === 'mts') && /^\/siswa(?:\/|$)/.test(url.pathname)) return c.redirect('/#link-kelas', c.req.method === 'GET' || c.req.method === 'HEAD' ? 302 : 303);
   if (kelas) c.res = await halamanKelas(c, kelas); else await next();
   const hd = c.res.headers;
   hd.set('X-Content-Type-Options', 'nosniff');

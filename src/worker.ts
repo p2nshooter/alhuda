@@ -8,7 +8,7 @@ import situs from './index.ts';
 import type { Env } from './env.ts';
 import { detak } from './detak.ts';
 import { denganSinggahan, type Lemari } from './lib/singgah.ts';
-import { alihkan, perluSegar, petaArah, terkunci, tujuan , PEMELIHARAAN, pemeliharaan } from './lib/arah.ts';
+import { alihkan, petaArah, terkunci, tujuan, PEMELIHARAAN, pemeliharaan } from './lib/arah.ts';
 import { ASSET_V } from './pages/layout.ts';
 
 export class Jam extends WorkerEntrypoint<Env> {
@@ -19,7 +19,7 @@ export class Jam extends WorkerEntrypoint<Env> {
 
 export default {
   fetch: async (req: Request, env: Env, ctx: ExecutionContext): Promise<Response> => {
-    const pusat = env.CANONICAL_HOST?.trim() ?? '', peta = await petaArah(env, perluSegar(req.url) ? undefined : (p) => ctx.waitUntil(p));
+    const pusat = env.CANONICAL_HOST?.trim() ?? '', peta = await petaArah(env);
     const t = tujuan(req, peta, pusat);
     if (t) return t === PEMELIHARAAN ? pemeliharaan() : alihkan(t);
     // Selama pusat dialihkan atau login ditutup, tautan di halaman berbeda: salinannya disimpan terpisah.

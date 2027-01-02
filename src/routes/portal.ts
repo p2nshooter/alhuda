@@ -7,7 +7,9 @@ import { bolehLoginGuru } from '../data/gtk.ts';
 import { ONLINE_MS, prefiksLembaga, rekapHari, hariWib, ringkasan } from '../data/kunjungan.ts';
 import { adaBaru, alamatPushSah, bacaCap, berhenti, hitungNotif, kunciPush, langganan, pengelolaUnit, tandaTinjau } from '../data/notif.ts';
 import { SUB_PANITIA, subUntuk } from '../lib/host.ts';
-import { petaTerakhir, PEMELIHARAAN } from '../lib/arah.ts';
+import { kelasAktif, petaTerakhir, PEMELIHARAAN } from '../lib/arah.ts';
+import { akunKelas, pinGuru, pinLemah as pinKelasLemah, ubahKelas } from '../data/kelas.ts';
+import { ambilAtur, labelKelas } from '../data/ruang-kelas.ts';
 import { ikonUntuk, origin } from '../lib/render.ts';
 import { HARAMAIN_BAWAAN, haramainSitus, tautanYoutube } from '../data/haramain.ts';
 import { Hono } from 'hono';
@@ -1163,6 +1165,32 @@ const hanyaPimpinan = (c: Ctx) => { const u = c.get('user')!; return u.peran ===
 /** Seluruh situs hanya super admin & ketua; satu lembaga juga oleh kepala dan admin lembaga itu sendiri. */
 const bolehStatistik = (c: Ctx, unit: string) => hanyaPimpinan(c) || (tingkat(c.get('user')!) >= PERAN.lembaga.tingkat && !lingkupSemua(c.get('user')!) && c.get('user')!.units.includes(unit));
 const angkaId = (n: number) => n.toLocaleString('id-ID');
+
+/* ── kelas: keadaan sembilan pintu kelas dan PIN wali kelas yang lupa ── */
+
+const KELAS_SEMUA = ['1mi', '2mi', '3mi', '4mi', '5mi', '6mi', '7mts', '8mts', '9mts'];
+async function halKelas(c: Ctx, kilat?: Kilat, kabar?: Raw) {
+  const store = c.get('store'), pusat = c.env.CANONICAL_HOST?.trim();
+  const isi = await Promise.all(KELAS_SEMUA.map(async (k) => { const [a, atur] = await Promise.all([akunKelas(c.env, store, k), ambilAtur(store, k)]), w = await pinGuru(c.env, store, k, a); return { k, n: a.siswa.length, guru: a.guru?.length ?? 0, wali: atur.wali?.n || w.nama, pin: w.awal ? 'PIN awal, belum pernah masuk' : w.pin ? 'PIN sendiri' : 'Belum ada PIN', awal: w.awal }; }));
+  return tampil(c, { judul: 'Kelas', aktif: '/portal/kelas', kilat, body: html`${kabar ?? ''}<p class="p-kecil">Wali kelas MI masuk pertama kali dengan PIN awal, lalu membuat PIN sendiri. Membuka dan menutup link kelas ada di portal Media Bahari, menu Direct link.</p>
+  <div class="p-tabel"><table><thead><tr><th>Kelas</th><th>Wali kelas</th><th>Link</th><th>Siswa</th><th>PIN wali</th><th></th></tr></thead><tbody>${isi.map((x) => html`<tr><td><a href="https://${x.k}.${pusat ?? 'yapida.sch.id'}/?sebagai=guru" target="_blank" rel="noopener"><b>${labelKelas(x.k)}</b></a></td><td>${x.wali || 'Belum diisi'}</td><td>${kelasAktif(x.k) ? 'Menyala' : 'Mati'}</td><td>${x.n}${x.guru ? html` <small>dan ${x.guru} guru mapel</small>` : ''}</td><td>${x.pin}</td>
+    <td>${x.awal ? '' : html`<form method="post" action="/portal/kelas" data-yakin="Ganti PIN wali ${labelKelas(x.k)}? PIN lama langsung tidak berlaku."><input type="hidden" name="k" value="${x.k}"><button class="tbl tbl-garis tbl-kecil" type="submit">PIN baru</button></form>`}</td></tr>`)}</tbody></table></div>` });
+}
+portal.get('/portal/kelas', (c) => (hanyaPimpinan(c) ? halKelas(c) : tolak(c)));
+portal.post('/portal/kelas', async (c) => {
+  if (!hanyaPimpinan(c)) return tolak(c);
+  const k = String((await c.req.parseBody()).k ?? '');
+  if (!KELAS_SEMUA.includes(k)) return halKelas(c, { galat: 'Kelas tidak dikenal.' });
+  // Kelas MI tanpa siswa kembali ke PIN awal; kelas yang sudah berisi siswa selalu mendapat PIN acak.
+  let pin = '';
+  await ubahKelas(c.env, c.get('store'), k, (a) => {
+    if (k.endsWith('mi') && !a.siswa.length) { delete a.pin; pin = ''; return ''; }
+    do pin = Array.from(crypto.getRandomValues(new Uint32Array(6)), (x) => x % 10).join(''); while (pinKelasLemah(pin) || a.guru?.some((g) => g.pin === pin));
+    a.pin = pin; return '';
+  });
+  await catat(c, 'kelas.pin', labelKelas(k));
+  return halKelas(c, undefined, html`<p class="p-kilat p-kilat-ok" role="status">${pin ? html`PIN baru wali ${labelKelas(k)}: <b style="font-size:1.35em;letter-spacing:.14em">${pin}</b>. Hanya ditampilkan sekali ini. Berikan langsung kepada gurunya.` : `${labelKelas(k)} kembali memakai PIN awal. Wali kelas membuat PIN baru saat masuk.`}</p>`);
+});
 const urutPeta = (m: Record<string, number>) => Object.entries(m).sort((a, b) => b[1] - a[1]);
 const NAMA_BULAN = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
 function batang(judul: string, rows: [string, number][], ket = '') {

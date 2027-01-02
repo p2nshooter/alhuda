@@ -9,7 +9,7 @@ import { Store } from '../src/lib/store.ts';
 import { ensureSeed } from '../src/data/site.ts';
 import { createUser } from '../src/data/users.ts';
 import { b64url, hmac } from '../src/lib/crypto.ts';
-import { alihkan, aturIngatan, bacaPeta, K_KUNCI, perluSegar, petaArah, SEGAR, TAHAN, terkunci, tujuan } from '../src/lib/arah.ts';
+import { alihkan, aturIngatan, bacaPeta, K_KUNCI, petaArah, SEGAR, TAHAN, terkunci, tujuan } from '../src/lib/arah.ts';
 
 const PUB = new URL('../public/', import.meta.url).pathname;
 const ASSETS = { fetch: async (req: Request) => { try { return new Response(fs.readFileSync(PUB + new URL(req.url).pathname.replace(/^\/+/, ''))); } catch { return new Response('tidak ada', { status: 404 }); } } } as unknown as Fetcher;
@@ -50,22 +50,21 @@ test('tidak pernah berputar dan hanya menerima tujuan yang wajar', () => {
   assert.equal(r.status, 302); assert.equal(r.headers.get('location'), MB); assert.equal(r.headers.get('cache-control'), 'no-store');
 });
 
-test('daftar dibaca paling sering tiap 30 detik; gangguan tidak menutup situs', async () => {
-  const e = env(); let n = 0, mode: 'ok' | 'mati' = 'ok', isi: Record<string, string> = { [P]: MB }; const antre: Promise<unknown>[] = [];
-  globalThis.fetch = (async () => { n++; if (mode === 'mati') throw new Error('tidak terhubung'); return Response.json({ a: isi }); }) as typeof fetch;
-  const baca = async (kini: number) => { const p = await petaArah(e, (x) => { antre.push(x); }, kini); await Promise.all(antre.splice(0)); return p; };
-  let t = 1_000_000;
-  assert.deepEqual(await baca(t), { [P]: MB });
-  for (let i = 0; i < 20; i++) await baca(t + i);
-  assert.equal(n, 1);
+test('perubahan langsung berlaku: daftar diingat lima detik saja, dan gangguan tidak menutup situs', async () => {
+  const e = env(); const alamat: string[] = []; let mode: 'ok' | 'mati' = 'ok', isi: Record<string, string> = { [P]: MB };
+  globalThis.fetch = (async (u: string) => { alamat.push(String(u)); if (mode === 'mati') throw new Error('tidak terhubung'); return Response.json({ a: isi }); }) as typeof fetch;
+  let t = 1_000_000; const baca = () => petaArah(e, t);
+  assert.deepEqual(await baca(), { [P]: MB });
+  for (let i = 0; i < 20; i++) { t += 1; await baca(); }
+  assert.equal(alamat.length, 1);
   isi = {}; t += SEGAR + 1;
-  assert.deepEqual(await baca(t), { [P]: MB }, 'jawaban lama dulu, yang baru disiapkan di belakang');
-  assert.deepEqual(await baca(t + 1), {}); assert.equal(n, 2);
-  isi = { [P]: MB }; t += SEGAR + 1; await baca(t); mode = 'mati'; t += SEGAR + 1; await baca(t);
-  assert.deepEqual(await baca(t + 1), { [P]: MB }, 'gangguan sebentar: keadaan terakhir dipertahankan');
-  t += TAHAN; await baca(t);
-  assert.deepEqual(await baca(t + SEGAR + 1), {}, 'gangguan lama: situs terbuka seperti biasa');
-  aturIngatan(null); assert.deepEqual(await petaArah(e, undefined, t), {});
+  assert.deepEqual(await baca(), {}, 'pembukaan pertama sesudah tombol ditekan sudah mengikuti');
+  assert.equal(alamat.length, 2); assert.notEqual(alamat[0], alamat[1], 'salinan di tepi jaringan tidak terbaca lagi');
+  isi = { [P]: MB }; t += SEGAR + 1; await baca(); mode = 'mati'; t += SEGAR + 1;
+  assert.deepEqual(await baca(), { [P]: MB }, 'gangguan sebentar: keadaan terakhir dipertahankan');
+  t += TAHAN;
+  assert.deepEqual(await baca(), {}, 'gangguan lama: situs terbuka seperti biasa');
+  aturIngatan(null); assert.deepEqual(await petaArah(e, t), {});
   assert.deepEqual(await petaArah({ ...e, CANONICAL_HOST: '' }), {});
 });
 
@@ -131,7 +130,7 @@ test('kunci login: semua pintu tertutup, sesi yang sudah masuk berhenti, halaman
 test('kunci login: bawaannya terkunci, mengikuti tombol, dan tidak terbuka sendiri saat Media Bahari tidak terbaca', async () => {
   const e = env(); const store = new Store(e.DATA); let isi: unknown = null;
   globalThis.fetch = (async () => { if (!isi) throw new Error('tidak terhubung'); return Response.json(isi); }) as typeof fetch;
-  let t = 5_000_000; const lagi = async () => { t += SEGAR + 1; await petaArah(e, undefined, t); return terkunci(); };
+  let t = 5_000_000; const lagi = async () => { t += SEGAR + 1; await petaArah(e, t); return terkunci(); };
   assert.equal(terkunci(), false); assert.equal(await lagi(), true, 'belum ada kabar sama sekali: terkunci');
   isi = { a: {} }; assert.equal(await lagi(), true, 'belum pernah dibuka: terkunci');
   isi = { a: {}, kunci: false }; assert.equal(await lagi(), false); assert.deepEqual(((await store.get(K_KUNCI)) as { tutup: boolean }).tutup, false);
@@ -139,5 +138,21 @@ test('kunci login: bawaannya terkunci, mengikuti tombol, dan tidak terbuka sendi
   aturIngatan(null); assert.equal(await lagi(), false, 'isolat baru saat gangguan membaca yang tersimpan');
   isi = { a: {}, kunci: true }; assert.equal(await lagi(), true);
   isi = null; aturIngatan(null); assert.equal(await lagi(), true, 'terkunci tetap terkunci walaupun Media Bahari mati');
-  assert.ok(perluSegar(`https://${P}/masuk`) && perluSegar(`https://mi.${P}/portal/akun`) && perluSegar(`https://pmbm.${P}/`) && !perluSegar(`https://${P}/kabar`));
+});
+
+test('portal Kelas: keadaan sembilan kelas, PIN wali diatur ulang, hanya untuk pimpinan', async () => {
+  const e = env(); const store = new Store(e.DATA); await ensureSeed(store); aturIngatan({}, Date.now(), false, ['4mi']);
+  const kue = async (peran: 'super' | 'lembaga') => {
+    const u = await createUser(store, { nama: `Uji ${peran} kelas`, peran, units: peran === 'super' ? [] : ['mi-al-huda'], pin: peran === 'super' ? '40927' : '40928', pepper: 'p', wajibGanti: false });
+    const b = b64url(new TextEncoder().encode(JSON.stringify({ u: u.id, v: u.sv, x: Date.now() + 3_600_000 }))); return `__Host-yp=${b}.${await hmac(RAHASIA, b)}`;
+  };
+  const s = await kue('super'), m = await kue('lembaga');
+  const kirim = (k: string, kelas: string) => situs.fetch(new Request(`https://${P}/portal/kelas`, { method: 'POST', headers: { cookie: k, 'sec-fetch-site': 'same-origin', origin: `https://${P}` }, body: new URLSearchParams({ k: kelas }) }) as never, e, { waitUntil() {}, passThroughOnException() {} } as unknown as ExecutionContext);
+  const h = await (await buka(e, `https://${P}/portal/kelas`, { cookie: s })).text();
+  assert.equal((h.match(/<tr><td><a href="https:\/\/\dm/g) ?? []).length, 9); assert.equal((h.match(/PIN awal, belum pernah masuk/g) ?? []).length, 6, 'enam kelas MI yang masih kosong'); assert.match(h, /href="\/portal\/kelas" aria-current/);
+  assert.equal((await buka(e, `https://${P}/portal/kelas`, { cookie: m })).status, 403); assert.equal((await kirim(m, '7mts')).status, 403);
+  const mts = await (await kirim(s, '7mts')).text(); assert.match(mts, /PIN baru wali Kelas 7 MTs: <b[^>]*>\d{6}<\/b>/);
+  assert.ok(!/<b[^>]*>\d{6}<\/b>/.test(await (await buka(e, `https://${P}/portal/kelas`, { cookie: s })).text()), 'PIN hanya tampil sekali');
+  assert.match(await (await kirim(s, '2mi')).text(), /kembali memakai PIN awal/); assert.match(await (await kirim(s, '5xx')).text(), /Kelas tidak dikenal/);
+  aturIngatan(null);
 });

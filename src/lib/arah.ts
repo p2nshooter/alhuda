@@ -5,6 +5,8 @@
  *
  * - Pengalihan sementara (302, tidak disimpan peramban): dimatikan, alamatnya kembali seperti semula.
  * - Portal, halaman masuk, siswa, guru, pendaftaran murid, pemeriksaan sertifikat, dan berkas teknis tidak pernah dialihkan.
+ * - Arti tombolnya sama di seluruh menu (pemilik, 2 Jan 2027): Nyalakan = website normal, Matikan = tampil sesuai arahan, yaitu dibuka
+ *   ke tujuan yang ditulis atau menampilkan tulisan maintenance. Link kelas ikut aturan yang sama.
  * - Hanya pusat yang dialihkan: alamat lembaga tetap utuh. Halaman yang biasanya mereka ambil dari pusat dibuka di alamat mereka
  *   sendiri (index.ts), supaya tidak ada tautan yang ikut terlempar.
  * - Daftarnya tidak terbaca: keadaan terakhir dipakai paling lama sepuluh menit, sesudahnya situs terbuka seperti biasa.
@@ -21,7 +23,7 @@ import { Store } from './store.ts';
 
 export type Peta = Record<string, string>;
 const SUMBER = 'https://mediabahari.id/arah.json';
-export const SEGAR = 30_000;
+export const SEGAR = 5_000;
 export const TAHAN = 10 * 60_000;
 const TETAP = /^\/(?:api\/|portal(?:\/|$)|masuk(?:\/|$)|keluar$|siswa(?:\/|$)|guru(?:\/|$)|ppdb(?:\/|$)|daftar(?:\/|$)|prestasi\/|assets\/|f\/|\.well-known\/|(?:sw\.js|manifest\.webmanifest|robots\.txt|ads\.txt|favicon\.ico)$)/;
 
@@ -87,7 +89,8 @@ export const pemeliharaan = (x: Tulisan = ingat?.mt ?? TULISAN): Response => new
 async function ambil(env: Env, pusat: string, kini: number): Promise<Peta> {
   let baru: { peta: Peta; kunci: boolean; kelas: string[]; mt: Tulisan } | null = null;
   try {
-    const r = await fetch(env.ARAH_URL || SUMBER, { signal: AbortSignal.timeout(2500) });
+    // Nomor di belakang alamat berganti tiap lima detik, jadi salinan lama di tepi jaringan tidak ikut terbaca.
+    const r = await fetch(`${env.ARAH_URL || SUMBER}?s=${Math.floor(kini / SEGAR)}`, { signal: AbortSignal.timeout(2000) });
     if (!r.ok) throw new Error(`jawaban ${r.status}`);
     const x = await r.json();
     const peta = bacaPeta(x, pusat);
@@ -104,12 +107,11 @@ async function ambil(env: Env, pusat: string, kini: number): Promise<Peta> {
   return ingat.peta;
 }
 
-/** Daftar yang sedang menyala. Diingat 30 detik; yang lebih lama dipakai dulu dan diperbarui di belakang, jadi pengunjung tidak menunggu. */
-export async function petaArah(env: Env, tunda?: (p: Promise<unknown>) => void, kini = Date.now()): Promise<Peta> {
+/** Daftar yang sedang berlaku. Diingat lima detik saja: begitu tombolnya ditekan, pembukaan berikutnya sudah mengikuti (pemilik, 2 Jan 2027: „masih ga fungsi“). */
+export async function petaArah(env: Env, kini = Date.now()): Promise<Peta> {
   const pusat = env.CANONICAL_HOST?.trim();
   if (!pusat) return {};
   if (ingat && kini - ingat.cek < SEGAR) return ingat.peta;
-  if (ingat && tunda && kini - ingat.cek < TAHAN) { ingat.cek = kini; tunda(ambil(env, pusat, kini)); return ingat.peta; }
   return ambil(env, pusat, kini);
 }
 
@@ -121,14 +123,13 @@ export const petaTerakhir = (): Peta => ingat?.peta ?? {};
 export const terkunci = (): boolean => ingat?.kunci === true;
 /** Permintaan ke pintu login atau isi di baliknya; keluar tetap boleh. */
 export const pintuLogin = (path: string, sub?: string): boolean => PINTU.test(path) || sub === SUB_PANITIA;
-/** Permintaan ini harus memakai keadaan yang baru dibaca, bukan jawaban lama yang diperbarui di belakang. */
-export const perluSegar = (url: string): boolean => { const u = new URL(url); return PINTU.test(u.pathname) || u.host.startsWith(`${SUB_PANITIA}.`) || KELAS.test(u.host.split('.')[0]!); };
-
 /** Tujuan pengalihan untuk permintaan ini; null bila halamannya tetap dibuka di sini. */
 export function tujuan(req: Request, peta: Peta, pusat: string): string | null {
   if (!pusat || (req.method !== 'GET' && req.method !== 'HEAD')) return null;
   const u = new URL(req.url), host = u.host === `www.${pusat}` ? pusat : u.host;
-  if (kelasDari(host)) return null; // link kelas tidak pernah dialihkan
+  // Link kelas yang dimatikan: ke tujuan yang ditulis pemilik untuk kelas itu, atau tulisan maintenance. Yang menyala selalu terbuka.
+  const k = kelasDari(host);
+  if (k) return kelasAktif(k) || /^\/(?:api\/health$|assets\/|\.well-known\/|(?:sw\.js|manifest\.webmanifest|robots\.txt|favicon\.ico)$)/.test(u.pathname) ? null : peta[host] && new URL(peta[host]!).host !== host ? peta[host]! : PEMELIHARAAN;
   if (TETAP.test(u.pathname) || host === `${SUB_PANITIA}.${pusat}`) return null;
   const slug = host === pusat ? /^\/lembaga\/([a-z0-9-]+)\/?$/.exec(u.pathname)?.[1] : undefined;
   const t = peta[host] ?? (slug ? peta[`${subUntuk(slug)}.${pusat}`] : undefined);

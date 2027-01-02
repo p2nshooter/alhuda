@@ -11,15 +11,15 @@ import { tidakAda } from '../lib/render.ts';
 import { kelasDari } from '../lib/arah.ts';
 import { hariIni, jamWib, tanggal } from '../lib/text.ts';
 import { normalTanggal } from '../lib/tanggal.ts';
-import { bacaCsv, bacaXlsx } from '../lib/xlsx.ts';
+import { bacaBerkasDaftar, bacaTeks, SEBUT, susunDaftar } from '../lib/daftar-siswa.ts';
 import { getUnit } from '../data/site.ts';
-import { nomor, rata, ubahKelas, type AkunKelas, type GuruMapel, type Murid } from '../data/kelas.ts';
+import { nomor, PIN_AWAL, pinLemah, rata, ubahKelas, type AkunKelas, type GuruMapel, type Murid } from '../data/kelas.ts';
 import { riwayatSiswa } from '../data/soal.ts';
 import {
-  ambilAtur, ambilLarik, ATUR_AWAL, cariPeriode, hariKe, JENIS_NILAI, jadwalAwal, keadaanTugas, kAbsen, kAtur, kCatatan, kJadwal, kJurnal, kkmUntuk, kPesan, kUmum, labelKelas, leger, mapelKelas, metaPesan, NAMA_HADIR,
-  NAMA_HARI, NAMA_NILAI, pelajaranHari, rekapAbsen, ubahLarik, unitKelas, type Absen, type Atur, type Catatan, type Hadir, type Jadwal, type Jurnal, type Obrolan, type Pengumuman,
+  ambilAtur, ambilLarik, ATUR_AWAL, cariPeriode, hariKe, jenjangKelas, JENIS_NILAI, jadwalAwal, keadaanTugas, kAbsen, kAtur, kCatatan, kJadwal, kJurnal, kkmUntuk, kPesan, kUmum, labelKelas, leger, mapelKelas, metaPesan, NAMA_HADIR,
+  NAMA_HARI, NAMA_NILAI, pelajaranHari, rekapAbsen, tingkatKelas, ubahLarik, unitKelas, type Absen, type Atur, type Catatan, type Hadir, type Jadwal, type Jurnal, type Obrolan, type Pengumuman,
 } from '../data/ruang-kelas.ts';
-import { ajakPanduan, batang, cap, donat, foto, ik, kartu, kosong, medan, pilih, ubin } from '../pages/aplikasi-kelas.ts';
+import { ajakPanduan, batang, cap, donat, foto, ik, kartu, kosong, medan, pilih, pintuMasuk, ubin } from '../pages/aplikasi-kelas.ts';
 import { badanPanduan, PANDUAN_GURU, suaraPanduan } from '../pages/kelas-panduan.ts';
 import { kartuAkunCetak, rekapAbsenCetak } from '../pages/kelas-cetak.ts';
 import { beriTiket, sesiGuru, WALI } from './kelas.ts';
@@ -40,6 +40,7 @@ kelasGuru.use('*', async (c, next) => {
   if (!k) return tidakAda(u);
   if (!s) return c.redirect('/?sebagai=guru', 303);
   if (c.req.method === 'POST' && !asalSama(u)) return c.text('Asal permintaan tidak sah.', 403);
+  if (s.awal && url.pathname !== '/kelas/pin') return c.redirect('/kelas/pin', 303);
   const pilihan = c.req.query('periode');
   if (pilihan) {
     setCookie(c, '__Host-ykp', cariPeriode(pilihan).id, { path: '/', secure: true, httpOnly: true, sameSite: 'Lax', maxAge: 8 * 3600 });
@@ -49,17 +50,44 @@ kelasGuru.use('*', async (c, next) => {
   const store = c.get('store'), [atur, unit] = await Promise.all([ambilAtur(store, k), getUnit(store, unitKelas(k)).catch(() => null)]);
   const semua = mapelKelas(k, atur), namaWali = atur.wali?.n || s.namaWali || 'Wali kelas';
   c.set('g', {
-    k, store, a: s.a, atur, unit, p: cariPeriode(getCookie(c, '__Host-ykp')), wali: !s.guru, guru: s.guru, nama: s.guru?.nama ?? namaWali, namaWali,
+    k, store, a: s.a, atur, unit, p: cariPeriode(getCookie(c, '__Host-ykp')), wali: !s.guru, awal: s.awal, guru: s.guru, nama: s.guru?.nama ?? namaWali, namaWali,
     semua, mapel: s.guru ? semua.filter((m) => s.guru!.mapel.includes(m.slug)) : semua,
   });
   return next();
 });
 /** Hanya wali kelas. */
-for (const jalur of ['siswa', 'guru', 'absensi', 'pesan', 'pengaturan', 'leger', 'rapor']) for (const akhir of ['', '/*']) kelasGuru.use(`/${jalur}${akhir}`, async (c, next) => (c.get('g').wali ? next() : c.redirect('/kelas', 303)));
+for (const jalur of ['siswa', 'guru', 'absensi', 'pesan', 'pengaturan', 'pin', 'leger', 'rapor']) for (const akhir of ['', '/*']) kelasGuru.use(`/${jalur}${akhir}`, async (c, next) => (c.get('g').wali ? next() : c.redirect('/kelas', 303)));
 
 const kembali = (c: G, jalur: string, ok = 'simpan') => c.redirect(`${jalur}${jalur.includes('?') ? '&' : '?'}ok=${ok}`, 303);
 const persen = (a: number, b: number) => (b ? Math.round((a / b) * 100) : 0);
 const namaMapel = (c: G, slug: string) => c.get('g').semua.find((m) => m.slug === slug)?.nama ?? slug;
+
+/* ── PIN pertama ────────────────────────────────────────────────────────── */
+
+/** PIN baru untuk wali kelas: '' bila boleh dipakai. */
+const galatPin = (a: AkunKelas, pin: string): string => (!/^\d{6}$/.test(pin) ? 'PIN harus 6 angka.' : pinLemah(pin) ? 'PIN itu terlalu mudah ditebak. Hindari angka berurutan dan angka yang sama semua.' : a.guru?.some((x) => x.pin === pin) ? 'PIN itu dipakai guru lain. Pilih PIN lain.' : '');
+function halPin(c: G, galat = '', nama = '') {
+  const g = c.get('g'), angka = (n: string, label: string, lain: string) => medan(label, html`<input class="pin" name="${n}" type="password" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" placeholder="••••••" autocomplete="new-password" required${raw(lain)}>`);
+  return c.html(pintuMasuk({
+    k: g.k, label: labelKelas(g.k), lembaga: g.unit?.nama ?? 'Yayasan Al-Huda Yapida', situs: '', tajuk: 'Buat PIN', judul: 'Buat PIN Anda', ket: 'PIN awal hanya untuk masuk pertama. Setelah ini kelas Anda dibuka dengan PIN yang Anda buat sendiri, karena di dalamnya ada data siswa.',
+    isi: html`${galat ? html`<p class="kabar kabar-galat" role="alert">${ik('awas')}<span>${galat}</span></p>` : ''}<form method="post" action="/kelas/pin" class="form" autocomplete="off">
+      ${medan('Nama wali kelas', html`<input name="wali" value="${nama || g.atur.wali?.n || (g.namaWali === 'Wali kelas' ? '' : g.namaWali)}" maxlength="60" placeholder="Lengkap dengan gelar" required>`, 'Tampil di kelas, rapor, dan kartu siswa.')}
+      ${angka('pin', 'PIN baru (6 angka)', '')}${angka('ulang', 'Ketik PIN baru sekali lagi', '')}<button class="tbl">${ik('kunci')}Simpan dan buka kelas</button></form>
+      <form method="post" action="/"><input type="hidden" name="aksi" value="keluar-guru"><button class="tbl tbl-garis tbl-kecil">${ik('keluar')}Keluar</button></form>`,
+  }), galat ? 400 : 200, { 'cache-control': 'no-store' });
+}
+kelasGuru.get('/pin', (c) => (c.get('g').awal ? halPin(c) : c.redirect('/kelas/pengaturan', 303)));
+kelasGuru.post('/pin', async (c) => {
+  const g = c.get('g'), f = await isian(c), pin = t1(f, 'pin', 6), wali = t1(f, 'wali', 60);
+  if (!g.awal) return c.redirect('/kelas/pengaturan', 303);
+  if (!wali) return halPin(c, 'Tulis nama wali kelas.');
+  if (pin !== t1(f, 'ulang', 6)) return halPin(c, 'Kedua PIN belum sama. Ketik ulang.', wali);
+  const galat = await ubahKelas(c.env, g.store, g.k, (a) => { if (a.pin) return 'PIN kelas ini baru saja dibuat dari perangkat lain. Keluar, lalu masuk dengan PIN itu.'; const e = galatPin(a, pin); if (!e) a.pin = pin; return e; });
+  if (galat) return halPin(c, galat, wali);
+  await g.store.cas<Partial<Atur>>(kAtur(g.k), (x) => ({ ...ATUR_AWAL, ...x, wali: { n: wali, nip: x?.wali?.nip ?? '' } }), 'Pengaturan');
+  await beriTiket(umum(c), g.k, WALI, pin);
+  return c.redirect(g.a.siswa.length ? '/kelas?ok=pin' : '/kelas/siswa/unggah?ok=pin', 303);
+});
 
 /* ── beranda ────────────────────────────────────────────────────────────── */
 
@@ -82,7 +110,7 @@ kelasGuru.get('/', async (c) => {
   const sapa = jam < 11 ? 'Selamat pagi' : jam < 15 ? 'Selamat siang' : jam < 18 ? 'Selamat sore' : 'Selamat malam';
   const sekolah = g.atur.hari.includes(hari);
   const langkah = [
-    ...(siswa.length ? [] : [['/kelas/siswa', 'Isi data siswa', 'Ketik satu per satu atau unggah dari Excel.']]), ...(jadwal ? [] : [['/kelas/jadwal?ubah=1', 'Susun jadwal pelajaran', 'Tampil di beranda guru dan siswa.']]),
+    ...(siswa.length ? [] : [['/kelas/siswa/unggah', 'Masukkan data siswa', 'Unggah dari RDM, tempel tabelnya, atau ketik satu per satu.']]), ...(jadwal ? [] : [['/kelas/jadwal?ubah=1', 'Susun jadwal pelajaran', 'Tampil di beranda guru dan siswa.']]),
     ...(g.atur.wali && g.atur.kepala ? [] : [['/kelas/pengaturan', 'Lengkapi nama wali kelas dan kepala madrasah', 'Dipakai di rapor dan dokumen cetak.']]), ...(g.a.guru?.length ? [] : [['/kelas/guru', 'Daftarkan guru mata pelajaran', 'Setiap guru mendapat PIN dan hanya membuka mata pelajarannya.']]),
   ] as [string, string, string][];
   return tampil(c, {
@@ -136,12 +164,12 @@ async function halSiswa(c: G, galat = '', kabar?: string) {
   const g = c.get('g'), l = g.a.siswa, belum = l.filter((m) => !nomor(m.n) || !rata(m.s)).length, lp = [l.filter((m) => m.jk === 'L').length, l.filter((m) => m.jk === 'P').length];
   return tampil(c, {
     aktif: '/kelas/siswa', judul: 'Data siswa', ket: l.length ? `${l.length} siswa${lp[0]! + lp[1]! ? `, ${lp[0]} laki-laki dan ${lp[1]} perempuan` : ''}. ${belum ? `${belum} belum bisa masuk karena NISN atau password kosong.` : 'Semua sudah bisa masuk.'}` : 'Belum ada siswa di kelas ini.',
-    aksi: html`<a class="tbl" href="#tambah">${ik('tambah')}Tambah siswa</a><a class="tbl tbl-garis" href="/kelas/siswa/unggah">${ik('unggah')}Unggah Excel</a>${l.length ? html`<a class="tbl tbl-garis" href="/kelas/siswa/unduh">${ik('unduh')}Unduh Excel</a><a class="tbl tbl-garis" href="/kelas/siswa/kartu" target="_blank" rel="noopener">${ik('cetak')}Kartu akun</a>` : ''}`,
+    aksi: html`<a class="tbl" href="#tambah">${ik('tambah')}Tambah siswa</a><a class="tbl tbl-garis" href="/kelas/siswa/unggah">${ik('unggah')}Unggah dari RDM</a>${l.length ? html`<a class="tbl tbl-garis" href="/kelas/siswa/unduh">${ik('unduh')}Unduh Excel</a><a class="tbl tbl-garis" href="/kelas/siswa/kartu" target="_blank" rel="noopener">${ik('cetak')}Kartu akun</a>` : ''}`,
     galat, kabar,
     body: html`${l.length ? html`<div class="saring"><input type="search" placeholder="Cari nama atau NISN" aria-label="Cari siswa" data-cari="#daftar-siswa tbody tr"></div>
       <div class="gulung"><table class="tabel" id="daftar-siswa"><thead><tr><th class="t">No</th><th class="lekat">Nama</th><th>NISN</th><th>Password</th><th>L/P</th><th>Biodata</th><th><span class="sr">Aksi</span></th></tr></thead>
       <tbody>${l.map((m, i) => { const isi = [m.nis, m.tl, m.tgl, m.ayah, m.ibu, m.hp, m.alamat].filter(Boolean).length; return html`<tr><td class="t">${i + 1}</td><td class="lekat"><a href="/kelas/siswa/${m.id}">${m.nama}</a></td><td class="angka">${m.n || cap('Belum diisi', 'merah')}</td><td><code>${m.s || '·'}</code></td><td>${m.jk || '·'}</td><td>${isi === 7 ? cap('Lengkap', 'hijau') : cap(`${isi} dari 7`, isi ? 'jingga' : '')}</td><td><a class="tbl tbl-garis tbl-kecil" href="/kelas/siswa/${m.id}">Buka</a></td></tr>`; })}</tbody></table></div>`
-      : html`<div class="kartu">${kosong('siswa', 'Mulai dari daftar siswa', 'Tambahkan satu per satu, atau unggah daftar dari Excel sekaligus.')}</div>`}
+      : html`<div class="kartu">${kosong('siswa', 'Mulai dari daftar siswa', 'Ambil daftarnya dari RDM sekaligus, atau tambahkan satu per satu.', html`<a class="tbl" href="/kelas/siswa/unggah">${ik('unggah')}Unggah dari RDM</a>`)}</div>`}
     <section class="kartu" id="tambah" style="margin-top:1.1rem"><h2>Tambah siswa</h2><form method="post" action="/kelas/siswa" class="form" autocomplete="off">${formSiswa()}<div class="form-kaki"><button class="tbl">${ik('tambah')}Tambah siswa</button></div></form></section>`,
   }, galat ? 400 : 200);
 }
@@ -159,41 +187,44 @@ kelasGuru.get('/siswa/unduh', (c) => {
 kelasGuru.get('/siswa/contoh', () => unduhXlsx('contoh-daftar-siswa', [{ nama: 'Siswa', kepala: ['Nama', 'NISN', 'Password', 'L/P', 'NIS', 'Tempat lahir', 'Tanggal lahir', 'Ayah', 'Ibu', 'HP', 'Alamat'], lebar: [32, 14, 12, 6, 10, 16, 14, 22, 22, 16, 40], baris: [], kosong: 40 }]));
 kelasGuru.get('/siswa/kartu', async (c) => c.html(kartuAkunCetak(c.get('g').a.siswa, labelKelas(c.get('g').k), c.get('g').unit?.nama ?? '', new URL(c.req.url).host), 200, { 'cache-control': 'no-store' }));
 
-/** Nama kolom di berkas guru berbeda-beda; yang dikenali cukup mengandung kata ini. */
-const KOLOM: [keyof Murid, RegExp][] = [['n', /nisn/i], ['nis', /^nis$|nomor induk|no\.?\s*induk/i], ['s', /pass|sandi/i], ['jk', /^(l\/p|jk|lp|l \/ p)$|kelamin/i], ['tl', /^tempat/i], ['tgl', /tanggal|tgl/i], ['ayah', /ayah/i], ['ibu', /ibu/i], ['hp', /hp|telp|telepon|wa/i], ['alamat', /alamat/i], ['nama', /^nama( lengkap| siswa| murid| peserta didik)?$/i]];
-async function halUnggah(c: G, galat = '') {
-  return tampil(c, { aktif: '/kelas/siswa', judul: 'Unggah daftar siswa', ket: 'Siswa yang NISN-nya sudah ada diperbarui, selebihnya ditambahkan. Tidak ada yang dihapus.', kembali: ['/kelas/siswa', 'Data siswa'], galat, body: html`<div class="kisi"><div class="l-7"><section class="kartu"><form method="post" action="/kelas/siswa/unggah" enctype="multipart/form-data" class="form">
-    ${medan('Berkas Excel (.xlsx) atau CSV', html`<input type="file" name="berkas" accept=".xlsx,.csv" required>`, 'Baris pertama berisi judul kolom. Kolom Nama wajib ada.')}<div class="form-kaki"><button class="tbl">${ik('unggah')}Unggah</button><a class="tbl tbl-garis" href="/kelas/siswa/contoh">${ik('unduh')}Contoh berkas</a></div></form></section></div>
-    <div class="l-5"><section class="kartu"><h2>Kolom yang dikenali</h2><p>Nama, NISN, Password, L/P, NIS, Tempat lahir, Tanggal lahir, Ayah, Ibu, HP, dan Alamat.</p><p>Password yang kosong dibuatkan otomatis. Tanggal boleh ditulis 30/04/2016 atau 30 April 2016.</p></section></div></div>` }, galat ? 400 : 200);
+const kelasIni = (c: G) => labelKelas(c.get('g').k).replace(/^Kelas /, 'kelas ');
+async function halUnggah(c: G, galat = '', tempel = '') {
+  return tampil(c, { aktif: '/kelas/siswa', judul: 'Masukkan data siswa', ket: 'Pilih salah satu cara. Siswa yang sudah ada diperbarui, yang baru ditambahkan, dan tidak ada yang dihapus.', kembali: ['/kelas/siswa', 'Data siswa'], galat, body: html`<div class="kisi"><div class="l-7">
+    <section class="kartu"><div class="kartu-kepala"><h2>Unggah berkas dari RDM</h2></div><form method="post" action="/kelas/siswa/unggah" enctype="multipart/form-data" class="form">
+      ${medan('Berkas daftar siswa', html`<input type="file" name="berkas" accept=".xlsx,.xls,.csv,.txt,.html,.htm,application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,text/csv" required>`, 'Excel (.xlsx atau .xls) atau CSV, langsung dari RDM tanpa diubah.')}<div class="form-kaki"><button class="tbl">${ik('unggah')}Unggah dan tampilkan</button><a class="tbl tbl-garis" href="/kelas/siswa/contoh">${ik('unduh')}Contoh kosong</a></div></form></section>
+    <section class="kartu"><div class="kartu-kepala"><h2>Atau tempel tabelnya</h2></div><form method="post" action="/kelas/siswa/unggah" class="form">
+      ${medan('Tabel siswa yang disalin dari RDM atau Excel', html`<textarea name="tempel" rows="7" maxlength="60000" spellcheck="false" autocapitalize="off" required>${tempel}</textarea>`, 'Salin dari judul kolom sampai siswa terakhir, lalu tempel di sini.')}<div class="form-kaki"><button class="tbl">${ik('centang')}Baca dan tampilkan</button></div></form></section></div>
+    <div class="l-5"><section class="kartu"><h2>Mengambil daftar dari RDM</h2><ol class="urut"><li>Masuk ke RDM madrasah, buka menu Siswa, lalu Data siswa.</li><li>Pilih tingkat dan ${kelasIni(c)}.</li><li>Unduh daftarnya sebagai Excel. Bila tidak ada tombol unduh, blok tabelnya, salin, lalu tempel di halaman ini.</li></ol></section>
+      <section class="kartu"><h2>Yang dikenali sendiri</h2><p>Nama, NISN, NIS, jenis kelamin, tempat dan tanggal lahir, ayah, ibu, nomor HP, alamat, dan password.</p><p>Password yang kosong dibuatkan otomatis. Siswa kelas lain di berkas yang sama tidak ikut masuk.</p></section>
+      <section class="kartu"><h2>Mengetik sendiri</h2><p>Untuk siswa pindahan atau yang terlewat.</p><a class="tbl tbl-garis tbl-kecil" href="/kelas/siswa#tambah">${ik('tambah')}Tambah satu siswa</a></section></div></div>` }, galat ? 400 : 200);
 }
 kelasGuru.get('/siswa/unggah', (c) => halUnggah(c));
 kelasGuru.post('/siswa/unggah', async (c) => {
-  const g = c.get('g'), f = berkasDari(await isian(c), 'berkas')[0];
-  if (!f) return halUnggah(c, 'Pilih berkasnya dulu.');
-  if (f.size > 4 * 1024 * 1024) return halUnggah(c, 'Berkas terlalu besar. Cukup daftar siswanya saja.');
-  let baris: string[][];
-  try { baris = /\.csv$/i.test(f.name) ? bacaCsv(await f.text()) : (await bacaXlsx(await f.arrayBuffer())).find((l) => l.baris.some((b) => b.some((x) => /^nama/i.test(x.trim()))))?.baris ?? []; } catch { return halUnggah(c, 'Berkas tidak bisa dibaca. Simpan ulang sebagai .xlsx atau .csv.'); }
-  const awal = baris.findIndex((b) => b.some((x) => KOLOM[KOLOM.length - 1]![1].test(x.trim())));
-  if (awal < 0) return halUnggah(c, 'Kolom „Nama“ tidak ditemukan di berkas itu.');
-  const letak = new Map<keyof Murid, number>();
-  baris[awal]!.forEach((x, i) => { const k = KOLOM.find(([n, re]) => re.test(x.trim()) && !letak.has(n)); if (k) letak.set(k[0], i); });
-  const data = baris.slice(awal + 1).map((b) => { const v = (n: keyof Murid) => (letak.has(n) ? String(b[letak.get(n)!] ?? '').replace(/\s+/g, ' ').trim() : ''); return {
-    nama: v('nama').slice(0, 60), n: v('n').replace(/\D/g, '').slice(0, 20), s: v('s').slice(0, 20), jk: /^(l|laki)/i.test(v('jk')) ? 'L' as const : /^(p|w)/i.test(v('jk')) ? 'P' as const : '' as const, nis: v('nis').slice(0, 20), tl: v('tl').slice(0, 40), tgl: normalTanggal(v('tgl')) ?? '', ayah: v('ayah').slice(0, 60), ibu: v('ibu').slice(0, 60), hp: v('hp').slice(0, 20), alamat: v('alamat').slice(0, 160),
-  }; }).filter((x) => x.nama).slice(0, 80);
+  const g = c.get('g'), isi = await isian(c), f = berkasDari(isi, 'berkas')[0], tempel = t(isi, 'tempel', 60_000);
+  if (!f && !tempel) return halUnggah(c, 'Pilih berkasnya dulu, atau tempel tabelnya.');
+  if (f && f.size > 4 * 1024 * 1024) return halUnggah(c, 'Berkas terlalu besar. Cukup daftar siswanya saja.');
+  let h: ReturnType<typeof susunDaftar>;
+  try { h = susunDaftar(f ? await bacaBerkasDaftar(await f.arrayBuffer()) : [{ nama: 'Tempel', baris: bacaTeks(tempel) }], jenjangKelas(g.k) === 'mi' ? tingkatKelas(g.k) : 0); } catch { return halUnggah(c, 'Berkas tidak bisa dibaca. Simpan ulang sebagai .xlsx, atau tempel tabelnya.', tempel); }
+  if (h.galat) return halUnggah(c, h.galat, tempel);
   let tambah = 0, ubah = 0;
   const galat = await ubahKelas(c.env, g.store, g.k, (a) => {
     tambah = 0; ubah = 0;
-    for (const x of data) {
-      const lama = a.siswa.find((m) => (nomor(x.n) ? nomor(m.n) === nomor(x.n) : m.nama.toLowerCase() === x.nama.toLowerCase()));
-      const isi = Object.fromEntries(Object.entries(x).filter(([, v]) => v)) as Partial<Murid>;
-      if (isi.s && isi.s.length < 4) delete isi.s;
-      if (lama) { Object.assign(lama, isi); ubah += 1; } else { a.siswa.push({ id: nomorBaru('m'), n: '', s: acak(), nama: x.nama, ...isi }); tambah += 1; }
+    for (const x of h.siswa) {
+      const sama = (m: Murid) => m.nama.toLowerCase() === x.nama.toLowerCase();
+      const lama = a.siswa.find((m) => (nomor(x.n) && nomor(m.n) ? nomor(m.n) === nomor(x.n) : sama(m)));
+      const bawa = Object.fromEntries(Object.entries(x).filter(([, v]) => v)) as Partial<Murid>;
+      if (bawa.s && bawa.s.length < 4) delete bawa.s;
+      if (lama) { Object.assign(lama, bawa); ubah += 1; } else { a.siswa.push({ id: nomorBaru('m'), n: '', s: acak(), nama: x.nama, ...bawa }); tambah += 1; }
     }
-    return tambah + ubah ? '' : 'Tidak ada nama siswa di bawah judul kolom.';
+    return '';
   });
-  return galat ? halUnggah(c, galat) : c.redirect(`/kelas/siswa/selesai?t=${tambah}&u=${ubah}`, 303);
+  return galat ? halUnggah(c, galat) : c.redirect(`/kelas/siswa/selesai?t=${tambah}&u=${ubah}&l=${h.lain}&k=${h.kolom.join('.')}`, 303);
 });
-kelasGuru.get('/siswa/selesai', (c) => halSiswa(c, '', `${Number(c.req.query('t')) || 0} siswa ditambahkan dan ${Number(c.req.query('u')) || 0} diperbarui.`));
+kelasGuru.get('/siswa/selesai', (c) => {
+  const n = (x: string) => Math.min(999, Number(c.req.query(x)) || 0), kolom = (c.req.query('k') ?? '').split('.').map((x) => (Object.hasOwn(SEBUT, x) ? SEBUT[x as keyof typeof SEBUT] : '')).filter(Boolean);
+  const hasil = [n('t') ? `${n('t')} siswa ditambahkan` : '', n('u') ? `${n('u')} siswa diperbarui` : ''].filter(Boolean).join(' dan ');
+  return halSiswa(c, '', `${hasil || 'Tidak ada yang berubah'}.${kolom.length ? ` Kolom yang terbaca: ${kolom.join(', ')}.` : ''}${n('l') ? ` ${n('l')} siswa kelas lain tidak ikut.` : ''} Tekan Kartu akun untuk membagikan NISN dan password kepada siswa.`);
+});
 
 async function detailSiswa(c: G, galat = ''): Promise<Response> {
   const g = c.get('g'), m = cariMurid(g, c.req.param('id') ?? '');
@@ -250,6 +281,7 @@ kelasGuru.post('/guru', async (c) => {
     if (aksi === 'hapus') { l.splice(i, 1); return ''; }
     if (!nama) return 'Nama guru wajib diisi.';
     if (!/^\d{6}$/.test(pin)) return 'PIN harus 6 angka.';
+    if (pin === PIN_AWAL) return 'PIN itu dipakai sebagai PIN awal. Pilih PIN lain.';
     if (l.some((x) => x.id !== id && x.pin === pin) || a.pin === pin) return 'PIN itu sudah dipakai. Pilih PIN lain.';
     if (!mapel.length) return 'Pilih paling sedikit satu mata pelajaran.';
     const isi = { nama, pin, mapel, nip: t1(f, 'nip', 30), hp: t1(f, 'hp', 20) };
@@ -450,7 +482,7 @@ kelasGuru.post('/pengaturan', async (c) => {
   const g = c.get('g'), f = await isian(c);
   if (f.aksi === 'pin') {
     const pin = t1(f, 'pin', 6);
-    const galat = await ubahKelas(c.env, g.store, g.k, (a) => { if (!/^\d{6}$/.test(pin)) return 'PIN harus 6 angka.'; if (a.guru?.some((x) => x.pin === pin)) return 'PIN itu dipakai guru lain. Pilih PIN lain.'; a.pin = pin; return ''; });
+    const galat = await ubahKelas(c.env, g.store, g.k, (a) => { const e = galatPin(a, pin); if (!e) a.pin = pin; return e; });
     if (galat) return halAtur(c, galat);
     await beriTiket(umum(c), g.k, WALI, pin);
     return kembali(c, '/kelas/pengaturan', 'pin');

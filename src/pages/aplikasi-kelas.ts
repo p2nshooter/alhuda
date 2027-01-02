@@ -120,10 +120,10 @@ ${['kelas.js', ...(o.js ?? [])].map((f) => `<script src="/assets/${esc(f)}?v=${A
 
 /* ── pintu masuk ────────────────────────────────────────────────────────── */
 
-export function pintuMasuk(o: { k: string; label: string; lembaga: string; situs: string; isi: Raw; judul: string; ket: string; panduan?: string }): string {
-  return `<!doctype html><html lang="id"><head>${kepalaHtml(`Masuk ${o.label}`)}</head><body>
+export function pintuMasuk(o: { k: string; label: string; lembaga: string; situs: string; isi: Raw; judul: string; ket: string; panduan?: string; tajuk?: string }): string {
+  return `<!doctype html><html lang="id"><head>${kepalaHtml(`${o.tajuk ?? 'Masuk'} ${o.label}`)}</head><body>
 ${html`<div class="pintu"><div class="pintu-gambar"><div class="pintu-mihrab" aria-hidden="true"><b>${o.k[0]}</b></div><div><h1>${o.label}</h1><p>${o.lembaga}</p></div></div>
-<main class="pintu-form"><div class="pintu-kotak"><h2>${o.judul}</h2><p>${o.ket}</p>${o.isi}<p class="pintu-kaki">${o.panduan ? html`<a href="${o.panduan}">${ik('panduan')}Panduan bersuara</a>` : ''}<a href="${o.situs}">Situs madrasah</a></p></div></main></div>`.s}
+<main class="pintu-form"><div class="pintu-kotak"><h2>${o.judul}</h2><p>${o.ket}</p>${o.isi}<p class="pintu-kaki">${o.panduan ? html`<a href="${o.panduan}">${ik('panduan')}Panduan bersuara</a>` : ''}${o.situs.startsWith('http') ? html`<a href="${o.situs}">Situs madrasah</a>` : ''}</p></div></main></div>`.s}
 <script src="/assets/kelas.js?v=${ASSET_V}" defer></script></body></html>`;
 }
 

@@ -142,6 +142,7 @@ a.ubin:hover{border-color:var(--e500)}
 
 /* ── daftar ── */
 .daftar{list-style:none;margin:0;padding:0}
+.urut{margin:.3rem 0 0;padding:0;list-style:none;counter-reset:u;display:grid;gap:.75rem}.urut>li{counter-increment:u;position:relative;padding-left:2.5rem;line-height:1.55;min-height:1.75rem}.urut>li::before{content:counter(u);position:absolute;left:0;top:-.05rem;width:1.75rem;height:1.75rem;display:grid;place-content:center;border-radius:50%;background:var(--emas);color:#1c1503;font-weight:700;font-size:.88rem}
 .daftar>li{border-top:1px solid var(--garis)}.daftar>li:first-child{border-top:0}
 .baris{display:flex;align-items:center;gap:.85rem;padding:.75rem 0;min-width:0;color:inherit;text-decoration:none}
 a.baris:hover b{color:var(--hijau)}

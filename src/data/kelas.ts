@@ -41,10 +41,19 @@ export async function ubahKelas(env: Env, store: Store, k: string, ubah: (a: Aku
   return galat;
 }
 
-/** PIN guru: yang diganti guru di halaman kelas, lalu secret KELAS_PIN, lalu KELAS_DATA, terakhir tanggal lahir DDMMYY. */
-export async function pinGuru(env: Env, store: Store, k: string, a: AkunKelas): Promise<{ pin: string; nama: string }> {
+/**
+ * PIN awal wali kelas MI (pemilik, 2 Jan 2027), bukan rahasia: ia hanya membuka halaman „Buat PIN Anda“. Selama belum diganti tidak
+ * ada data yang bisa dibuka atau diisi, dan kelas yang sudah berisi siswa tidak pernah memakainya.
+ */
+export const PIN_AWAL = '123456';
+/** Mudah ditebak: PIN awal, angka sama semua, atau berurutan. */
+export const pinLemah = (p: string): boolean => p === PIN_AWAL || /^(\d)\1+$/.test(p) || '01234567890'.includes(p) || '09876543210'.includes(p);
+
+/** PIN guru: yang dibuat guru di halaman kelas; kelas MI tanpa siswa: PIN awal; lalu secret KELAS_PIN, KELAS_DATA, terakhir tanggal lahir DDMMYY. */
+export async function pinGuru(env: Env, store: Store, k: string, a: AkunKelas): Promise<{ pin: string; nama: string; awal: boolean }> {
   const b = benih(env, k);
   const g = b.guru ? await cariGuru(store, b.guru, async () => undefined) : null;
   const t = /^\d\d(\d\d)-(\d\d)-(\d\d)$/.exec(String(g?.d.tanggalLahir ?? ''));
-  return { pin: a.pin || peta<string>(env.KELAS_PIN)[k] || b.pin || (t ? `${t[3]}${t[2]}${t[1]}` : ''), nama: g?.judul ?? '' };
+  const awal = !a.pin && k.endsWith('mi') && !a.siswa.length;
+  return { pin: a.pin || (awal ? PIN_AWAL : peta<string>(env.KELAS_PIN)[k] || b.pin || (t ? `${t[3]}${t[2]}${t[1]}` : '')), nama: g?.judul ?? '', awal };
 }

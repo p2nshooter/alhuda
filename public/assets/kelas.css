@@ -378,3 +378,6 @@ form.sedang button:not([type=button]){opacity:.6;pointer-events:none}
 @media (max-width:420px){.kls-atas{gap:.4rem;padding-inline:.8rem}.kls-atas .kls-bulat{width:39px;height:39px}.pdk-panggung{border-radius:20px}.pdk-putar{flex:1 1 auto;justify-content:center;order:-1;width:100%}}
 @media (prefers-reduced-motion:no-preference){.pdk.main .lt-jari{animation:jari 1.5s infinite ease-in-out}@keyframes jari{50%{transform:translate(-3px,-7px) scale(.94)}}.pdk-layar>div{animation:naik .34s both cubic-bezier(.2,.8,.2,1)}}
 @media print{.pdk-panggung,.pdk-daftar{display:none}.pdk-teks>*{display:block}}
+
+.pasang{display:block;width:100%;margin-top:12px;padding:11px;border:1px solid currentColor;border-radius:12px;background:none;color:inherit;font:600 .9rem "Jakarta",system-ui,sans-serif;cursor:pointer}
+.pasang[hidden]{display:none}

@@ -41,6 +41,7 @@ import { kelasGuru } from './routes/kelas-guru.ts';
 import { kelasSiswa } from './routes/kelas-siswa.ts';
 import { labelKelas } from './data/ruang-kelas.ts';
 import { ikonUntuk, loginTutup } from './lib/render.ts';
+import { linkKelas } from './pages/link-kelas.ts';
 import { formSaran } from './pages/saran.ts';
 import { saran } from './routes/saran.ts';
 import { soal } from './routes/soal.ts';
@@ -92,6 +93,8 @@ app.use('*', async (c, next) => {
   // Alamat kelas: sakelar sendiri per kelas, terpisah dari kunci umum; masuknya hanya lewat pintu kelas.
   const diKelas = KELAS.test(sub), kelas = diKelas && url.pathname === '/' ? sub : '';
   if (!diKelas && terkunci() && pintuLogin(url.pathname, sub) && !BERKAS_APLIKASI.test(url.pathname)) return loginTutup(c);
+  // mi. dan mts.: form masuk siswa/guru diganti Link Kelas (portal pengelola di /masuk tetap).
+  if ((sub === 'mi' || sub === 'mts') && /^\/(?:siswa|guru)(?:\/|$)/.test(url.pathname)) return c.redirect('/#link-kelas', c.req.method === 'GET' || c.req.method === 'HEAD' ? 302 : 303);
   if (kelas) c.res = await halamanKelas(c, kelas); else await next();
   const hd = c.res.headers;
   hd.set('X-Content-Type-Options', 'nosniff');
@@ -264,6 +267,7 @@ async function halamanUnit(c: Ctx, slug: string): Promise<Response> {
   ]);
   const [prestasiU, halamanU] = await Promise.all([daftar(store, 'penghargaan', { tayang: true, unit: u.slug, limit: 8, saring: tampilDiPrestasi }), listHalaman(store)]);
   const o = origin(c);
+  const subIni = c.get('sub'), depan = subIni === 'mi' || subIni === 'mts' ? linkKelas(subIni, c.env.CANONICAL_HOST!.trim(), kelasAktif) : undefined;
   const kat = await katalog(c.env, store);
   const rakU = rakUntukUnit(u.slug).map((r) => r.id);
   const bukuU = urutkan(kat.semua.filter((b) => b.unit === u.slug || b.rak.some((r) => rakU.includes(r))), kat.atur, u.slug).slice(0, 16);
@@ -276,7 +280,7 @@ async function halamanUnit(c: Ctx, slug: string): Promise<Response> {
     path: `/lembaga/${u.slug}`, aktif: 'lembaga',
     title: `${u.nama} — ${u.jenis} di Sukakarya, Bekasi | ${s.singkatan}`,
     desc: u.ringkas,
-    body: unitPage(u, units.filter((x) => x.kelompok === u.kelompok && x.slug !== u.slug), isi, c.env.CANONICAL_HOST ? alamatLembaga(u.slug, c.env.CANONICAL_HOST) : undefined), css: ['pustaka.css'], js: ['suara.js', 'pustaka.js'],
+    body: unitPage(u, units.filter((x) => x.kelompok === u.kelompok && x.slug !== u.slug), isi, c.env.CANONICAL_HOST ? alamatLembaga(u.slug, c.env.CANONICAL_HOST) : undefined, depan), css: depan ? ['pustaka.css', 'link-kelas.css'] : ['pustaka.css'], js: ['suara.js', 'pustaka.js'],
     jsonLd: [crumbs(o, [['Lembaga', '/lembaga'], [u.singkat, `/lembaga/${u.slug}`]]), unitLd(o, u, s.nama)],
   });
 }

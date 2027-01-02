@@ -1,0 +1,14 @@
+.linkelas{padding:40px 0 8px;font-family:"Jakarta",system-ui,sans-serif}
+.linkelas h2{margin:0 0 6px;font:800 clamp(1.6rem,5vw,2.2rem)/1.2 "Jakarta",system-ui,sans-serif;letter-spacing:-.02em}
+.linkelas p{margin:0 0 22px;opacity:.75}
+.linkelas ul{list-style:none;margin:0;padding:0;display:grid;gap:14px;grid-template-columns:repeat(2,minmax(0,1fr))}
+@media(min-width:720px){.linkelas ul{grid-template-columns:repeat(3,minmax(0,1fr));gap:20px}}
+.linkelas li{display:flex;flex-direction:column;margin:0;overflow:hidden;border-radius:20px;background:linear-gradient(165deg,#0d4a33,#04281b);color:#fff;border:1px solid rgba(216,178,90,.4);box-shadow:0 16px 30px -18px rgba(4,40,27,.75)}
+.linkelas a{color:inherit;text-decoration:none}
+.linkelas-utama{flex:1;display:flex;flex-direction:column;align-items:center;gap:7px;padding:22px 10px 18px;text-align:center}
+.linkelas-angka{display:grid;place-items:center;width:66px;height:80px;border:2px solid #d8b25a;border-radius:33px 33px 10px 10px;color:#f2d58b;font-size:2.3rem;font-weight:800}
+.linkelas-utama b{font-size:1.08rem}
+.linkelas-utama small{opacity:.75;font-size:.72rem;overflow-wrap:anywhere}
+.linkelas-masuk{margin-top:6px;padding:8px 18px;border-radius:99px;background:#d8b25a;color:#04281b;font-weight:700;font-size:.85rem}
+.linkelas .linkelas-guru{padding:12px;text-align:center;border-top:1px solid rgba(255,255,255,.15);color:#f2d58b;font-weight:600;font-size:.82rem}
+.linkelas a:focus-visible{outline:3px solid #f2d58b;outline-offset:-3px}

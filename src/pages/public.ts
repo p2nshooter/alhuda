@@ -186,7 +186,7 @@ ${URUTAN_KELOMPOK.filter((k) => units.some((u) => u.kelompok === k)).map((k, i) 
 
 const tautSosmed = (label: string, url?: string): Raw => (url ? html`<a class="pil" href="${url}" target="_blank" rel="noopener">${label}</a>` : raw(''));
 
-export function unitPage(u: Unit, sebidang: UnitItem[], isi: Raw = raw(''), alamatSendiri = ''): Raw {
+export function unitPage(u: Unit, sebidang: UnitItem[], isi: Raw = raw(''), alamatSendiri = '', depan: Raw = raw('')): Raw {
   const k = KELOMPOK[u.kelompok as Kelompok];
   const fakta: [string, string][] = [];
   if (u.berdiri) fakta.push(['Berdiri', u.berdiri]);
@@ -201,7 +201,7 @@ export function unitPage(u: Unit, sebidang: UnitItem[], isi: Raw = raw(''), alam
   const ko = u.kontak ?? {};
   const so = u.sosmed ?? {};
   const adaKontak = Boolean(situsSendiri || ko.telepon || ko.wa || ko.email || so.youtube || so.facebook || so.instagram || so.tiktok || so.situs);
-  return html`${kepalaHalaman(u.nama, u.ringkas, [['Lembaga', '/lembaga'], [k.nama, `/lembaga#${u.kelompok}`], [u.singkat, `/lembaga/${u.slug}`]], `${k.nama} · ${u.jenis}`)}
+  return html`${kepalaHalaman(u.nama, u.ringkas, [['Lembaga', '/lembaga'], [k.nama, `/lembaga#${u.kelompok}`], [u.singkat, `/lembaga/${u.slug}`]], `${k.nama} · ${u.jenis}`)}${depan}
 ${u.angka?.length ? html`<section class="angka angka-unit" aria-label="${u.singkat} dalam angka"><div class="wadah angka-isi">${u.angka.map((a) => html`<div class="angka-butir muncul"><strong data-hitung="${a.nilai}">${a.nilai}</strong><span>${a.label}</span></div>`)}</div></section>` : ''}
 <section class="bagian"><div class="wadah dua-kolom">
   <article class="prosa muncul">

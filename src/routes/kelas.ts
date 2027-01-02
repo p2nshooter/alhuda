@@ -26,14 +26,14 @@ const tiket = async (c: Ctx, k: string, siapa: string, pin: string, sampai: numb
 export const beriTiket = async (c: Ctx, k: string, siapa: string, pin: string) =>
   setCookie(c, KUKI, await tiket(c, k, siapa, pin, Date.now() + UMUR * 1000), { path: '/', secure: true, httpOnly: true, sameSite: 'Lax', maxAge: UMUR });
 
-export interface SesiGuru { a: AkunKelas; guru: GuruMapel | null; namaWali: string }
-/** Guru yang sedang masuk di kelas ini; `guru` kosong berarti wali kelas. */
+export interface SesiGuru { a: AkunKelas; guru: GuruMapel | null; namaWali: string; awal: boolean }
+/** Guru yang sedang masuk di kelas ini; `guru` kosong berarti wali kelas, `awal` berarti masih memakai PIN awal. */
 export async function sesiGuru(c: Ctx, k: string): Promise<SesiGuru | null> {
   const t = getCookie(c, KUKI) ?? '', [s, siapa] = t.split('.'), sampai = Number(s);
   if (!siapa || !c.env.SESSION_SECRET || !kelasAktif(k) || !(sampai > Date.now())) return null;
   const store = c.get('store'), a = await akunKelas(c.env, store, k), w = await pinGuru(c.env, store, k, a);
   const guru = siapa === WALI ? null : a.guru?.find((g) => g.id === siapa) ?? null, pin = siapa === WALI ? w.pin : guru?.pin ?? '';
-  return pin && timingSafeEqual(t, await tiket(c, k, siapa, pin, sampai)) ? { a, guru, namaWali: w.nama } : null;
+  return pin && timingSafeEqual(t, await tiket(c, k, siapa, pin, sampai)) ? { a, guru, namaWali: w.nama, awal: siapa === WALI && w.awal } : null;
 }
 
 async function pintu(c: Ctx, k: string, guru: boolean, galat = '', status: 200 | 400 | 429 = 200): Promise<Response> {

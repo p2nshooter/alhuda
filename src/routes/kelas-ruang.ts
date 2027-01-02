@@ -15,7 +15,7 @@ import { aplikasi, type OpsiAplikasi } from '../pages/aplikasi-kelas.ts';
 
 export interface RuangGuru {
   k: string; store: Store; a: AkunKelas; atur: Atur; p: Periode; unit: Unit | null;
-  wali: boolean; guru: GuruMapel | null; nama: string; namaWali: string;
+  wali: boolean; /** Masih memakai PIN awal. */ awal: boolean; guru: GuruMapel | null; nama: string; namaWali: string;
   /** Semua mata pelajaran kelas, dan yang boleh dikelola guru ini. */
   semua: MapelKelas[]; mapel: MapelKelas[];
 }

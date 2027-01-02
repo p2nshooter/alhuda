@@ -122,7 +122,7 @@ export function portalPage(o: { user: User; judul: string; aktif: string; body: 
     ${pmbm}
     <p>Isi</p>
     ${isi.map((k) => tautan(`/portal/k/${k.id}`, k.nama, k.privat ? 'surat' : 'pena', o.hitung?.[k.id])).join('')}
-    <p>Pembelajaran</p>${tautan('/portal/bank-soal', 'Bank soal', 'buku')}
+    <p>Pembelajaran</p>${tautan('/portal/bank-soal', 'Bank soal', 'buku')}${pimpinan ? tautan('/portal/kelas', 'Kelas', 'tangan') : ''}
     ${t >= PERAN.lembaga.tingkat ? `<p>Kesiswaan</p>${tautan('/portal/siswa', 'Data siswa', 'tangan')}${tautan('/portal/siswa/impor', 'Impor file master', 'buku')}${tautan('/portal/tagihan', 'Tagihan & pembayaran', 'niaga')}${tautan('/portal/laporan', 'Laporan & grafik', 'bintang')}${tautan('/portal/guru/impor', 'Impor data guru', 'tangan')}${tautan('/portal/guru/login', 'Login guru', 'masuk')}` : ''}
     ${dok.length ? `<p>Dokumen &amp; cetak</p>${dok.map((k) => tautan(`/portal/k/${k.id}`, k.nama, IKON_DOK[k.id] ?? 'pena')).join('')}${t >= PERAN.lembaga.tingkat ? tautan('/portal/penghargaan/massal', 'Sertifikat massal', 'bintang') : ''}` : ''}
     ${t >= PERAN.lembaga.tingkat ? tautan('/portal/halaman', 'Halaman', 'buku') : ''}

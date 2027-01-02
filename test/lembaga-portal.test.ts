@@ -268,3 +268,11 @@ test('lonceng: pendaftar baru dan isi menunggu tinjauan menyalakan hitungan dan 
     assert.deepEqual(push, ['https://fcm.googleapis.com/fcm/send/ra']);
   } finally { globalThis.fetch = asli; }
 });
+
+test('mi.yapida.sch.id: form masuk siswa diganti Link Kelas', async () => {
+  const e = env(); await ensureSeed(new Store(e.DATA));
+  const r = await minta(e, '/siswa', { sub: 'mi' });
+  assert.equal(r.status, 302); assert.equal(r.headers.get('location'), '/#link-kelas');
+  const h = await (await minta(e, '/', { sub: 'mi' })).text();
+  assert.ok(h.includes('id="link-kelas"') && h.includes('href="https://6mi.yapida.sch.id/"'));
+});

@@ -7,7 +7,7 @@ import { KELOMPOK, URUTAN_KELOMPOK, type Situs } from '../data/model.ts';
 import type { UnitItem } from '../data/site.ts';
 
 /** Versi aset — naikkan setiap CSS/JS berubah agar cache peramban dan CDN ikut berganti. */
-export const ASSET_V = '39de944e05';
+export const ASSET_V = 'cb07521fdf';
 
 const ICON: Record<string, string> = {
   kubah: '<path d="M12 2v2.2M12 4.2c-3.6 2-5.6 4.6-5.6 7.5V13h11.2v-1.3c0-2.9-2-5.5-5.6-7.5ZM4 13h16v8H4zM9.5 21v-3.5a2.5 2.5 0 0 1 5 0V21"/>',
@@ -201,7 +201,7 @@ ${pitaInfo(o.info ?? [])}
         : `<a href="${m.href}"${o.aktif === m.id ? ' aria-current="page"' : ''}>${m.label}</a>`)).join('\n      ')}
     </nav>
     <div class="alat">
-      ${o.terkunci ? '' : `<a class="tbl-siswa" href="/siswa"${o.path === '/siswa' ? ' aria-current="page"' : ''}>${icon('masuk').s}<span>Portal Siswa</span></a>`}
+      ${L && /^(mi|mts)-al-huda$/.test(L.slug) ? `<a class="tbl-siswa" href="/#link-kelas">${icon('masuk').s}<span>Link Kelas</span></a>` : o.terkunci ? '' : `<a class="tbl-siswa" href="/siswa"${o.path === '/siswa' ? ' aria-current="page"' : ''}>${icon('masuk').s}<span>Portal Siswa</span></a>`}
       <button class="tbl-ikon" type="button" data-tema-ganti aria-label="Ganti tema siang atau malam">${icon('bulan', 'ik-malam').s}${icon('surya', 'ik-siang').s}</button>
       <button class="tbl-ikon menu-tombol" type="button" data-menu-buka aria-label="Buka menu" aria-expanded="false">${icon('menu').s}</button>
     </div>

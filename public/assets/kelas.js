@@ -9,6 +9,17 @@
 
   if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('/sw.js').catch(function () { /* tanpa mode luring */ });
 
+  /* ── pasang sebagai aplikasi (PWA) ── */
+  var pasang = $('[data-pasang]'), janji = null;
+  if (pasang && !window.matchMedia('(display-mode: standalone)').matches) {
+    window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); janji = e; pasang.hidden = false; });
+    if (/iphone|ipad|ipod/i.test(navigator.userAgent)) pasang.hidden = false;
+    pasang.addEventListener('click', function () {
+      if (janji) { janji.prompt(); janji = null; pasang.hidden = true; }
+      else pasang.textContent = 'Ketuk tombol Bagikan, lalu “Tambah ke Layar Utama”';
+    });
+  }
+
   /* ── menu ponsel ── */
   var sisi = $('.kls-sisi'), pemicu = null;
   function menu(buka) {
